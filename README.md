@@ -1,18 +1,72 @@
 # Kamimusubi
 
-Quickshell-based desktop shell for Arch Linux / Hyprland (`QSG_RHI_BACKEND=vulkan`), designed from the Penpot `Kamimusubi` specification and paired with [Mikahayahi](../Mikahayahi).
+A Wayland desktop shell built with [Quickshell](https://quickshell.org/) (Qt 6 / QML, Vulkan RHI) for Arch Linux and Hyprland, paired with [Mikahayahi](https://github.com/ry2x/Mikahayahi).
 
-## Architecture
+## Features
 
-- **Resident Shell (`shell.qml`)**: Per-monitor left sidebar (`44px`, `radius 16`, 3-tier height density), System Tray & Fcitx5 popover, Control Center (with 11 subpages and PipeWire FFT audio spectrum), Notification Center (with same-app stacking, DND durations, calendar, weather, and IANA world clocks), Banners, and OSD.
-- **Process-Isolated Modals (`modal-launcher.qml`, `modal-clipboard.qml`, `modal-wallpaper.qml`)**: Heavy image/icon overlays run in dedicated one-shot `qs` processes that exit via `Qt.quit()` on close, returning Vulkan/RAM allocations immediately to the OS.
-- **Background Materials (Dark)**: Outer panels at `68%` opacity with Hyprland `24px` blur, inner cards at `42%` (no double blur), standalone banners/OSD at `81.44%`, confirm dialogs at `82%`, launcher search over artwork at `92%`.
-- **Live Matugen Theme & User Config**: Watches `~/.cache/kamimusubi/theme.json` and `~/.config/kamimusubi/config.json` (see `config.json.template`) via `FileView` for live reloads.
-- **Session Persistence**: App launcher frecency (`~/.local/state/kamimusubi/app-history.json`) and reboot-resetting Caffeine state (`$XDG_RUNTIME_DIR/kamimusubi/caffeine-mode`).
-- **On-Demand Remote Output**: Virtual `RMT-1` stays dormant locally and spawns only when `mikahayahi ipc remote enter` is invoked (closed on `remote release`).
+- **Left Sidebar (`44px`)**: Per-monitor bar with 3-tier height density (`Regular` / `Compact` / `Minimal`), workspace dots, horizontal scroll indicator, weather & clock pill, system updates counter (left-click details / right-click updater + auto-reload), Wi-Fi, Fcitx5 / System Tray popover, CPU/RAM/GPU glance, volume, and optional battery.
+- **Control Center**: Quick toggles (Wi-Fi, Bluetooth, Power Profile, 3-mode Caffeine persisted across shell restarts in tmpfs), real-time PipeWire FFT audio spectrum media card, volume & all-monitor brightness sliders, screenshot (`hyprcrop`) / screen recording (`wf-recorder`), plus 11 subpages (`Wi-Fi`, `Bluetooth`, `Power Mode`, `Audio`, `Display & Brightness`, `Media`, `Resources` with CPU/GPU temps, VRAM, storage & top processes, `System Updates`, `Battery`, `Power`, `Settings`).
+- **Notification Center & Banners**: Slide-in desktop alert stack with hover-paused timers, same-app notification stacking inside the center, DND duration timers, 5-second Undo Clear All, persistent per-app mute & notification preferences, plus left context column (Local time, Calendar, Weather, IANA World clocks).
+- **Process-Isolated Modals**: Heavy overlays run as standalone one-shot `qs` processes that exit immediately on close, returning GPU/RAM allocations back to the OS:
+  - **Application Launcher** (`modal-launcher.qml`): ImageMagick diagonal-cut wallpaper artwork, frecency history with per-launch aging (`0.99`), multi-keyword search, Google fallback row, and IME preedit handling.
+  - **Clipboard History** (`modal-clipboard.qml`): `cliphist` + `wl-copy` integration, `vipsthumbnail` WebP list thumbnails, full text & image preview, type filters, verified deletion/clear recovery flows, and confirmation modal.
+  - **Wallpaper Selector** (`modal-wallpaper.qml`): Animated 3D coverflow selector with pre-cached WebP thumbnails, mixed-monitor detection, search, and folder picker.
+- **Live Matugen Theme & Config**: Watches `~/.cache/kamimusubi/theme.json` and `~/.config/kamimusubi/config.json` via `FileView` for instant live updates.
+- **On-Demand Remote Display**: Virtual `RMT-1` output stays dormant locally and activates only via `remote enter` / `remote release` IPC.
 
-## Running Locally
+## Requirements
+
+- Arch Linux / Hyprland
+- `quickshell` (Qt 6.12+ with Vulkan RHI)
+- `matugen`, `awww`, `imagemagick`, `libvips` (`vipsthumbnail`)
+- `cliphist`, `wl-clipboard`, `hyprcrop`, `wf-recorder`, `slurp`, `zenity`
+- `pipewire`, `wireplumber`, `libpulse` (`parec`/`pactl`), `python`, `python-numpy` (or `cava`)
+- `ddcutil` and/or `brightnessctl`
+- `pacman-contrib` (`checkupdates`), `paru` (optional AUR updates)
+
+## Configuration
+
+Copy the template to `~/.config/kamimusubi/config.json` (automatically managed if using [Mikahayahi](https://github.com/ry2x/Mikahayahi)):
 
 ```bash
-QSG_RHI_BACKEND=vulkan qs -p /home/haku/Profile/Kamimusubi
+mkdir -p ~/.config/kamimusubi
+cp config.json.template ~/.config/kamimusubi/config.json
+```
+
+All fields are optional and hot-reloaded on save:
+
+- `brightness.backend`: `"auto"` | `"ddcutil"` | `"brightnessctl"`
+- `battery.show`: `"auto"` | `true` | `false`
+- `weather.location`: Location name for `wttr.in` (empty for IP auto-detect)
+- `notifications`: `maxCount`, `showBanners`, `playSounds`, `allowCriticalInDnd`, `showWhenLocked`, `mutedApps` (synced bidirectionally with the Notification Settings UI)
+- `externalApps`: `audioControl`, `bluetoothSettings`, `wifiSettings`, `updateManager`, `systemMonitor`, `configEditor`, `gtkSettings`, `qtSettings`
+- `worldClocks`: List of `{ "label": "...", "tz": "Area/City" }` IANA timezones
+- `recorder`: `savePath`, `filenameFormat`, `recordAudio`, `audioSource` (`"system"` | `"mic"`)
+- `profile`: `avatarPath`, `handle`, `os`
+- `wallpaper.directory`: Root wallpaper directory
+- `remote.outputName`: Virtual output name (default `"RMT-1"`)
+
+## Running
+
+```bash
+# Run directly from the repository root
+QSG_RHI_BACKEND=vulkan MALLOC_CONF=narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:1000 qs -p .
+```
+
+Or enable the `systemd --user` service provided by [Mikahayahi](https://github.com/ry2x/Mikahayahi):
+
+```bash
+systemctl --user enable --now kamimusubi.service
+```
+
+## IPC
+
+```bash
+qs ipc -p ~/Profile/Kamimusubi call panel toggle launcher
+qs ipc -p ~/Profile/Kamimusubi call panel toggle clipboard
+qs ipc -p ~/Profile/Kamimusubi call panel toggle wallpaper
+qs ipc -p ~/Profile/Kamimusubi call panel toggle control-center
+qs ipc -p ~/Profile/Kamimusubi call panel toggle notifications
+qs ipc -p ~/Profile/Kamimusubi call caffeine toggle
+qs ipc -p ~/Profile/Kamimusubi call shell reload
 ```

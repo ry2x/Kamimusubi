@@ -22,7 +22,7 @@ Singleton {
     readonly property int tooltipDelayMs: 350
 
     // Paths
-    readonly property string homeDir: Quickshell.env("HOME") || "/home/haku"
+    readonly property string homeDir: Quickshell.env("HOME") || ""
     readonly property string shellDir: Quickshell.env("KAMIMUSUBI_DIR") || (homeDir + "/Profile/Kamimusubi")
     readonly property string configDir: {
         const cfgHome = Quickshell.env("XDG_CONFIG_HOME");
