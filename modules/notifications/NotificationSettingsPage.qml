@@ -1,0 +1,262 @@
+import QtQuick
+import "../../core"
+import "../../services"
+import "../common"
+
+// Penpot 07 / PROTO / dark / regular / settings (420px subview)
+Column {
+    id: root
+
+    signal back()
+    signal closePanel()
+
+    spacing: 10
+
+    // Header
+    Item {
+        width: parent.width
+        height: 44
+
+        IconButton {
+            id: backBtn
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            iconName: "chevron-left"
+            iconSize: 18
+            baseColor: "transparent"
+            onClicked: root.back()
+        }
+
+        Text {
+            anchors.left: backBtn.right
+            anchors.leftMargin: 8
+            anchors.right: closeBtn.left
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Notification settings"
+            font.family: Theme.fontUi
+            font.pixelSize: 19
+            font.weight: Font.DemiBold
+            color: Theme.fg
+        }
+
+        IconButton {
+            id: closeBtn
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            iconName: "x"
+            iconSize: 18
+            baseColor: Theme.pillSurface
+            onClicked: root.closePanel()
+        }
+    }
+
+    // 4 Penpot preference cards
+    PrefSwitchCard {
+        width: parent.width
+        title: "Show banners"
+        desc: "Display notifications on the desktop"
+        checked: NotificationService.prefShowBanners
+        onToggled: NotificationService.setPrefShowBanners(!NotificationService.prefShowBanners)
+    }
+
+    PrefSwitchCard {
+        width: parent.width
+        title: "Play sounds"
+        desc: "Use the sound offered by the sender"
+        checked: NotificationService.prefPlaySounds
+        onToggled: NotificationService.setPrefPlaySounds(!NotificationService.prefPlaySounds)
+    }
+
+    PrefSwitchCard {
+        width: parent.width
+        title: "Allow critical alerts in DND"
+        desc: "Off keeps Do Not Disturb quiet"
+        checked: NotificationService.prefAllowCriticalInDnd
+        onToggled: NotificationService.setPrefAllowCriticalInDnd(!NotificationService.prefAllowCriticalInDnd)
+    }
+
+    PrefSwitchCard {
+        width: parent.width
+        title: "Show content when locked"
+        desc: "Off hides sender, title, body, images, and actions"
+        checked: NotificationService.prefShowWhenLocked
+        onToggled: NotificationService.setPrefShowWhenLocked(!NotificationService.prefShowWhenLocked)
+    }
+
+    Text {
+        topPadding: 6
+        text: "APPLICATIONS"
+        font.family: Theme.fontUi
+        font.pixelSize: 12
+        font.weight: Font.DemiBold
+        color: Theme.fgMuted
+    }
+
+    Rectangle {
+        visible: NotificationService.knownApps.length === 0
+        width: parent.width
+        height: 56
+        radius: 14
+        color: Theme.cardSurface
+
+        Text {
+            anchors.centerIn: parent
+            text: "Applications appear here after sending alerts"
+            font.family: Theme.fontUi
+            font.pixelSize: 12
+            color: Theme.fgMuted
+        }
+    }
+
+    Repeater {
+        model: NotificationService.knownApps
+
+        delegate: Rectangle {
+            required property string modelData
+            readonly property bool muted: NotificationService.isAppMuted(modelData)
+
+            width: root.width
+            height: 60
+            radius: 14
+            color: Theme.cardSurface
+
+            Row {
+                anchors.fill: parent
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                spacing: 12
+
+                LucideIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: muted ? "bell-off" : "bell"
+                    size: 16
+                    color: muted ? Theme.fgMuted : Theme.accentSubtle
+                }
+
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 84
+                    spacing: 2
+
+                    Text {
+                        width: parent.width
+                        elide: Text.ElideRight
+                        text: modelData
+                        font.family: Theme.fontUi
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                        color: Theme.fg
+                    }
+
+                    Text {
+                        text: muted ? "Banners muted" : "Banners and sounds on"
+                        font.family: Theme.fontUi
+                        font.pixelSize: 11
+                        color: Theme.fgMuted
+                    }
+                }
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 42
+                    height: 24
+                    radius: 12
+                    color: !muted ? Theme.accent : Theme.track
+
+                    Rectangle {
+                        x: !muted ? 20 : 2
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 20
+                        height: 20
+                        radius: 10
+                        color: "#ffffff"
+                        Behavior on x { NumberAnimation { duration: 120 } }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: NotificationService.toggleAppMuted(modelData)
+                    }
+                }
+            }
+        }
+    }
+
+    Text {
+        width: parent.width
+        topPadding: 6
+        wrapMode: Text.WordWrap
+        text: "Notification content stays hidden on the lock screen unless you choose to show it."
+        font.family: Theme.fontUi
+        font.pixelSize: 12
+        color: Theme.fgMuted
+    }
+
+    component PrefSwitchCard: Rectangle {
+        id: swCard
+        property string title: ""
+        property string desc: ""
+        property bool checked: false
+        signal toggled()
+
+        height: Math.max(76, swCol.implicitHeight + 26)
+        radius: 14
+        color: Theme.cardSurface
+
+        Column {
+            id: swCol
+            anchors.left: parent.left
+            anchors.right: swPill.left
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: 14
+            anchors.rightMargin: 12
+            spacing: 3
+
+            Text {
+                width: parent.width
+                text: swCard.title
+                font.family: Theme.fontUi
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                color: Theme.fg
+            }
+
+            Text {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: swCard.desc
+                font.family: Theme.fontUi
+                font.pixelSize: 12
+                color: Theme.fgMuted
+            }
+        }
+
+        Rectangle {
+            id: swPill
+            anchors.right: parent.right
+            anchors.rightMargin: 14
+            anchors.verticalCenter: parent.verticalCenter
+            width: 44
+            height: 24
+            radius: 12
+            color: swCard.checked ? Theme.accent : Theme.track
+
+            Rectangle {
+                x: swCard.checked ? 22 : 2
+                anchors.verticalCenter: parent.verticalCenter
+                width: 20
+                height: 20
+                radius: 10
+                color: "#ffffff"
+                Behavior on x { NumberAnimation { duration: 120 } }
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: swCard.toggled()
+        }
+    }
+}

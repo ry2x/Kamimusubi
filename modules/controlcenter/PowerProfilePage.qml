@@ -1,0 +1,129 @@
+import QtQuick
+import Quickshell.Services.UPower
+import "../../core"
+import "../common"
+
+// Penpot 38 / 電源モード (Power Profile Subpage)
+Column {
+    id: root
+
+    signal back()
+
+    readonly property var profiles: {
+        const list = [];
+        if (PowerProfiles.hasPerformanceProfile) {
+            list.push({
+                id: PowerProfile.Performance,
+                title: "Performance",
+                desc: "Prioritize maximum performance"
+            });
+        }
+        list.push({
+            id: PowerProfile.Balanced,
+            title: "Balanced",
+            desc: "Balance performance and power"
+        });
+        list.push({
+            id: PowerProfile.PowerSaver,
+            title: "Power Saver",
+            desc: "Reduce power consumption"
+        });
+        return list;
+    }
+
+    spacing: 10
+
+    Row {
+        width: parent.width
+        spacing: 10
+
+        IconButton {
+            iconName: "chevron-left"
+            onClicked: root.back()
+        }
+
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            Text {
+                text: "Power Mode"
+                font.family: Theme.fontJp
+                font.pixelSize: 19
+                font.weight: Font.DemiBold
+                color: Theme.fg
+            }
+            Text {
+                text: "Select from available profiles"
+                font.family: Theme.fontJp
+                font.pixelSize: 12
+                color: Theme.fgMuted
+            }
+        }
+    }
+
+    Repeater {
+        model: root.profiles
+
+        delegate: Rectangle {
+            required property var modelData
+            readonly property bool selected: PowerProfiles.profile === modelData.id
+
+            width: root.width
+            height: 56
+            radius: 12
+            color: selected ? Theme.activeSurface : (pMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface)
+
+            Row {
+                anchors.fill: parent
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                spacing: 10
+
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 28
+                    spacing: 2
+
+                    Text {
+                        text: modelData.title
+                        font.family: Theme.fontJp
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                        color: Theme.fg
+                    }
+
+                    Text {
+                        text: selected ? "Active" : modelData.desc
+                        font.family: Theme.fontJp
+                        font.pixelSize: 12
+                        color: selected ? Theme.accentSubtle : Theme.fgMuted
+                    }
+                }
+
+                LucideIcon {
+                    visible: selected
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "check"
+                    size: 16
+                    color: Theme.accentSubtle
+                }
+            }
+
+            MouseArea {
+                id: pMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: PowerProfiles.profile = modelData.id
+            }
+        }
+    }
+
+    Text {
+        width: parent.width
+        wrapMode: Text.WordWrap
+        text: "Only profiles supported by this system are shown."
+        font.family: Theme.fontJp
+        font.pixelSize: 12
+        color: Theme.fgMuted
+    }
+}
