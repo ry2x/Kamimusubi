@@ -94,7 +94,7 @@ Column {
             "done; " +
             // 6. Top 5 CPU & Top 5 RAM processes (numeric column first so spaces in comm like "Isolated Web Co" stay intact)
             "ps -eo pcpu=,comm= --sort=-pcpu 2>/dev/null | awk '{pct=$1; $1=\"\"; sub(/^[ \\t]+/, \"\"); if ($0!=\"ps\" && $0!=\"bash\" && $0!=\"awk\"){printf \"PCPU\\t%s\\t%s\\n\", $0, pct; if (++c>=5) exit}}'; " +
-            "ps -eo pmem=,comm= --sort=-pmem 2>/dev/null | awk '{pct=$1; $1=\"\"; sub(/^[ \\t]+/, \"\"); if ($0!=\"ps\" && $0!=\"bash\" && $0!=\"awk\"){printf \"PMEM\\t%s\\t%s\\n\", $0, pct; if (++c>=5) exit}}'"
+            "ps -eo rss=,comm= --sort=-rss 2>/dev/null | awk '{rss=$1; $1=\"\"; sub(/^[ \\t]+/, \"\"); if ($0!=\"ps\" && $0!=\"bash\" && $0!=\"awk\"){printf \"PMEM\\t%s\\t%s\\n\", $0, rss; if (++c>=5) exit}}'"
         ]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -135,7 +135,9 @@ Column {
                     } else if (p[0] === "PCPU" && p.length >= 3) {
                         nextCpu.push({ name: p[1], value: p[2] + "%" });
                     } else if (p[0] === "PMEM" && p.length >= 3) {
-                        nextMem.push({ name: p[1], value: p[2] + "%" });
+                        const rssGb = (parseFloat(p[2]) || 0) / (1024 * 1024);
+                        const label = rssGb >= 10 ? (rssGb.toFixed(1) + " GB") : (rssGb.toFixed(2) + " GB");
+                        nextMem.push({ name: p[1], value: label });
                     }
                 }
                 root.disks = nextDisks.slice(0, 4);
@@ -308,10 +310,11 @@ Column {
                     Text {
                         anchors.right: parent.right
                         text: SystemMetrics.ramReady
-                            ? (SystemMetrics.ramUsedGb.toFixed(1) + " / " + SystemMetrics.ramTotalGb.toFixed(1) + " GB (" + SystemMetrics.ramPercent + "%)")
+                            ? (SystemMetrics.ramUsedGb.toFixed(1) + " / " + SystemMetrics.ramTotalGb.toFixed(1) + " GB")
                             : "—"
                         font.family: Theme.fontUi
                         font.pixelSize: 12
+                        font.weight: Font.DemiBold
                         color: SystemMetrics.ramPercent >= 85 ? Theme.criticalFg : Theme.fg
                     }
                 }
@@ -631,7 +634,7 @@ Column {
                     Text {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 56
+                        width: parent.width - 72
                         elide: Text.ElideRight
                         text: modelData.name
                         font.family: Theme.fontUi
