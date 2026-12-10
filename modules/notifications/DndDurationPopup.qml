@@ -14,7 +14,7 @@ Rectangle {
     radius: 16
     color: Theme.bgCard
     border.width: 1
-    border.color: Theme.windowBorder
+    border.color: Theme.cardBorder
     clip: true
 
     MouseArea {

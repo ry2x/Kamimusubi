@@ -68,7 +68,7 @@ Rectangle {
     radius: 12
     color: Theme.bgCard
     border.width: 1
-    border.color: Theme.windowBorder
+    border.color: Theme.cardBorder
     clip: true
 
     // Absorb clicks inside popup
