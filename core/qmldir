@@ -1,0 +1,4 @@
+singleton Config 1.0 Config.qml
+singleton Theme 1.0 Theme.qml
+singleton ShellState 1.0 ShellState.qml
+Ipc 1.0 Ipc.qml

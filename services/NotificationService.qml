@@ -1,0 +1,460 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Services.Notifications
+import "../core"
+
+// Penpot 07 / Notifications Service:
+// - DND durations (Until turned off / For 1 hour / Until tomorrow 07:00)
+// - Banner hover-pause timer (5s normal / 8s long / persistent critical; max 3 banners)
+// - Unread tracking preserved until explicitly read/expanded
+// - 5s Undo Clear All preserving new arrivals
+// - Notification preferences & per-app banner muting
+Singleton {
+    id: root
+
+    // Stored entries: { id, notif, appName, appIcon, summary, body, image, urgency, actions, timestamp, unread, popupVisible }
+    property var items: []
+    property int unreadCount: 0
+    property int timeTick: 0
+
+    // Internal non-reactive map for banner countdowns so ticking never recreates Repeater delegates:
+    // { [id]: { remainingMs: number, hovered: boolean } }
+    property var _popupTimers: ({})
+    property bool _hasRunningPopups: false
+
+    // DND duration state (Penpot PROTO / DND duration)
+    property string dndMode: "off" // "off" | "manual" | "1h" | "tomorrow"
+    property double dndUntilMs: 0
+
+    readonly property string dndStatusText: {
+        if (!ShellState.dndEnabled)
+            return "Banners and sounds on";
+        if (dndMode === "1h" && dndUntilMs > 0) {
+            const mins = Math.max(1, Math.ceil((dndUntilMs - Date.now()) / 60000));
+            return "Paused for " + mins + "m · history continues";
+        }
+        if (dndMode === "tomorrow")
+            return "Paused until tomorrow, 07:00";
+        return "Paused until turned off";
+    }
+
+    // Undo clear snapshot (Penpot GUIDE / Data states: 5s Undo)
+    property var _undoSnapshot: []
+    property int undoClearedCount: 0
+    readonly property bool canUndoClear: undoClearedCount > 0 && _undoSnapshot.length > 0
+
+    // Preferences (Penpot PROTO / settings, persisted via ~/.config/kamimusubi/config.json)
+    property bool prefShowBanners: Config.notificationsShowBanners
+    property bool prefPlaySounds: Config.notificationsPlaySounds
+    property bool prefAllowCriticalInDnd: Config.notificationsAllowCriticalInDnd
+    property bool prefShowWhenLocked: Config.notificationsShowWhenLocked
+    property var mutedApps: ({}) // { appName: true }
+
+    function _syncPrefsFromConfig() {
+        prefShowBanners = Config.notificationsShowBanners;
+        prefPlaySounds = Config.notificationsPlaySounds;
+        prefAllowCriticalInDnd = Config.notificationsAllowCriticalInDnd;
+        prefShowWhenLocked = Config.notificationsShowWhenLocked;
+        const map = {};
+        const arr = Config.notificationsMutedApps || [];
+        for (let i = 0; i < arr.length; i++) {
+            if (arr[i])
+                map[arr[i]] = true;
+        }
+        mutedApps = map;
+    }
+
+    function _persistPrefs() {
+        const mutedList = [];
+        for (const k in mutedApps) {
+            if (mutedApps[k])
+                mutedList.push(k);
+        }
+        mutedList.sort();
+        Config.saveNotificationSettings({
+            showBanners: prefShowBanners,
+            playSounds: prefPlaySounds,
+            allowCriticalInDnd: prefAllowCriticalInDnd,
+            showWhenLocked: prefShowWhenLocked,
+            mutedApps: mutedList
+        });
+    }
+
+    function setPrefShowBanners(v) {
+        prefShowBanners = !!v;
+        _persistPrefs();
+    }
+
+    function setPrefPlaySounds(v) {
+        prefPlaySounds = !!v;
+        _persistPrefs();
+    }
+
+    function setPrefAllowCriticalInDnd(v) {
+        prefAllowCriticalInDnd = !!v;
+        _persistPrefs();
+    }
+
+    function setPrefShowWhenLocked(v) {
+        prefShowWhenLocked = !!v;
+        _persistPrefs();
+    }
+
+    Connections {
+        target: Config
+        function onConfigRevisionChanged() {
+            root._syncPrefsFromConfig();
+        }
+    }
+
+    Component.onCompleted: _syncPrefsFromConfig()
+
+    readonly property var knownApps: {
+        const seen = {};
+        const list = [];
+        for (let i = 0; i < items.length; i++) {
+            const name = items[i].appName || "Notification";
+            if (!seen[name]) {
+                seen[name] = true;
+                list.push(name);
+            }
+        }
+        for (const k in mutedApps) {
+            if (mutedApps[k] && !seen[k]) {
+                seen[k] = true;
+                list.push(k);
+            }
+        }
+        return list;
+    }
+
+    function isAppMuted(appName) {
+        return !!(appName && mutedApps[appName]);
+    }
+
+    function toggleAppMuted(appName) {
+        if (!appName) return;
+        const next = Object.assign({}, mutedApps);
+        if (next[appName]) delete next[appName];
+        else next[appName] = true;
+        mutedApps = next;
+        _persistPrefs();
+    }
+
+    function setDndDuration(mode) {
+        if (mode === "off") {
+            dndMode = "off";
+            dndUntilMs = 0;
+            ShellState.dndEnabled = false;
+            return;
+        }
+        dndMode = mode;
+        ShellState.dndEnabled = true;
+        if (mode === "1h") {
+            dndUntilMs = Date.now() + 60 * 60 * 1000;
+        } else if (mode === "tomorrow") {
+            const d = new Date();
+            d.setDate(d.getDate() + 1);
+            d.setHours(7, 0, 0, 0);
+            dndUntilMs = d.getTime();
+        } else {
+            dndUntilMs = 0;
+        }
+    }
+
+    function toggleDnd() {
+        if (ShellState.dndEnabled)
+            setDndDuration("off");
+        else
+            setDndDuration("manual");
+    }
+
+    function _syncUnread() {
+        let u = 0;
+        for (let i = 0; i < items.length; i++) {
+            if (items[i].unread)
+                u++;
+        }
+        unreadCount = u;
+        ShellState.unreadNotifications = u;
+    }
+
+    function markRead(id) {
+        let changed = false;
+        const next = items.map(it => {
+            if (it.id === id && it.unread) {
+                changed = true;
+                return Object.assign({}, it, { unread: false });
+            }
+            return it;
+        });
+        if (changed) {
+            items = next;
+            _syncUnread();
+        }
+    }
+
+    function markAllRead() {
+        const next = items.map(it => Object.assign({}, it, { unread: false }));
+        items = next;
+        _syncUnread();
+    }
+
+    function _recomputeRunningPopups() {
+        for (const k in _popupTimers) {
+            const st = _popupTimers[k];
+            if (st && st.remainingMs > 0) {
+                _hasRunningPopups = true;
+                return;
+            }
+        }
+        _hasRunningPopups = false;
+    }
+
+    function setPopupHovered(id, hovered) {
+        const key = String(id);
+        if (_popupTimers[key])
+            _popupTimers[key].hovered = hovered;
+    }
+
+    function dismissPopup(id) {
+        // Penpot contract: closing a banner leaves history untouched & does not mark read
+        delete _popupTimers[String(id)];
+        _recomputeRunningPopups();
+        const next = items.map(it => it.id === id ? Object.assign({}, it, { popupVisible: false }) : it);
+        items = next;
+    }
+
+    function removeItem(id) {
+        delete _popupTimers[String(id)];
+        _recomputeRunningPopups();
+        const target = items.find(it => it.id === id);
+        if (target && target.notif) {
+            try { target.notif.dismiss(); } catch (e) {}
+        }
+        items = items.filter(it => it.id !== id);
+        _syncUnread();
+    }
+
+    function removeItems(idList) {
+        if (!idList || idList.length === 0)
+            return;
+        const set = {};
+        for (let i = 0; i < idList.length; i++) {
+            set[idList[i]] = true;
+            delete _popupTimers[String(idList[i])];
+        }
+        _recomputeRunningPopups();
+        for (let i = 0; i < items.length; i++) {
+            if (set[items[i].id] && items[i].notif) {
+                try { items[i].notif.dismiss(); } catch (e) {}
+            }
+        }
+        items = items.filter(it => !set[it.id]);
+        _syncUnread();
+    }
+
+    function clearAll() {
+        if (items.length === 0)
+            return;
+        _popupTimers = ({});
+        _hasRunningPopups = false;
+        // Snapshot for 5s Undo (Penpot GUIDE / Data states)
+        _undoSnapshot = items.map(it => Object.assign({}, it, { popupVisible: false }));
+        undoClearedCount = _undoSnapshot.length;
+        undoTimer.restart();
+        items = [];
+        _syncUnread();
+    }
+
+    function undoClear() {
+        if (!canUndoClear)
+            return;
+        undoTimer.stop();
+        // Keep any newly arrived notifications at the top, restore snapshot underneath
+        const existingIds = {};
+        for (let i = 0; i < items.length; i++)
+            existingIds[items[i].id] = true;
+        const merged = items.slice();
+        for (let j = 0; j < _undoSnapshot.length; j++) {
+            if (!existingIds[_undoSnapshot[j].id])
+                merged.push(_undoSnapshot[j]);
+        }
+        _undoSnapshot = [];
+        undoClearedCount = 0;
+        items = merged;
+        _syncUnread();
+    }
+
+    function invokeAction(itemId, actionId) {
+        const target = items.find(it => it.id === itemId);
+        if (!target || !target.notif || !target.notif.actions)
+            return;
+        const acts = target.notif.actions;
+        for (let i = 0; i < acts.length; i++) {
+            if (acts[i].identifier === actionId) {
+                acts[i].invoke();
+                break;
+            }
+        }
+        markRead(itemId);
+        dismissPopup(itemId);
+    }
+
+    function isToday(ts) {
+        const now = new Date();
+        const d = new Date(ts);
+        return now.getFullYear() === d.getFullYear()
+            && now.getMonth() === d.getMonth()
+            && now.getDate() === d.getDate();
+    }
+
+    function relativeTime(ts) {
+        const _dep = timeTick; // reactive refresh every 30s
+        const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+        if (sec < 60) return "Just now";
+        const min = Math.floor(sec / 60);
+        if (min < 60) return min + "m ago";
+        const hr = Math.floor(min / 60);
+        if (hr < 24) return hr + "h ago";
+        return Math.floor(hr / 24) + "d ago";
+    }
+
+    Timer {
+        id: undoTimer
+        interval: 5000
+        repeat: false
+        onTriggered: {
+            for (let i = 0; i < root._undoSnapshot.length; i++) {
+                if (root._undoSnapshot[i].notif) {
+                    try { root._undoSnapshot[i].notif.dismiss(); } catch (e) {}
+                }
+            }
+            root._undoSnapshot = [];
+            root.undoClearedCount = 0;
+        }
+    }
+
+    // Banner countdown ticker: mutates only _popupTimers (never touches items[] until expiration!)
+    Timer {
+        interval: 250
+        running: root._hasRunningPopups
+        repeat: true
+        onTriggered: {
+            const expired = [];
+            for (const key in root._popupTimers) {
+                const st = root._popupTimers[key];
+                if (!st || st.remainingMs <= 0 || st.hovered)
+                    continue;
+                st.remainingMs -= 250;
+                if (st.remainingMs <= 0)
+                    expired.push(Number(key));
+            }
+            if (expired.length > 0) {
+                for (let i = 0; i < expired.length; i++)
+                    delete root._popupTimers[String(expired[i])];
+                root._recomputeRunningPopups();
+                const expSet = {};
+                for (let i = 0; i < expired.length; i++)
+                    expSet[expired[i]] = true;
+                root.items = root.items.map(it => expSet[it.id] ? Object.assign({}, it, { popupVisible: false }) : it);
+            }
+        }
+    }
+
+    // Relative time & DND expiration ticker (every 30s)
+    Timer {
+        interval: 30000
+        running: true
+        repeat: true
+        onTriggered: {
+            root.timeTick++;
+            if (ShellState.dndEnabled && root.dndUntilMs > 0 && Date.now() >= root.dndUntilMs) {
+                root.setDndDuration("off");
+            }
+        }
+    }
+
+    NotificationServer {
+        id: server
+        keepOnReload: true
+        persistenceSupported: true
+        bodySupported: true
+        bodyMarkupSupported: true
+        actionsSupported: true
+        imageSupported: true
+
+        onNotification: notif => {
+            notif.tracked = true;
+            const actionsCopy = [];
+            if (notif.actions) {
+                for (let i = 0; i < notif.actions.length; i++) {
+                    actionsCopy.push({
+                        identifier: notif.actions[i].identifier,
+                        text: notif.actions[i].text
+                    });
+                }
+            }
+
+            const appName = notif.appName || "Notification";
+            const isCritical = notif.urgency === NotificationUrgency.Critical;
+            const dndAllows = !ShellState.dndEnabled || (isCritical && root.prefAllowCriticalInDnd);
+            const showBanner = root.prefShowBanners && dndAllows && !root.isAppMuted(appName) && !ShellState.isPanelOpen("notifications");
+
+            // Penpot GUIDE / Interaction & timing: 5s normal, 8s long text, persistent critical (-1)
+            const bodyStr = notif.body || "";
+            const defaultMs = bodyStr.length > 90 ? 8000 : 5000;
+            const timeoutMs = isCritical
+                ? -1
+                : ((notif.expireTimeout > 0 && notif.expireTimeout <= 15000) ? notif.expireTimeout : defaultMs);
+
+            // Normalize file-path icon vs image cleanly (fixes qrc:/home/... IconImage error)
+            let iconStr = notif.appIcon || "";
+            let imgStr = notif.image || "";
+            if (!imgStr && (iconStr.startsWith("/") || iconStr.startsWith("file://"))) {
+                imgStr = iconStr;
+                iconStr = "";
+            }
+            if (imgStr.startsWith("/"))
+                imgStr = "file://" + imgStr;
+
+            const entry = {
+                id: notif.id,
+                notif: notif,
+                appName: appName,
+                appIcon: iconStr,
+                summary: notif.summary || "",
+                body: bodyStr,
+                image: imgStr,
+                urgency: notif.urgency,
+                actions: actionsCopy,
+                timestamp: Date.now(),
+                unread: true,
+                popupVisible: showBanner
+            };
+
+            if (showBanner && timeoutMs > 0) {
+                root._popupTimers[String(notif.id)] = { remainingMs: timeoutMs, hovered: false };
+                root._recomputeRunningPopups();
+            } else {
+                delete root._popupTimers[String(notif.id)];
+                root._recomputeRunningPopups();
+            }
+
+            // Same ID replacement (Penpot Data states: replaces_id does not inflate count)
+            const existingIdx = root.items.findIndex(it => it.id === notif.id);
+            const next = root.items.slice();
+            if (existingIdx >= 0) {
+                next.splice(existingIdx, 1);
+            }
+            next.unshift(entry);
+            const maxN = Math.max(1, Config.notificationsMaxCount);
+            if (next.length > maxN)
+                next.length = maxN;
+            root.items = next;
+            root._syncUnread();
+        }
+    }
+}

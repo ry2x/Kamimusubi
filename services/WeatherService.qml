@@ -1,0 +1,147 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import "../core"
+
+Singleton {
+    id: root
+
+    property bool loading: true
+    property bool available: false
+    property bool failed: false
+    property double lastUpdatedMs: 0
+    property bool stale: false
+    property string tempText: "…"
+    property string iconName: "cloud"
+    property string description: "Loading"
+    property string region: "--"
+    property string highLowText: "--° / --°"
+    property string windText: "-- km/h"
+    property string humidityText: "--%"
+    property var forecast: []
+
+    function ageLabel() {
+        if (lastUpdatedMs <= 0)
+            return "Not updated";
+        const mins = Math.max(0, Math.floor((Date.now() - lastUpdatedMs) / 60000));
+        if (mins < 1) return "Updated just now";
+        return "Updated " + mins + "m ago";
+    }
+
+    function _mapWeatherCode(code) {
+        const c = parseInt(code, 10);
+        if (c === 113) return "sun";
+        if (c === 116) return "cloud-sun";
+        if (c === 119 || c === 122) return "cloud";
+        if (c === 143 || c === 248 || c === 260) return "cloud-fog";
+        if (c === 200 || c === 386 || c === 389 || c === 392 || c === 395) return "cloud-lightning";
+        if (c === 179 || c === 182 || c === 185 || c === 227 || c === 230 ||
+            c === 323 || c === 326 || c === 329 || c === 332 || c === 335 ||
+            c === 338 || c === 368 || c === 371 || c === 374 || c === 377) return "cloud-snow";
+        return "cloud-rain";
+    }
+
+    function _shortDay(dateStr) {
+        if (!dateStr) return "---";
+        const d = new Date(dateStr + "T12:00:00");
+        if (isNaN(d.getTime())) return "---";
+        return ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][d.getDay()];
+    }
+
+    function refresh() {
+        if (!available)
+            loading = true;
+        const xhr = new XMLHttpRequest();
+        const loc = encodeURIComponent(Config.weatherLocation || "");
+        xhr.open("GET", "https://wttr.in/" + loc + "?format=j1");
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE)
+                return;
+            loading = false;
+            if (xhr.status !== 200) {
+                failed = true;
+                if (!available)
+                    tempText = "—";
+                return;
+            }
+            try {
+                const data = JSON.parse(xhr.responseText);
+                const cur = data.current_condition && data.current_condition[0];
+                if (!cur)
+                    return;
+                tempText = (cur.temp_C || "—") + "°";
+                iconName = _mapWeatherCode(cur.weatherCode);
+                description = (cur.weatherDesc && cur.weatherDesc[0] && cur.weatherDesc[0].value) || "--";
+                windText = (cur.windspeedKmph || "--") + " km/h";
+                humidityText = (cur.humidity || "--") + "%";
+
+                const area = data.nearest_area && data.nearest_area[0];
+                const rawRegion = (area && area.region && area.region[0] && area.region[0].value) ||
+                                  (area && area.areaName && area.areaName[0] && area.areaName[0].value) || "--";
+                region = rawRegion
+                    .replace(/[\u0000-\u001F\u007F-\u009F]/g, "")
+                    .replace(/[\u014d\u00f4\u00f3\u00f2]/g, "o")
+                    .replace(/[\u014c\u00d4\u00d3\u00d2]/g, "O")
+                    .replace(/[\u016b\u00fb\u00fa\u00f9]/g, "u")
+                    .replace(/[\u016a\u00db\u00da\u00d9]/g, "U")
+                    .replace(/[\u0101\u00e2\u00e1\u00e0]/g, "a")
+                    .replace(/[\u0113\u00ea\u00e9\u00e8]/g, "e")
+                    .replace(/[\u012b\u00ee\u00ed\u00ec]/g, "i")
+                    .replace(/[\u0300-\u036f]/g, "");
+
+                const days = data.weather || [];
+                if (days.length > 0)
+                    highLowText = days[0].maxtempC + "° / " + days[0].mintempC + "°";
+
+                const nextDays = [];
+                for (let i = 1; i < Math.min(3, days.length); i++) {
+                    const d = days[i];
+                    const hourly = d.hourly || [];
+                    const midCode = hourly.length > 4 ? hourly[4].weatherCode : (hourly[0] ? hourly[0].weatherCode : "119");
+                    nextDays.push({
+                        day: _shortDay(d.date),
+                        iconName: _mapWeatherCode(midCode),
+                        highLow: d.maxtempC + "° / " + d.mintempC + "°"
+                    });
+                }
+                forecast = nextDays;
+                available = true;
+                failed = false;
+                stale = false;
+                lastUpdatedMs = Date.now();
+            } catch (err) {
+                failed = true;
+                if (!available)
+                    tempText = "—";
+                console.warn("Kamimusubi WeatherService: parse failed:", err);
+            }
+        };
+        xhr.send();
+    }
+
+    Connections {
+        target: Config
+        function onWeatherLocationChanged() {
+            root.refresh();
+        }
+    }
+
+    Timer {
+        interval: Config.weatherIntervalMs
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.refresh()
+    }
+
+    Timer {
+        interval: 60000
+        running: root.available
+        repeat: true
+        onTriggered: {
+            if (root.lastUpdatedMs > 0)
+                root.stale = (Date.now() - root.lastUpdatedMs) > Config.weatherStaleMs;
+        }
+    }
+}
