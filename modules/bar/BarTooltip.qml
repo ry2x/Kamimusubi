@@ -38,8 +38,7 @@ PanelWindow {
         implicitHeight: contentCol.implicitHeight + 24
         radius: 12
         color: Theme.standaloneSurface
-        border.width: Theme.windowBorderWidth
-        border.color: Theme.windowBorder
+        border.width: 0
 
         MouseArea {
             anchors.fill: parent
