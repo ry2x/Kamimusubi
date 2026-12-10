@@ -334,13 +334,11 @@ Column {
         color: Theme.panelSurface
         border.width: 0
 
-        Text {
+        MarqueeText {
             x: 16
             y: 8
             width: 248
             height: 24
-            verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideRight
             text: WeatherService.region
             font.family: Theme.fontUi
             font.pixelSize: 13
@@ -369,13 +367,11 @@ Column {
             color: Theme.accent
         }
 
-        Text {
+        MarqueeText {
             x: 172
             y: 34
             width: 94
             height: 24
-            verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideRight
             text: WeatherService.description
             font.family: Theme.fontUi
             font.pixelSize: 12
@@ -511,7 +507,7 @@ Column {
             y: 16
             name: "globe"
             size: 18
-            color: Theme.fgMuted
+            color: Theme.accent
         }
 
         Text {
@@ -575,7 +571,7 @@ Column {
                     font.family: Theme.fontUi
                     font.pixelSize: 20
                     font.weight: Font.Bold
-                    color: Theme.fg
+                    color: Theme.accent
                 }
 
                 Text {

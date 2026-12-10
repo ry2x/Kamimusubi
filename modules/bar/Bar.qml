@@ -213,9 +213,9 @@ PanelWindow {
                             tooltipFooter: active ? "Click to close" : "Click to open Notification Center"
                             onClicked: ShellState.togglePanel("notifications", win.monitorName)
 
-                            LucideIcon {
+                            DndBellIcon {
                                 anchors.centerIn: parent
-                                name: ShellState.dndEnabled ? "bell-off" : "bell"
+                                muted: ShellState.dndEnabled
                                 size: 20
                                 color: parent.active ? Theme.fg : Theme.fgMuted
                             }

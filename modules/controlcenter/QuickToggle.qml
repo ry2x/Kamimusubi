@@ -83,10 +83,9 @@ Rectangle {
             color: Theme.fg
         }
 
-        Text {
+        MarqueeText {
             width: parent.width
             text: root.subtitle
-            elide: Text.ElideRight
             font.family: Theme.fontUi
             font.pixelSize: 12
             font.weight: Font.Normal

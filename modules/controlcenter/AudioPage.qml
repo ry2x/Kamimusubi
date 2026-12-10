@@ -134,9 +134,8 @@ Column {
                 width: parent.width - 54
                 spacing: 1
 
-                Text {
+                MarqueeText {
                     width: parent.width
-                    elide: Text.ElideRight
                     text: root.hasSink ? root._devLabel(root.sink) : "No output device"
                     font.family: Theme.fontJp
                     font.pixelSize: 13
@@ -244,9 +243,8 @@ Column {
                 width: parent.width - 54
                 spacing: 1
 
-                Text {
+                MarqueeText {
                     width: parent.width
-                    elide: Text.ElideRight
                     text: root.hasSource ? root._devLabel(root.source) : "No input device"
                     font.family: Theme.fontJp
                     font.pixelSize: 13

@@ -115,9 +115,8 @@ Column {
                         color: Theme.fg
                     }
 
-                    Text {
+                    MarqueeText {
                         width: parent.width
-                        elide: Text.ElideRight
                         text: {
                             if (!modelData) return "";
                             if (modelData.isPlaying && modelData.trackTitle)

@@ -254,9 +254,8 @@ Rectangle {
                                 width: parent.width - 52
                                 spacing: 2
 
-                                Text {
+                                MarqueeText {
                                     width: parent.width
-                                    elide: Text.ElideRight
                                     text: root.devLabel(modelData)
                                     font.family: Theme.fontJp
                                     font.pixelSize: 13

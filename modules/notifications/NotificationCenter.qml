@@ -331,6 +331,7 @@ PanelWindow {
                     color: Theme.cardSurface
                     border.width: 1
                     border.color: ShellState.dndEnabled ? Theme.withAlpha(Theme.accent, 0.52) : Theme.cardBorder
+                    Behavior on border.color { ColorAnimation { duration: 180 } }
 
                     Row {
                         anchors.fill: parent
@@ -339,18 +340,35 @@ PanelWindow {
                         spacing: 12
 
                         Rectangle {
+                            id: dndBadge
                             width: 34
                             height: 34
                             radius: 17
                             anchors.verticalCenter: parent.verticalCenter
                             color: ShellState.dndEnabled ? Theme.accent : Theme.bgElevated
-                            Behavior on color { ColorAnimation { duration: 150 } }
+                            Behavior on color { ColorAnimation { duration: 180 } }
 
-                            LucideIcon {
+                            SequentialAnimation {
+                                id: dndBadgePop
+                                NumberAnimation { target: dndBadge; property: "scale"; to: 0.86; duration: 75; easing.type: Easing.OutQuad }
+                                NumberAnimation { target: dndBadge; property: "scale"; to: 1.08; duration: 110; easing.type: Easing.OutBack }
+                                NumberAnimation { target: dndBadge; property: "scale"; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+                            }
+
+                            DndBellIcon {
                                 anchors.centerIn: parent
-                                name: ShellState.dndEnabled ? "bell-off" : "bell"
+                                muted: ShellState.dndEnabled
                                 size: 16
                                 color: ShellState.dndEnabled ? Theme.fgOnAccent : Theme.fg
+                            }
+
+                            Connections {
+                                target: ShellState
+                                function onDndEnabledChanged() {
+                                    dndBadgePop.stop();
+                                    dndBadge.scale = 1.0;
+                                    dndBadgePop.start();
+                                }
                             }
                         }
 
@@ -658,9 +676,9 @@ PanelWindow {
                             anchors.centerIn: parent
                             spacing: 10
 
-                            LucideIcon {
+                            DndBellIcon {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                name: ShellState.dndEnabled ? "bell-off" : "bell"
+                                muted: ShellState.dndEnabled
                                 size: 28
                                 color: Theme.fgMuted
                             }

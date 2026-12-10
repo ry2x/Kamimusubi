@@ -642,12 +642,24 @@ PanelWindow {
                             anchors.bottomMargin: 10
                             spacing: 8
 
-                            Text {
-                                text: "Screenshot"
-                                font.family: Theme.fontUi
-                                font.pixelSize: 12
-                                font.weight: Font.Medium
-                                color: Theme.fg
+                            Row {
+                                spacing: 6
+
+                                LucideIcon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    name: "camera"
+                                    size: 13
+                                    color: Theme.fgMuted
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "Screenshot"
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: 12
+                                    font.weight: Font.Medium
+                                    color: Theme.fg
+                                }
                             }
 
                             Row {
@@ -682,12 +694,24 @@ PanelWindow {
                                 color: Theme.border
                             }
 
-                            Text {
-                                text: "Screen Record"
-                                font.family: Theme.fontUi
-                                font.pixelSize: 12
-                                font.weight: Font.Medium
-                                color: Theme.fg
+                            Row {
+                                spacing: 6
+
+                                LucideIcon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    name: "video"
+                                    size: 13
+                                    color: Theme.fgMuted
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "Screen Record"
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: 12
+                                    font.weight: Font.Medium
+                                    color: Theme.fg
+                                }
                             }
 
                             Row {
@@ -1054,6 +1078,8 @@ PanelWindow {
         color: chipMa.pressed
             ? Theme.pressedSurface
             : (chipMa.containsMouse ? Theme.hoverSurface : Theme.withAlpha(Theme.bgPanel, 0.42))
+        border.width: 1
+        border.color: Theme.cardBorder
 
         Behavior on color { ColorAnimation { duration: 120 } }
 

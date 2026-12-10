@@ -243,20 +243,18 @@ Rectangle {
                 y: root.compact ? 10 : 12
                 spacing: 2
 
-                Text {
+                MarqueeText {
                     width: parent.width
                     text: root.player ? (root.player.trackTitle || "Unknown Track") : ""
-                    elide: Text.ElideRight
                     font.family: Theme.fontJp
                     font.pixelSize: 15
                     font.weight: Font.DemiBold
                     color: Theme.fg
                 }
 
-                Text {
+                MarqueeText {
                     width: parent.width
                     text: root.player ? (root.player.trackArtist || root.player.trackAlbum || (root.canSeek ? "" : "Seeking unavailable")) : ""
-                    elide: Text.ElideRight
                     font.family: Theme.fontJp
                     font.pixelSize: 12
                     color: Theme.fgMuted

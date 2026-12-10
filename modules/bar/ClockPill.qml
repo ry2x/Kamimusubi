@@ -23,8 +23,8 @@ BarButton {
     readonly property string weekdayStr: Qt.formatDateTime(clock.date, "ddd").toUpperCase()
     readonly property string fullDateEn: Qt.formatDateTime(clock.date, "dddd, MMMM d, yyyy")
 
-    width: 34
-    height: densityMode === "regular" ? 104 : (densityMode === "compact" ? 54 : 44)
+    width: Config.barInnerWidth
+    height: densityMode === "regular" ? 108 : (densityMode === "compact" ? 54 : 44)
     radius: 10
     // Penpot NC / dark / all: Notifications bell owns the active state when visible;
     // ClockPill only shows active in Minimal mode where the bell button is hidden.
@@ -79,7 +79,7 @@ BarButton {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.dateStr
             font.family: Theme.fontUi
-            font.pixelSize: 10
+            font.pixelSize: 11
             font.weight: Font.Medium
             color: Theme.fgMuted
         }
@@ -89,9 +89,10 @@ BarButton {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.weekdayStr
             font.family: Theme.fontUi
-            font.pixelSize: 9
-            font.weight: Font.Medium
-            color: Theme.fgMuted
+            font.pixelSize: 11
+            font.weight: Font.DemiBold
+            font.letterSpacing: 0.4
+            color: Theme.fg
         }
     }
 }

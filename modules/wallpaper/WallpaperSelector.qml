@@ -1176,20 +1176,18 @@ PanelWindow {
                     anchors.fill: parent
                     spacing: 2
 
-                    Text {
+                    MarqueeText {
                         width: parent.width
                         text: (win.stageState === "ready" && win.currentItem) ? win.currentItem.name : ""
-                        elide: Text.ElideRight
                         font.family: Theme.fontJp
                         font.pixelSize: 15
                         font.weight: Font.DemiBold
                         color: Theme.fg
                     }
 
-                    Text {
+                    MarqueeText {
                         width: parent.width
                         text: (win.stageState === "ready" && win.currentItem) ? win.currentItem.folder : ""
-                        elide: Text.ElideRight
                         font.family: Theme.fontJp
                         font.pixelSize: 12
                         color: Theme.fgMuted
