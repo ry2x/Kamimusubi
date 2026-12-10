@@ -140,8 +140,7 @@ Column {
         height: 148
         radius: 20
         color: Theme.panelSurface
-        border.width: 1
-        border.color: Theme.border
+        border.width: 0
 
         Text {
             x: 20
@@ -198,8 +197,7 @@ Column {
         height: 300 + extraH
         radius: 20
         color: Theme.panelSurface
-        border.width: 1
-        border.color: Theme.border
+        border.width: 0
 
         // Header: Month + 36x36 Prev/Next buttons
         Text {
@@ -334,8 +332,7 @@ Column {
         height: 180
         radius: 20
         color: Theme.panelSurface
-        border.width: 1
-        border.color: Theme.border
+        border.width: 0
 
         Text {
             x: 16
@@ -507,8 +504,7 @@ Column {
         height: Math.max(120, 48 + Config.worldClocks.length * 56 + 16)
         radius: 20
         color: Theme.panelSurface
-        border.width: 1
-        border.color: Theme.border
+        border.width: 0
 
         LucideIcon {
             x: 16

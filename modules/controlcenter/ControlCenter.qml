@@ -133,8 +133,7 @@ PanelWindow {
         anchors.fill: parent
         radius: 20
         color: Theme.panelSurface
-        border.width: 1
-        border.color: Theme.border
+        border.width: 0
         focus: true
 
         Keys.onEscapePressed: {
@@ -323,6 +322,8 @@ PanelWindow {
                         height: win.isCompact ? 48 : 64
                         radius: 14
                         color: Theme.cardSurface
+                        border.width: 1
+                        border.color: Theme.cardBorder
 
                         MouseArea {
                             id: updMa
@@ -597,7 +598,7 @@ PanelWindow {
                                 radius: 8
                                 color: openDirMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
                                 border.width: 1
-                                border.color: Theme.border
+                                border.color: Theme.cardBorder
 
                                 Text {
                                     anchors.centerIn: parent
@@ -628,6 +629,8 @@ PanelWindow {
                         height: win.isCompact ? 48 : 156
                         radius: 14
                         color: Theme.cardSurface
+                        border.width: 1
+                        border.color: Theme.cardBorder
 
                         // Regular layout
                         Column {
@@ -738,6 +741,8 @@ PanelWindow {
                         height: win.isCompact ? 76 : 88
                         radius: 14
                         color: Theme.cardSurface
+                        border.width: 1
+                        border.color: Theme.cardBorder
 
                         // Circular User Avatar (56x56 Regular / 48x48 Compact, uses Config.profileAvatarPath with initial fallback)
                         Rectangle {
@@ -750,7 +755,7 @@ PanelWindow {
                             radius: width / 2
                             color: Theme.activeSurface
                             border.width: 1
-                            border.color: Theme.border
+                            border.color: Theme.cardBorder
 
                             Rectangle {
                                 id: avatarMask

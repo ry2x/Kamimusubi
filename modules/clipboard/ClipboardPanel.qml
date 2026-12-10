@@ -149,8 +149,8 @@ PanelWindow {
         anchors.fill: parent
         radius: 20
         color: Theme.panelSurface
-        border.width: 1
-        border.color: Theme.border
+        border.width: Theme.windowBorderWidth
+        border.color: Theme.windowBorder
 
         readonly property int bodyWidth: width - 48
         readonly property int listPaneWidth: Math.min(340, Math.floor(bodyWidth * 340 / 992))
@@ -234,7 +234,7 @@ PanelWindow {
                 radius: 10
                 color: Theme.cardSurface
                 border.width: searchInput.activeFocus ? 1.5 : 1
-                border.color: searchInput.activeFocus ? Theme.focusRing : Theme.border
+                border.color: searchInput.activeFocus ? Theme.focusRing : Theme.cardBorder
 
                 MouseArea {
                     anchors.fill: parent
@@ -345,7 +345,7 @@ PanelWindow {
                 radius: 10
                 color: Theme.cardSurface
                 border.width: 1
-                border.color: Theme.border
+                border.color: Theme.cardBorder
 
                 readonly property int activePillX: win.typeFilter === "all" ? 3 : (win.typeFilter === "text" ? 91 : 199)
                 readonly property int activePillW: win.typeFilter === "all" ? 82 : (win.typeFilter === "text" ? 102 : 114)
@@ -423,7 +423,7 @@ PanelWindow {
                 radius: 10
                 color: (enabledState && clearMa.containsMouse) ? Theme.withAlpha(Theme.danger, 0.2) : Theme.cardSurface
                 border.width: 1
-                border.color: (enabledState && clearMa.containsMouse) ? Theme.withAlpha(Theme.danger, 0.55) : Theme.border
+                border.color: (enabledState && clearMa.containsMouse) ? Theme.withAlpha(Theme.danger, 0.55) : Theme.cardBorder
                 opacity: enabledState ? 1.0 : 0.45
 
                 Behavior on color { ColorAnimation { duration: 100 } }
@@ -475,7 +475,7 @@ PanelWindow {
                 radius: 14
                 color: Theme.cardSurface
                 border.width: 1
-                border.color: Theme.border
+                border.color: Theme.cardBorder
                 clip: true
 
                 // Always-layered shared rounded mask for 36x36 image thumbnails (zero off-screen blanking)
@@ -737,7 +737,7 @@ PanelWindow {
                 radius: 14
                 color: Theme.cardSurface
                 border.width: 1
-                border.color: Theme.border
+                border.color: Theme.cardBorder
 
                 // Empty / Unavailable right state
                 Column {
@@ -1300,8 +1300,8 @@ PanelWindow {
                 height: modalCol.implicitHeight + 48
                 radius: 18
                 color: Theme.confirmSurface
-                border.width: 1
-                border.color: Theme.border
+                border.width: Theme.windowBorderWidth
+                border.color: Theme.windowBorder
 
                 MouseArea {
                     anchors.fill: parent
@@ -1399,7 +1399,7 @@ PanelWindow {
                             radius: 10
                             color: modalCancelMa.containsMouse ? Theme.hoverSurface : Theme.bgElevated
                             border.width: win.modalFocusIndex === 0 ? 1.5 : 1
-                            border.color: win.modalFocusIndex === 0 ? Theme.focusRing : Theme.border
+                            border.color: win.modalFocusIndex === 0 ? Theme.focusRing : Theme.cardBorder
 
                             Text {
                                 anchors.centerIn: parent

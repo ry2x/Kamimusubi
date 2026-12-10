@@ -285,8 +285,8 @@ PanelWindow {
         anchors.fill: parent
         radius: 20
         color: Theme.panelSurface
-        border.width: 1
-        border.color: Theme.border
+        border.width: Theme.windowBorderWidth
+        border.color: Theme.windowBorder
         focus: true
 
         Keys.onLeftPressed: win.step(-1)
@@ -355,7 +355,116 @@ PanelWindow {
 
                 Row {
                     id: headerControls
-                    spacing: 12
+                    spacing: 10
+
+                    // Auto-random rotation toggle + interval selector (persisted to config.json)
+                    Rectangle {
+                        id: autoRotatePill
+                        readonly property var intervalPresets: [15, 30, 60, 120, 360]
+                        readonly property string intervalText: {
+                            const m = Config.wallpaperIntervalMinutes;
+                            if (m >= 60 && m % 60 === 0)
+                                return (m / 60) + "h";
+                            return m + "m";
+                        }
+
+                        function cycleInterval(step) {
+                            const cur = Config.wallpaperIntervalMinutes;
+                            let idx = intervalPresets.indexOf(cur);
+                            if (idx < 0) {
+                                idx = 0;
+                                for (let i = 0; i < intervalPresets.length; i++) {
+                                    if (intervalPresets[i] >= cur) {
+                                        idx = i;
+                                        break;
+                                    }
+                                }
+                            } else {
+                                idx = (idx + step + intervalPresets.length) % intervalPresets.length;
+                            }
+                            Config.saveWallpaperSettings({ intervalMinutes: intervalPresets[idx] });
+                        }
+
+                        height: 36
+                        width: autoToggleArea.width + 1 + autoIntervalArea.width
+                        radius: 10
+                        color: Config.wallpaperAutoRandom ? Theme.activeSurface : Theme.cardSurface
+                        border.width: 1
+                        border.color: Config.wallpaperAutoRandom ? Theme.focusRing : Theme.cardBorder
+
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        Row {
+                            anchors.fill: parent
+
+                            // Left: Auto-random ON/OFF toggle
+                            Item {
+                                id: autoToggleArea
+                                width: win.isCompact ? 68 : 76
+                                height: parent.height
+
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: 6
+
+                                    LucideIcon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        name: "shuffle"
+                                        size: 15
+                                        color: Config.wallpaperAutoRandom ? Theme.accentSubtle : Theme.fgMuted
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "Auto"
+                                        font.family: Theme.fontUi
+                                        font.pixelSize: 12
+                                        font.weight: Config.wallpaperAutoRandom ? Font.DemiBold : Font.Normal
+                                        color: Config.wallpaperAutoRandom ? Theme.accentSubtle : Theme.fgMuted
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Config.saveWallpaperSettings({ autoRandom: !Config.wallpaperAutoRandom })
+                                }
+                            }
+
+                            Rectangle {
+                                width: 1
+                                height: 18
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: Theme.border
+                            }
+
+                            // Right: Interval cycler (15m / 30m / 1h / 2h / 6h)
+                            Item {
+                                id: autoIntervalArea
+                                width: 46
+                                height: parent.height
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: autoRotatePill.intervalText
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: 12
+                                    font.weight: Font.Medium
+                                    color: Config.wallpaperAutoRandom ? Theme.fg : Theme.fgMuted
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: mouse => autoRotatePill.cycleInterval(mouse.button === Qt.RightButton ? -1 : 1)
+                                    onWheel: wheel => autoRotatePill.cycleInterval(wheel.angleDelta.y > 0 ? 1 : -1)
+                                }
+                            }
+                        }
+                    }
 
                     // Folder / Change source
                     Rectangle {
@@ -450,7 +559,7 @@ PanelWindow {
                         radius: 10
                         color: Theme.cardSurface
                         border.width: searchInput.activeFocus ? 1.5 : 1
-                        border.color: searchInput.activeFocus ? Theme.focusRing : Theme.border
+                        border.color: searchInput.activeFocus ? Theme.focusRing : Theme.cardBorder
 
                         Row {
                             anchors.fill: parent
@@ -678,7 +787,7 @@ PanelWindow {
                 radius: 12
                 color: Theme.standaloneSurface
                 border.width: 1
-                border.color: Theme.border
+                border.color: Theme.cardBorder
 
                 Column {
                     id: mixedCol
@@ -1408,7 +1517,7 @@ PanelWindow {
                         border.width: (cfCard.isCenter || cfCard.isApplied) ? 2 : 1
                         border.color: (cfCard.isCenter || cfCard.isApplied)
                             ? Theme.focusRing
-                            : (cardMa.containsMouse ? Theme.withAlpha(Theme.accent, 0.65) : Theme.border)
+                            : (cardMa.containsMouse ? Theme.withAlpha(Theme.accent, 0.65) : Theme.cardBorder)
 
                         Rectangle {
                             id: thumbContainer
@@ -1616,7 +1725,7 @@ PanelWindow {
             radius: 10
             color: Theme.standaloneSurface
             border.width: 1
-            border.color: Theme.border
+            border.color: Theme.cardBorder
 
             Column {
                 id: tipCol

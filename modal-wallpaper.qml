@@ -26,6 +26,7 @@ ShellRoot {
     readonly property bool readyToQuit: !ShellState.isPanelOpen("wallpaper")
         && !WallpaperService.pickingFolder
         && !WallpaperService.applying
+        && !Config.saving
 
     onReadyToQuitChanged: {
         if (readyToQuit)

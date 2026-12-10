@@ -68,7 +68,7 @@ Column {
         radius: 16
         color: Theme.confirmSurface
         border.width: 1
-        border.color: root.pendingDanger ? Theme.withAlpha(Theme.danger, 0.55) : Theme.border
+        border.color: root.pendingDanger ? Theme.withAlpha(Theme.danger, 0.55) : Theme.windowBorder
 
         Column {
             id: confirmCol
@@ -106,7 +106,7 @@ Column {
                     radius: 10
                     color: cancelMa.containsMouse ? Theme.hoverSurface : Theme.bgElevated
                     border.width: 1
-                    border.color: Theme.border
+                    border.color: Theme.cardBorder
 
                     Text {
                         anchors.centerIn: parent
@@ -174,6 +174,8 @@ Column {
                 height: 56
                 radius: 12
                 color: pMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+                border.width: 1
+                border.color: Theme.cardBorder
 
                 Row {
                     anchors.fill: parent

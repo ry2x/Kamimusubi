@@ -154,8 +154,7 @@ PanelWindow {
             width: 420
             radius: 20
             color: Theme.panelSurface
-            border.width: 1
-            border.color: Theme.border
+            border.width: 0
             clip: true
 
             // ============================================================
@@ -330,6 +329,8 @@ PanelWindow {
                     height: 64
                     radius: 14
                     color: Theme.cardSurface
+                    border.width: 1
+                    border.color: ShellState.dndEnabled ? Theme.withAlpha(Theme.accent, 0.52) : Theme.cardBorder
 
                     Row {
                         anchors.fill: parent
@@ -432,6 +433,8 @@ PanelWindow {
                         height: 36
                         radius: 10
                         color: Theme.cardSurface
+                        border.width: 1
+                        border.color: Theme.cardBorder
 
                         Rectangle {
                             y: 2
@@ -506,6 +509,8 @@ PanelWindow {
                         color: (NotificationService.items.length > 0 && clearMa.containsMouse)
                             ? Theme.hoverSurface
                             : Theme.cardSurface
+                        border.width: 1
+                        border.color: Theme.cardBorder
                         opacity: NotificationService.items.length > 0 ? 1.0 : 0.45
                         Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -555,7 +560,7 @@ PanelWindow {
                     radius: 12
                     color: Theme.activeSurface
                     border.width: NotificationService.canUndoClear ? 1 : 0
-                    border.color: Theme.border
+                    border.color: Theme.cardBorder
                     clip: true
 
                     Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
@@ -596,6 +601,8 @@ PanelWindow {
                             height: 30
                             radius: 8
                             color: undoMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+                            border.width: 1
+                            border.color: Theme.cardBorder
                             Behavior on color { ColorAnimation { duration: 110 } }
 
                             Row {
@@ -790,6 +797,8 @@ PanelWindow {
                                 height: 36
                                 radius: 10
                                 color: colBtnMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+                                border.width: 1
+                                border.color: Theme.cardBorder
                                 Behavior on color { ColorAnimation { duration: 110 } }
 
                                 Row {

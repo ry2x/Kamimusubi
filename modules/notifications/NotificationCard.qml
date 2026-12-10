@@ -40,8 +40,10 @@ Rectangle {
 
     radius: 14
     color: standalone ? Theme.standaloneSurface : Theme.cardSurface
-    border.width: isCritical ? 1 : (standalone ? 1 : 0)
-    border.color: isCritical ? Theme.withAlpha(Theme.criticalFg, 0.45) : Theme.border
+    border.width: standalone ? Theme.windowBorderWidth : 1
+    border.color: isCritical
+        ? Theme.withAlpha(Theme.criticalFg, 0.65)
+        : (standalone ? Theme.windowBorder : Theme.cardBorder)
     implicitHeight: cardCol.implicitHeight + 28
 
     // Hover tracker (pauses banner timeout on hover; click opens detail view in NC)

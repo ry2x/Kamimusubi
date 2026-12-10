@@ -102,6 +102,8 @@ Singleton {
 
     // On-demand remote desktop display state (RMT-1)
     property bool remoteActive: false
+    // Temporarily pause wallpaper auto-random rotation (e.g. during Hyprland Game Mode)
+    property bool wallpaperAutoPaused: false
 
     // Status indicators shared across bar & overlays
     property int unreadNotifications: 0

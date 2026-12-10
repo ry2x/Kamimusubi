@@ -64,6 +64,9 @@ Singleton {
     readonly property color hoverSurface: withAlpha(blend(bgCard, fg, 0.16), 0.62)
     readonly property color pressedSurface: withAlpha(blend(bgCard, fg, 0.24), 0.74)
     readonly property color focusRing: blend(accent, accentSubtle, 0.42)
+    readonly property int windowBorderWidth: 2
+    readonly property color windowBorder: accent
+    readonly property color cardBorder: withAlpha(blend(border, fg, 0.16), 0.72)
     readonly property color scrollTrack: withAlpha(fgMuted, 0.45)
     readonly property color standaloneSurface: withAlpha(bgCard, standaloneOpacity)
     readonly property color confirmSurface: withAlpha(bgCard, confirmOpacity)

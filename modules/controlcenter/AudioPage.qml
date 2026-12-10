@@ -113,8 +113,8 @@ Column {
         height: 54
         radius: 12
         color: outPickMa.containsMouse || root.openPopupMode === "output" ? Theme.hoverSurface : Theme.cardSurface
-        border.width: root.openPopupMode === "output" ? 1 : 0
-        border.color: Theme.focusRing
+        border.width: 1
+        border.color: root.openPopupMode === "output" ? Theme.focusRing : Theme.cardBorder
 
         Row {
             anchors.fill: parent
@@ -223,8 +223,8 @@ Column {
         height: 54
         radius: 12
         color: inPickMa.containsMouse || root.openPopupMode === "input" ? Theme.hoverSurface : Theme.cardSurface
-        border.width: root.openPopupMode === "input" ? 1 : 0
-        border.color: Theme.focusRing
+        border.width: 1
+        border.color: root.openPopupMode === "input" ? Theme.focusRing : Theme.cardBorder
 
         Row {
             anchors.fill: parent
@@ -313,6 +313,8 @@ Column {
         height: 40
         radius: 10
         color: Theme.cardSurface
+        border.width: 1
+        border.color: Theme.cardBorder
 
         Item {
             anchors.fill: parent
@@ -360,6 +362,8 @@ Column {
         height: 50
         radius: 12
         color: sndSetMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+        border.width: 1
+        border.color: Theme.cardBorder
 
         Row {
             anchors.fill: parent

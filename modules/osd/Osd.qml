@@ -28,8 +28,8 @@ PanelWindow {
         anchors.fill: parent
         radius: 16
         color: Theme.standaloneSurface
-        border.width: 1
-        border.color: Theme.border
+        border.width: Theme.windowBorderWidth
+        border.color: Theme.windowBorder
 
         Row {
             anchors.fill: parent

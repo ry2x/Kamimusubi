@@ -85,6 +85,8 @@ Column {
         height: shellCol.implicitHeight + 16
         radius: 14
         color: Theme.cardSurface
+        border.width: 1
+        border.color: Theme.cardBorder
 
         Column {
             id: shellCol
@@ -287,6 +289,8 @@ Column {
         height: 52
         radius: 12
         color: Theme.cardSurface
+        border.width: 1
+        border.color: Theme.cardBorder
 
         Row {
             anchors.fill: parent
@@ -371,6 +375,8 @@ Column {
                 height: 52
                 radius: 12
                 color: appMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+                border.width: 1
+                border.color: Theme.cardBorder
 
                 Behavior on color { ColorAnimation { duration: 90 } }
 

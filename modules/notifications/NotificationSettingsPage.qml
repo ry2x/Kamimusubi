@@ -98,6 +98,8 @@ Column {
         height: 56
         radius: 14
         color: Theme.cardSurface
+        border.width: 1
+        border.color: Theme.cardBorder
 
         Text {
             anchors.centerIn: parent
@@ -119,6 +121,8 @@ Column {
             height: 60
             radius: 14
             color: Theme.cardSurface
+            border.width: 1
+            border.color: Theme.cardBorder
 
             Row {
                 anchors.fill: parent
@@ -203,6 +207,8 @@ Column {
         height: Math.max(76, swCol.implicitHeight + 26)
         radius: 14
         color: Theme.cardSurface
+        border.width: 1
+        border.color: Theme.cardBorder
 
         Column {
             id: swCol

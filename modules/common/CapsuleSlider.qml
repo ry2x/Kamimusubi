@@ -30,6 +30,8 @@ Rectangle {
     height: compact ? 56 : 64
     radius: 14
     color: Theme.cardSurface
+    border.width: 1
+    border.color: Theme.cardBorder
 
     Text {
         anchors.left: parent.left

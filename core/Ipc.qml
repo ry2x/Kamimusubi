@@ -154,9 +154,41 @@ Item {
     }
 
     IpcHandler {
+        target: "wallpaper"
+
+        function pause(): string {
+            ShellState.wallpaperAutoPaused = true;
+            return "paused";
+        }
+
+        function resume(): string {
+            ShellState.wallpaperAutoPaused = false;
+            return "resumed";
+        }
+
+        function random(): string {
+            Quickshell.execDetached([Config.themeSwitcherCmd, "random"]);
+            return "triggered";
+        }
+
+        function status(): string {
+            return JSON.stringify({
+                autoRandom: Config.wallpaperAutoRandom,
+                intervalMinutes: Config.wallpaperIntervalMinutes,
+                paused: ShellState.wallpaperAutoPaused
+            });
+        }
+    }
+
+    IpcHandler {
         target: "record"
 
         function toggle(): string {
+            CaptureService.toggleRecord();
+            return CaptureService.recording ? "recording" : "stopped";
+        }
+
+        function toggleSilent(): string {
             CaptureService.toggleRecord(false);
             return CaptureService.recording ? "recording" : "stopped";
         }

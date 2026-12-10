@@ -44,8 +44,8 @@ Column {
         height: noticeText.implicitHeight + 22
         radius: 12
         color: UpdatesService.checkFailed ? "#442e35" : Theme.cardSurface
-        border.width: UpdatesService.checkFailed ? 1 : 0
-        border.color: Theme.withAlpha(Theme.criticalFg, 0.4)
+        border.width: 1
+        border.color: UpdatesService.checkFailed ? Theme.withAlpha(Theme.criticalFg, 0.55) : Theme.cardBorder
 
         Text {
             id: noticeText
@@ -74,6 +74,8 @@ Column {
         height: pkgCol.implicitHeight + 24
         radius: 14
         color: Theme.cardSurface
+        border.width: 1
+        border.color: Theme.cardBorder
 
         Column {
             id: pkgCol
@@ -135,7 +137,7 @@ Column {
             radius: 10
             color: (!UpdatesService.checking && recheckMa.containsMouse) ? Theme.hoverSurface : Theme.cardSurface
             border.width: 1
-            border.color: Theme.border
+            border.color: Theme.cardBorder
             opacity: UpdatesService.checking ? 0.8 : 1.0
 
             Row {

@@ -81,8 +81,7 @@ PanelWindow {
         anchors.fill: parent
         radius: Config.barRadius
         color: Theme.panelSurface
-        border.width: 1
-        border.color: Theme.border
+        border.width: 0
 
         Item {
             anchors.fill: parent

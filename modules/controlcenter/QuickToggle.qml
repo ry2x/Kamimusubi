@@ -22,6 +22,8 @@ Rectangle {
     color: (mainMa.pressed || chevMa.pressed)
         ? Theme.pressedSurface
         : ((mainMa.containsMouse || chevMa.containsMouse) ? Theme.hoverSurface : Theme.cardSurface)
+    border.width: 1
+    border.color: root.active ? Theme.withAlpha(Theme.accent, 0.52) : Theme.cardBorder
 
     Behavior on color {
         ColorAnimation { duration: 120 }

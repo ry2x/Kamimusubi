@@ -96,6 +96,8 @@ Singleton {
     property string profileOs: ""
 
     property string wallpaperDir: Quickshell.env("MIKAHAYAHI_WALLPAPER_DIR") || (homeDir + "/Pictures/Wallpapers")
+    property bool wallpaperAutoRandom: false
+    property int wallpaperIntervalMinutes: 60
     property string remoteOutputName: "RMT-1"
 
     property int configRevision: 0
@@ -144,6 +146,8 @@ Singleton {
         profileHandle = "";
         profileOs = "";
         wallpaperDir = Quickshell.env("MIKAHAYAHI_WALLPAPER_DIR") || (homeDir + "/Pictures/Wallpapers");
+        wallpaperAutoRandom = false;
+        wallpaperIntervalMinutes = 60;
         remoteOutputName = "RMT-1";
     }
 
@@ -270,8 +274,14 @@ Singleton {
 
             // wallpaper
             if (data.wallpaper && typeof data.wallpaper === "object") {
-                if (typeof data.wallpaper.directory === "string" && data.wallpaper.directory.trim().length > 0)
-                    wallpaperDir = expandPath(data.wallpaper.directory);
+                const wp = data.wallpaper;
+                if (typeof wp.directory === "string" && wp.directory.trim().length > 0)
+                    wallpaperDir = expandPath(wp.directory);
+                if (typeof wp.autoRandom === "boolean")
+                    wallpaperAutoRandom = wp.autoRandom;
+                const mins = Number(wp.intervalMinutes);
+                if (isFinite(mins) && mins >= 1)
+                    wallpaperIntervalMinutes = Math.max(1, Math.min(1440, Math.round(mins)));
             }
 
             // remote
@@ -285,7 +295,15 @@ Singleton {
         configRevision += 1;
     }
 
-    property bool _savePending: false
+    property var _pendingPatches: ({})
+    readonly property bool saving: saveConfigProc.running || Object.keys(_pendingPatches).length > 0
+
+    function _queueConfigPatch(section, patch) {
+        const next = Object.assign({}, _pendingPatches);
+        next[section] = Object.assign({}, next[section] || {}, patch);
+        _pendingPatches = next;
+        _flushConfigPatches();
+    }
 
     function saveNotificationSettings(opts) {
         if (!opts || typeof opts !== "object")
@@ -300,16 +318,7 @@ Singleton {
             notificationsShowWhenLocked = opts.showWhenLocked;
         if (Array.isArray(opts.mutedApps))
             notificationsMutedApps = opts.mutedApps.slice();
-        _flushNotificationSave();
-    }
-
-    function _flushNotificationSave() {
-        if (saveConfigProc.running) {
-            _savePending = true;
-            return;
-        }
-        _savePending = false;
-        const payload = JSON.stringify({
+        _queueConfigPatch("notifications", {
             maxCount: notificationsMaxCount,
             showBanners: notificationsShowBanners,
             playSounds: notificationsPlaySounds,
@@ -317,11 +326,43 @@ Singleton {
             showWhenLocked: notificationsShowWhenLocked,
             mutedApps: notificationsMutedApps
         });
+    }
+
+    function saveWallpaperSettings(opts) {
+        if (!opts || typeof opts !== "object")
+            return;
+        if (typeof opts.directory === "string" && opts.directory.trim().length > 0)
+            wallpaperDir = expandPath(opts.directory);
+        if (typeof opts.autoRandom === "boolean")
+            wallpaperAutoRandom = opts.autoRandom;
+        if (opts.intervalMinutes !== undefined) {
+            const mins = Number(opts.intervalMinutes);
+            if (isFinite(mins) && mins >= 1)
+                wallpaperIntervalMinutes = Math.max(1, Math.min(1440, Math.round(mins)));
+        }
+        const dirForFile = (homeDir && wallpaperDir.startsWith(homeDir + "/"))
+            ? ("~" + wallpaperDir.slice(homeDir.length))
+            : wallpaperDir;
+        _queueConfigPatch("wallpaper", {
+            directory: dirForFile,
+            autoRandom: wallpaperAutoRandom,
+            intervalMinutes: wallpaperIntervalMinutes
+        });
+    }
+
+    function _flushConfigPatches() {
+        if (saveConfigProc.running)
+            return;
+        const keys = Object.keys(_pendingPatches);
+        if (keys.length === 0)
+            return;
+        const batch = _pendingPatches;
+        _pendingPatches = ({});
         saveConfigProc.command = [
             "python3", "-c",
             "import json, os, sys; " +
             "cfg = os.path.realpath(sys.argv[1]); " +
-            "patch = json.loads(sys.argv[2]); " +
+            "sections = json.loads(sys.argv[2]); " +
             "os.makedirs(os.path.dirname(cfg), exist_ok=True); " +
             "data = {}; " +
             "if os.path.exists(cfg):\n" +
@@ -329,17 +370,18 @@ Singleton {
             "        with open(cfg, 'r', encoding='utf-8') as f: data = json.load(f)\n" +
             "    except Exception: data = {}\n" +
             "if not isinstance(data, dict): data = {}\n" +
-            "nf = data.get('notifications')\n" +
-            "if not isinstance(nf, dict): nf = {}\n" +
-            "nf.update(patch)\n" +
-            "data['notifications'] = nf\n" +
+            "for sec, patch in sections.items():\n" +
+            "    cur = data.get(sec)\n" +
+            "    if not isinstance(cur, dict): cur = {}\n" +
+            "    cur.update(patch)\n" +
+            "    data[sec] = cur\n" +
             "tmp = cfg + '.tmp.' + str(os.getpid())\n" +
             "with open(tmp, 'w', encoding='utf-8') as f:\n" +
             "    json.dump(data, f, ensure_ascii=False, indent=4)\n" +
             "    f.write('\\n')\n" +
             "os.replace(tmp, cfg)",
             root.configPath,
-            payload
+            JSON.stringify(batch)
         ];
         saveConfigProc.running = true;
     }
@@ -350,8 +392,8 @@ Singleton {
         onExited: code => {
             if (code !== 0)
                 console.warn("Kamimusubi Config: failed to persist config.json (exit " + code + ")");
-            if (root._savePending)
-                root._flushNotificationSave();
+            if (Object.keys(root._pendingPatches).length > 0)
+                root._flushConfigPatches();
         }
     }
 

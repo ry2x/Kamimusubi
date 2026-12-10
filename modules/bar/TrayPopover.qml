@@ -140,8 +140,8 @@ Scope {
                 anchors.fill: parent
                 radius: 14
                 color: Theme.withAlpha(Theme.bgCard, Theme.panelOpacity)
-                border.width: 1
-                border.color: Theme.border
+                border.width: Theme.windowBorderWidth
+                border.color: Theme.windowBorder
                 focus: true
 
                 Keys.onEscapePressed: {

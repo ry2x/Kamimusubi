@@ -68,7 +68,7 @@ Rectangle {
     radius: 12
     color: Theme.bgCard
     border.width: 1
-    border.color: Theme.border
+    border.color: Theme.windowBorder
     clip: true
 
     // Absorb clicks inside popup
@@ -106,7 +106,7 @@ Rectangle {
             radius: 10
             color: clsMa.containsMouse ? Theme.hoverSurface : Theme.pillSurface
             border.width: 1
-            border.color: Theme.border
+            border.color: Theme.cardBorder
 
             LucideIcon {
                 anchors.centerIn: parent
@@ -138,7 +138,7 @@ Rectangle {
         radius: 8
         color: Theme.bgElevated
         border.width: searchInput.activeFocus ? 1.5 : 1
-        border.color: searchInput.activeFocus ? Theme.focusRing : Theme.border
+        border.color: searchInput.activeFocus ? Theme.focusRing : Theme.cardBorder
 
         Row {
             anchors.fill: parent

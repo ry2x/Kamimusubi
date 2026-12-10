@@ -70,6 +70,8 @@ Column {
         height: 48
         radius: 12
         color: btTogMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+        border.width: 1
+        border.color: Theme.cardBorder
 
         Item {
             anchors.fill: parent
@@ -134,6 +136,8 @@ Column {
             height: 54
             radius: 12
             color: Theme.activeSurface
+            border.width: 1
+            border.color: Theme.focusRing
 
             Row {
                 anchors.fill: parent
@@ -180,6 +184,8 @@ Column {
                     height: 30
                     radius: 8
                     color: btDiscMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+                    border.width: 1
+                    border.color: Theme.cardBorder
 
                     Text {
                         id: btDiscLbl
@@ -219,6 +225,8 @@ Column {
         height: 60
         radius: 12
         color: Theme.cardSurface
+        border.width: 1
+        border.color: Theme.cardBorder
 
         Text {
             anchors.centerIn: parent
@@ -238,6 +246,8 @@ Column {
             height: 52
             radius: 12
             color: btRowMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+            border.width: 1
+            border.color: Theme.cardBorder
 
             Row {
                 anchors.fill: parent
@@ -328,7 +338,7 @@ Column {
         radius: 10
         color: discBtnMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
         border.width: 1
-        border.color: Theme.border
+        border.color: Theme.cardBorder
 
         Row {
             anchors.centerIn: parent
@@ -387,6 +397,8 @@ Column {
             height: 48
             radius: 12
             color: newDevMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+            border.width: 1
+            border.color: Theme.cardBorder
 
             Row {
                 anchors.fill: parent
@@ -445,6 +457,8 @@ Column {
         height: 50
         radius: 12
         color: btSetMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+        border.width: 1
+        border.color: Theme.cardBorder
 
         Row {
             anchors.fill: parent

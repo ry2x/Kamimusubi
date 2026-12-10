@@ -21,6 +21,8 @@ Rectangle {
     height: compact ? 48 : 152
     radius: 14
     color: Theme.cardSurface
+    border.width: 1
+    border.color: Theme.cardBorder
 
     MouseArea {
         id: cardMa

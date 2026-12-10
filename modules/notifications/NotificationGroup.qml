@@ -99,7 +99,7 @@ Item {
                 radius: 12
                 color: Theme.withAlpha(Theme.bgCard, 0.36)
                 border.width: 1
-                border.color: Theme.withAlpha(Theme.border, 0.6)
+                border.color: Theme.withAlpha(Theme.cardBorder, 0.78)
             }
         }
 
@@ -120,7 +120,7 @@ Item {
                 radius: 12
                 color: Theme.withAlpha(Theme.bgCard, 0.24)
                 border.width: 1
-                border.color: Theme.withAlpha(Theme.border, 0.45)
+                border.color: Theme.withAlpha(Theme.cardBorder, 0.52)
             }
         }
     }
@@ -156,6 +156,8 @@ Item {
                     width: colLblRow.implicitWidth + 18
                     radius: 8
                     color: grpColMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+                    border.width: 1
+                    border.color: Theme.cardBorder
 
                     Row {
                         id: colLblRow
@@ -193,6 +195,8 @@ Item {
                     width: 26
                     radius: 8
                     color: grpClrMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+                    border.width: 1
+                    border.color: Theme.cardBorder
 
                     LucideIcon {
                         anchors.centerIn: parent

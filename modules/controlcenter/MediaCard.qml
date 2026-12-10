@@ -78,6 +78,8 @@ Rectangle {
     height: player ? (compact ? 120 : 140) : (compact ? 64 : 74)
     radius: 14
     color: Theme.cardSurface
+    border.width: 1
+    border.color: Theme.cardBorder
     clip: true
 
     // Penpot 24: Real-time PipeWire 40-bar Audio Spectrum Background (sits cleanly above seekbar)
@@ -274,7 +276,7 @@ Rectangle {
                     ? Theme.pressedSurface
                     : (srcMa.containsMouse || root.sourcePopupOpen ? Theme.hoverSurface : Theme.bgElevated)
                 border.width: 1
-                border.color: root.sourcePopupOpen ? Theme.focusRing : Theme.border
+                border.color: root.sourcePopupOpen ? Theme.focusRing : Theme.cardBorder
 
                 Row {
                     id: srcRow
@@ -410,7 +412,7 @@ Rectangle {
                 radius: 8
                 color: detMa.containsMouse ? Theme.hoverSurface : Theme.bgElevated
                 border.width: 1
-                border.color: Theme.border
+                border.color: Theme.cardBorder
 
                 LucideIcon {
                     anchors.centerIn: parent

@@ -44,6 +44,8 @@ Column {
         height: 84
         radius: 14
         color: Theme.cardSurface
+        border.width: 1
+        border.color: Theme.cardBorder
 
         Row {
             anchors.fill: parent
@@ -85,6 +87,8 @@ Column {
         height: infoCol.implicitHeight + 24
         radius: 14
         color: Theme.cardSurface
+        border.width: 1
+        border.color: Theme.cardBorder
 
         Column {
             id: infoCol
@@ -183,7 +187,7 @@ Column {
             radius: 9
             color: bRelMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
             border.width: 1
-            border.color: Theme.border
+            border.color: Theme.cardBorder
 
             Text {
                 anchors.centerIn: parent

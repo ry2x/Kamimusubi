@@ -51,6 +51,15 @@ ShellRoot {
 
     Ipc {}
 
+    // Resident wallpaper auto-random timer (controlled via WallpaperSelector / config.json; paused during Game Mode)
+    Timer {
+        id: wallpaperAutoTimer
+        interval: Math.max(60000, Config.wallpaperIntervalMinutes * 60 * 1000)
+        running: Config.wallpaperAutoRandom && !ShellState.wallpaperAutoPaused
+        repeat: true
+        onTriggered: Quickshell.execDetached([Config.themeSwitcherCmd, "random"])
+    }
+
     // Per-monitor Left Sidebar (RMT-1 gated by ShellState.remoteActive)
     Variants {
         model: Quickshell.screens

@@ -63,6 +63,8 @@ Column {
         height: 54
         radius: 12
         color: Theme.activeSurface
+        border.width: 1
+        border.color: Theme.focusRing
 
         Row {
             anchors.fill: parent
@@ -160,6 +162,8 @@ Column {
         height: 52
         radius: 12
         color: allMonMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+        border.width: 1
+        border.color: Theme.cardBorder
 
         Row {
             anchors.fill: parent
@@ -219,6 +223,8 @@ Column {
             height: 52
             radius: 12
             color: monMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+            border.width: 1
+            border.color: Theme.cardBorder
 
             Row {
                 anchors.fill: parent

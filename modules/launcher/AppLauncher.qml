@@ -172,8 +172,8 @@ PanelWindow {
         anchors.fill: parent
         radius: 18
         color: Theme.panelSurface
-        border.width: 1
-        border.color: Theme.border
+        border.width: Theme.windowBorderWidth
+        border.color: Theme.windowBorder
 
         Rectangle {
             id: innerPanel
@@ -246,7 +246,7 @@ PanelWindow {
                 radius: 8
                 color: Theme.searchSurface
                 border.width: searchInput.activeFocus ? 1.5 : 1
-                border.color: searchInput.activeFocus ? Theme.focusRing : Theme.border
+                border.color: searchInput.activeFocus ? Theme.focusRing : Theme.cardBorder
                 z: 2
 
                 MouseArea {
@@ -527,7 +527,7 @@ PanelWindow {
                 radius: 14
                 color: "transparent"
                 border.width: 1
-                border.color: Theme.border
+                border.color: Theme.cardBorder
                 z: 5
             }
         }

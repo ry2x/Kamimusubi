@@ -129,6 +129,8 @@ Column {
             height: 52
             radius: 12
             color: Theme.cardSurface
+            border.width: 1
+            border.color: Theme.cardBorder
 
             Row {
                 anchors.fill: parent
@@ -179,7 +181,7 @@ Column {
             border.width: pwField.activeFocus ? 1.5 : 1
             border.color: root.connectError.length > 0
                 ? Theme.criticalFg
-                : (pwField.activeFocus ? Theme.focusRing : Theme.border)
+                : (pwField.activeFocus ? Theme.focusRing : Theme.cardBorder)
 
             Row {
                 anchors.fill: parent
@@ -239,7 +241,7 @@ Column {
                 radius: 10
                 color: pwCancelMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
                 border.width: 1
-                border.color: Theme.border
+                border.color: Theme.cardBorder
 
                 Text {
                     anchors.centerIn: parent
@@ -303,6 +305,8 @@ Column {
             height: 48
             radius: 12
             color: toggleMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+            border.width: 1
+            border.color: Theme.cardBorder
 
             Item {
                 anchors.fill: parent
@@ -355,6 +359,8 @@ Column {
             height: 88
             radius: 12
             color: Theme.cardSurface
+            border.width: 1
+            border.color: Theme.cardBorder
 
             Column {
                 anchors.centerIn: parent
@@ -375,7 +381,7 @@ Column {
                     radius: 8
                     color: enMa.containsMouse ? Theme.hoverSurface : Theme.bgElevated
                     border.width: 1
-                    border.color: Theme.border
+                    border.color: Theme.cardBorder
 
                     Text {
                         anchors.centerIn: parent
@@ -403,6 +409,8 @@ Column {
             height: 54
             radius: 12
             color: Theme.activeSurface
+            border.width: 1
+            border.color: Theme.focusRing
 
             Row {
                 anchors.fill: parent
@@ -447,6 +455,8 @@ Column {
                     height: 30
                     radius: 8
                     color: discMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+                    border.width: 1
+                    border.color: Theme.cardBorder
 
                     Text {
                         id: wifiDiscLbl
@@ -485,7 +495,7 @@ Column {
             radius: 10
             color: wifiScanMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
             border.width: 1
-            border.color: Theme.border
+            border.color: Theme.cardBorder
 
             Row {
                 anchors.centerIn: parent
@@ -545,6 +555,8 @@ Column {
             height: 76
             radius: 12
             color: Theme.cardSurface
+            border.width: 1
+            border.color: Theme.cardBorder
 
             Column {
                 anchors.centerIn: parent
@@ -579,6 +591,8 @@ Column {
                 height: 52
                 radius: 12
                 color: netMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+                border.width: 1
+                border.color: Theme.cardBorder
 
                 Row {
                     anchors.fill: parent
@@ -671,6 +685,8 @@ Column {
             height: 50
             radius: 12
             color: wifiSetMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
+            border.width: 1
+            border.color: Theme.cardBorder
 
             Row {
                 anchors.fill: parent

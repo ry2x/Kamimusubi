@@ -290,6 +290,7 @@ Singleton {
                 const chosen = this.text.trim();
                 if (chosen.length > 0) {
                     root.wallpaperDir = chosen;
+                    Config.saveWallpaperSettings({ directory: chosen });
                     root.hasLoadedOnce = false;
                     root.refresh();
                 }

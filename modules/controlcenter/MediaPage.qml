@@ -84,6 +84,8 @@ Column {
             height: 54
             radius: 12
             color: isSelected ? Theme.activeSurface : (mpMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface)
+            border.width: 1
+            border.color: isSelected ? Theme.focusRing : Theme.cardBorder
 
             Row {
                 anchors.fill: parent

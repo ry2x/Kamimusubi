@@ -188,6 +188,8 @@ Column {
         height: hwCol.implicitHeight + 24
         radius: 14
         color: Theme.cardSurface
+        border.width: 1
+        border.color: Theme.cardBorder
 
         Column {
             id: hwCol
@@ -455,6 +457,8 @@ Column {
         height: diskCol.implicitHeight + 24
         radius: 14
         color: Theme.cardSurface
+        border.width: 1
+        border.color: Theme.cardBorder
 
         Column {
             id: diskCol
@@ -535,6 +539,8 @@ Column {
         height: procCol.implicitHeight + 24
         radius: 14
         color: Theme.cardSurface
+        border.width: 1
+        border.color: Theme.cardBorder
 
         Column {
             id: procCol
@@ -654,7 +660,7 @@ Column {
         radius: 12
         color: monAppMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
         border.width: 1
-        border.color: Theme.border
+        border.color: Theme.cardBorder
 
         Row {
             anchors.centerIn: parent
