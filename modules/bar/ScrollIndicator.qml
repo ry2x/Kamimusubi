@@ -39,7 +39,7 @@ BarButton {
     }
     tooltipFooter: total > 0 ? "Click to toggle overview" : "Empty workspace"
 
-    onClicked: ScrollerService.toggleOverview()
+    onClicked: ScrollerService.toggleOverview(root.monitorName)
 
     Item {
         anchors.fill: parent

@@ -54,9 +54,9 @@ PanelWindow {
     WlrLayershell.namespace: "kamimusubi-bar"
     WlrLayershell.layer: WlrLayer.Top
 
-    // Native Wayland idle inhibitor for Caffeine (no hypridle PID kill needed)
+    // Native Wayland idle inhibitor only for Caffeine "active" (allow idle dim/lock/DPMS-off in "remote")
     IdleInhibitor {
-        enabled: ShellState.caffeineActive
+        enabled: ShellState.caffeineMode === "active"
         window: win
     }
 

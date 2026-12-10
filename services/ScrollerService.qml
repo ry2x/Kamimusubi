@@ -16,8 +16,10 @@ Singleton {
         return monitorState[monitorName] || { visible: isScrollingLayout, current: 0, total: 0, activeTitle: "" };
     }
 
-    function toggleOverview() {
-        Hyprland.dispatch("layoutmsg toggleoverview");
+    function toggleOverview(monitorName) {
+        const safeMon = (monitorName || "").replace(/[^A-Za-z0-9._-]/g, "");
+        const arg = safeMon.length > 0 ? ("toggle " + safeMon) : "toggle";
+        Hyprland.dispatch('hl.plugin.scrolloverview.overview("' + arg + '")');
     }
 
     function refresh() {

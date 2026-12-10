@@ -40,7 +40,7 @@ Rectangle {
 
     radius: 14
     color: standalone ? Theme.standaloneSurface : Theme.cardSurface
-    border.width: standalone ? Theme.windowBorderWidth : 1
+    border.width: 1
     border.color: isCritical
         ? Theme.withAlpha(Theme.criticalFg, 0.65)
         : (standalone ? Theme.windowBorder : Theme.cardBorder)

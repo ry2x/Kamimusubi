@@ -25,8 +25,7 @@ Rectangle {
     implicitHeight: Math.min(440, headerItem.height + contentTotalHeight + 18)
     radius: 12
     color: Theme.withAlpha(Theme.bgCard, Theme.panelOpacity)
-    border.width: Theme.windowBorderWidth
-    border.color: Theme.windowBorder
+    border.width: 0
     clip: true
 
     // Menu title (12px semibold fgMuted)

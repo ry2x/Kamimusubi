@@ -42,9 +42,9 @@ Item {
         acceptedButtons: Qt.NoButton
         onWheel: wheel => {
             if (wheel.angleDelta.y > 0)
-                Hyprland.dispatch("workspace m-1");
+                Hyprland.dispatch('hl.dsp.focus({ workspace = "m-1" })');
             else if (wheel.angleDelta.y < 0)
-                Hyprland.dispatch("workspace m+1");
+                Hyprland.dispatch('hl.dsp.focus({ workspace = "m+1" })');
         }
     }
 
@@ -75,7 +75,11 @@ Item {
                 tooltipBody: winCount + (winCount === 1 ? " window" : " windows") + (isActive ? " · Active" : "")
                 tooltipFooter: isActive ? "Current workspace" : "Click to switch"
 
-                onClicked: modelData.activate()
+                onClicked: {
+                    const wsName = String(modelData.name || modelData.id || "").replace(/["\\]/g, "");
+                    if (wsName.length > 0)
+                        Hyprland.dispatch('hl.dsp.focus({ workspace = "' + wsName + '" })');
+                }
 
                 Rectangle {
                     anchors.centerIn: parent

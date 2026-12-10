@@ -18,7 +18,7 @@ Column {
         pendingAction = "";
         ShellState.closePanels();
         if (action === "logout")
-            Hyprland.dispatch("exit");
+            Hyprland.dispatch("hl.dsp.exit()");
         else if (action === "reboot")
             Quickshell.execDetached(["systemctl", "reboot"]);
         else if (action === "shutdown")
