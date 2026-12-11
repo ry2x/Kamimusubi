@@ -22,7 +22,6 @@ PanelWindow {
     property string _selectedPath: ""
     property string _preSearchPath: ""
     property int _preSearchIndex: 0
-    property bool _hadQuery: false
     property bool _reloadingPreview: false
 
     // Delayed 350ms hover tooltip for full filename & relative folder (Penpot 30 Contract)
@@ -94,9 +93,7 @@ PanelWindow {
     }
 
     function _syncSelectedPath() {
-        _selectedPath = (selectedIndex >= 0 && selectedIndex < itemCount)
-            ? filteredItems[selectedIndex].path
-            : "";
+        _selectedPath = filteredItems[selectedIndex]?.path ?? "";
     }
 
     function snapToIndex(idx) {
@@ -171,8 +168,7 @@ PanelWindow {
     }
 
     function clearSearch() {
-        query = "";
-        searchInput.text = "";
+        searchInput.clear();
         panelRoot.forceActiveFocus();
     }
 
@@ -203,24 +199,19 @@ PanelWindow {
         onTriggered: win._reloadingPreview = false
     }
 
-    onQueryChanged: {
-        const hasQ = query.trim().length > 0;
-        if (hasQ && !_hadQuery) {
+    function updateSearch(text) {
+        const wasSearching = query.trim().length > 0;
+        const searching = text.trim().length > 0;
+        // Changing query immediately rebinds the filtered list and its current item.
+        if (searching && !wasSearching) {
             _preSearchPath = currentItem ? currentItem.path : "";
             _preSearchIndex = selectedIndex;
-            _hadQuery = true;
-            snapToIndex(0);
-        } else if (!hasQ && _hadQuery) {
-            _hadQuery = false;
-            // Penpot 30 State 07: restore previous browse position when clearing search
-            if (_preSearchPath.length > 0) {
-                const idx = filteredItems.findIndex(it => it.path === _preSearchPath);
-                if (idx >= 0) {
-                    snapToIndex(idx);
-                    return;
-                }
-            }
-            snapToIndex(Math.max(0, Math.min(itemCount - 1, _preSearchIndex)));
+        }
+        hideHoverTip();
+        query = text;
+        if (wasSearching && !searching) {
+            const idx = filteredItems.findIndex(it => it.path === _preSearchPath);
+            snapToIndex(idx >= 0 ? idx : _preSearchIndex);
         } else {
             snapToIndex(0);
         }
@@ -578,8 +569,7 @@ PanelWindow {
                                 id: searchInput
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - 24 - (win.query.length > 0 ? 34 : 6)
-                                text: win.query
-                                onTextChanged: win.query = text
+                                onTextChanged: win.updateSearch(text)
                                 font.family: Theme.fontJp
                                 font.pixelSize: 12
                                 color: Theme.fg
