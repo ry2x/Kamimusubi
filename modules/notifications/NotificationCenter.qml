@@ -161,7 +161,9 @@ PanelWindow {
             // SUBVIEW: SETTINGS
             // ============================================================
             Flickable {
+                id: settingsFlick
                 visible: opacity > 0.01
+                enabled: win.subview === "settings"
                 opacity: win.subview === "settings" ? 1.0 : 0.0
                 anchors.fill: parent
                 anchors.margins: 16
@@ -170,11 +172,13 @@ PanelWindow {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
 
+                onEnabledChanged: if (enabled) contentY = 0
+
                 transform: Translate {
-                    x: win.subview === "settings" ? 0 : 20
-                    Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    x: win.subview === "settings" ? 0 : 32
+                    Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                 }
-                Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
 
                 NotificationSettingsPage {
                     id: settingsPage
@@ -189,15 +193,16 @@ PanelWindow {
             // ============================================================
             Item {
                 visible: opacity > 0.01
+                enabled: win.subview === "today"
                 opacity: win.subview === "today" ? 1.0 : 0.0
                 anchors.fill: parent
                 anchors.margins: 16
 
                 transform: Translate {
-                    x: win.subview === "today" ? 0 : 20
-                    Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    x: win.subview === "today" ? 0 : 32
+                    Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                 }
-                Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
 
                 Item {
                     id: todayHeader
@@ -260,11 +265,16 @@ PanelWindow {
             // ============================================================
             Item {
                 visible: opacity > 0.01
+                enabled: win.subview === "list"
                 opacity: win.subview === "list" ? 1.0 : 0.0
                 anchors.fill: parent
                 anchors.margins: 16
 
-                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                transform: Translate {
+                    x: win.subview === "list" ? 0 : -28
+                    Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                }
+                Behavior on opacity { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
 
                 // Header
                 Item {

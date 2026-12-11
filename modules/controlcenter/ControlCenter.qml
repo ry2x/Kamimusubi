@@ -15,14 +15,26 @@ import "../common"
 PanelWindow {
     id: win
 
-    // "home" | "wifi" | "bluetooth" | "power-profile" | "audio" | "display" | "media" | "resources" | "updates" | "battery" | "power"
+    // "home" | "wifi" | "bluetooth" | "power-profile" | "audio" | "display" | "media" | "resources" | "updates" | "battery" | "power" | "settings"
     property string subpage: ShellState.controlCenterSubpage
+    property string _lastSubpage: subpage !== "home" ? subpage : ""
+    readonly property string renderedSubpage: subpage !== "home" ? subpage : _lastSubpage
+    property bool _ready: false
     // Floating popup overlay inside Control Center: "" | "media-source" | "audio-output" | "audio-input"
     property string activePopup: ""
     property real popupAnchorY: 160
 
+    Component.onCompleted: Qt.callLater(() => { win._ready = true; })
+
     onSubpageChanged: {
         activePopup = "";
+        if (subpage !== "home") {
+            const switchedBetweenSubpages = _ready && _lastSubpage.length > 0 && _lastSubpage !== subpage && subpageFlick.opacity > 0.5;
+            _lastSubpage = subpage;
+            subpageFlick.contentY = 0;
+            if (switchedBetweenSubpages)
+                subpageSwapAnim.restart();
+        }
         if (ShellState.controlCenterSubpage !== subpage)
             ShellState.controlCenterSubpage = subpage;
     }
@@ -134,6 +146,7 @@ PanelWindow {
         radius: 20
         color: Theme.panelSurface
         border.width: 0
+        clip: true
         focus: true
 
         Keys.onEscapePressed: {
@@ -145,26 +158,37 @@ PanelWindow {
                 ShellState.closePanels();
         }
 
+        // ============================================================
+        // HOME VIEW (Penpot 20 Dark Home & Compact)
+        // ============================================================
         Flickable {
+            id: homeFlick
+            visible: opacity > 0.01
+            enabled: win.subpage === "home"
+            opacity: win.subpage === "home" ? 1.0 : 0.0
             anchors.fill: parent
             anchors.margins: 16
             contentWidth: width
-            contentHeight: contentColumn.implicitHeight
+            contentHeight: homeColumn.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
 
+            transform: Translate {
+                x: win.subpage === "home" ? 0 : -28
+                Behavior on x {
+                    enabled: win._ready
+                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                }
+            }
+            Behavior on opacity {
+                enabled: win._ready
+                NumberAnimation { duration: 190; easing.type: Easing.OutCubic }
+            }
+
             Column {
-                id: contentColumn
+                id: homeColumn
                 width: parent.width
                 spacing: win.isCompact ? 8 : 10
-
-                // ============================================================
-                // HOME VIEW (Penpot 20 Dark Home & Compact)
-                // ============================================================
-                Column {
-                    visible: win.subpage === "home"
-                    width: parent.width
-                    spacing: win.isCompact ? 8 : 10
 
                     // Header
                     Item {
@@ -939,31 +963,69 @@ PanelWindow {
                             }
                         }
                     }
-                }
+            }
+        }
 
-                // ============================================================
-                // SUBPAGES (Penpot 38, 39, 44, 47)
-                // ============================================================
+        // ============================================================
+        // SUBPAGES (Penpot 38, 39, 44, 47) — Directional Slide + Fade
+        // ============================================================
+        Flickable {
+            id: subpageFlick
+            property real swapOffsetX: 0
+
+            visible: opacity > 0.01 && win.renderedSubpage.length > 0
+            enabled: win.subpage !== "home"
+            opacity: win.subpage !== "home" ? 1.0 : 0.0
+            anchors.fill: parent
+            anchors.margins: 16
+            contentWidth: width
+            contentHeight: subpageColumn.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+
+            transform: Translate {
+                x: (win.subpage !== "home" ? 0 : 32) + subpageFlick.swapOffsetX
+                Behavior on x {
+                    enabled: win._ready
+                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                }
+            }
+            Behavior on opacity {
+                enabled: win._ready
+                NumberAnimation { duration: 190; easing.type: Easing.OutCubic }
+            }
+
+            ParallelAnimation {
+                id: subpageSwapAnim
+                NumberAnimation { target: subpageFlick; property: "swapOffsetX"; from: 22; to: 0; duration: 200; easing.type: Easing.OutCubic }
+                NumberAnimation { target: subpageColumn; property: "opacity"; from: 0.35; to: 1.0; duration: 180; easing.type: Easing.OutCubic }
+            }
+
+            Column {
+                id: subpageColumn
+                width: parent.width
+                spacing: win.isCompact ? 8 : 10
+
                 WifiPage {
-                    visible: win.subpage === "wifi"
+                    visible: win.renderedSubpage === "wifi"
                     width: parent.width
                     onBack: win.subpage = "home"
                 }
 
                 BluetoothPage {
-                    visible: win.subpage === "bluetooth"
+                    visible: win.renderedSubpage === "bluetooth"
                     width: parent.width
                     onBack: win.subpage = "home"
                 }
 
                 PowerProfilePage {
-                    visible: win.subpage === "power-profile"
+                    visible: win.renderedSubpage === "power-profile"
                     width: parent.width
                     onBack: win.subpage = "home"
                 }
 
                 AudioPage {
-                    visible: win.subpage === "audio"
+                    visible: win.renderedSubpage === "audio"
                     width: parent.width
                     openPopupMode: win.activePopup === "audio-output" ? "output" : (win.activePopup === "audio-input" ? "input" : "")
                     onBack: win.subpage = "home"
@@ -979,13 +1041,13 @@ PanelWindow {
                 }
 
                 DisplayPage {
-                    visible: win.subpage === "display"
+                    visible: win.renderedSubpage === "display"
                     width: parent.width
                     onBack: win.subpage = "home"
                 }
 
                 MediaPage {
-                    visible: win.subpage === "media"
+                    visible: win.renderedSubpage === "media"
                     width: parent.width
                     sourcePopupOpen: win.activePopup === "media-source"
                     onBack: win.subpage = "home"
@@ -1000,31 +1062,31 @@ PanelWindow {
                 }
 
                 ResourcesPage {
-                    visible: win.subpage === "resources"
+                    visible: win.renderedSubpage === "resources"
                     width: parent.width
                     onBack: win.subpage = "home"
                 }
 
                 UpdatesPage {
-                    visible: win.subpage === "updates"
+                    visible: win.renderedSubpage === "updates"
                     width: parent.width
                     onBack: win.subpage = "home"
                 }
 
                 BatteryPage {
-                    visible: win.subpage === "battery"
+                    visible: win.renderedSubpage === "battery"
                     width: parent.width
                     onBack: win.subpage = "home"
                 }
 
                 PowerPage {
-                    visible: win.subpage === "power"
+                    visible: win.renderedSubpage === "power"
                     width: parent.width
                     onBack: win.subpage = "home"
                 }
 
                 SettingsPage {
-                    visible: win.subpage === "settings"
+                    visible: win.renderedSubpage === "settings"
                     width: parent.width
                     onBack: win.subpage = "home"
                 }
