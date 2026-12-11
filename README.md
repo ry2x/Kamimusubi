@@ -18,9 +18,9 @@ A Wayland desktop shell built with [Quickshell](https://quickshell.org/) (Qt 6 /
 
 - Arch Linux / Hyprland
 - `quickshell` (Qt 6.12+ with Vulkan RHI)
-- `matugen`, `awww`, `imagemagick`, `libvips` (`vipsthumbnail`)
+- `matugen`, `awww`, `imagemagick`, `libvips` (`vipsthumbnail`), `python` (wallpaper scanning)
 - `cliphist`, `wl-clipboard`, `hyprcrop`, `wf-recorder`, `slurp`, `zenity`
-- `pipewire`, `wireplumber`, `libpulse` (`parec`/`pactl`), `python`, `python-numpy` (or `cava`)
+- `pipewire`, `wireplumber`, `libpulse` (`parec`/`pactl`), `python-numpy` (or `cava`)
 - `ddcutil` and/or `brightnessctl`
 - `pacman-contrib` (`checkupdates`), `paru` (optional AUR updates)
 

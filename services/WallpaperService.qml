@@ -49,18 +49,28 @@ Singleton {
     function refresh() {
         if (!currentProc.running)
             currentProc.running = true;
-        if (!wallpaperDir || wallpaperDir.length === 0) {
+        if (scanProc.running) {
+            if (!scanProc.refreshPending) {
+                scanProc.refreshPending = true;
+                scanProc.signal(15);
+            }
+            return;
+        }
+        startScan();
+    }
+
+    function startScan() {
+        folderError = false;
+        folderErrorReason = "";
+        if (!wallpaperDir) {
             items = [];
-            folderError = false;
             loading = false;
             return;
         }
-        if (!scanProc.running) {
-            loading = true;
-            folderError = false;
-            folderErrorReason = "";
-            scanProc.running = true;
-        }
+        loading = true;
+        scanProc.directory = wallpaperDir;
+        scanProc.exec(["python3", Quickshell.shellPath("scripts/wallpaper-scan.py"),
+                       wallpaperDir, thumbCacheDir]);
     }
 
     function chooseFolder() {
@@ -169,68 +179,46 @@ Singleton {
         }
     }
 
-    // Scan folder & map existing WebP thumbnails (plus kick off background vipsthumbnail warm-up)
+    // The worker emits the initial list before doing any image conversion.
+    // A second snapshot is emitted only when it has published new thumbnails.
     Process {
         id: scanProc
-        command: ["bash", "-c",
-            "dir=\"$1\"; thumb_dir=\"$2\"; " +
-            "if [ ! -d \"$dir\" ] || [ ! -r \"$dir\" ]; then echo 'ERR_DIR'; exit 2; fi; " +
-            "mkdir -p \"$thumb_dir\"; " +
-            "find -L \"$dir\" -type f \\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.jxl' \\) 2>/dev/null | LC_ALL=C sort | " +
-            "while IFS= read -r p; do " +
-            "  h=$(printf '%s' \"$p\" | sha1sum | awk '{print $1}'); " +
-            "  t=\"$thumb_dir/$h.webp\"; " +
-            "  if [ -f \"$t\" ] && [ \"$t\" -nt \"$p\" ]; then printf '%s\\t%s\\n' \"$p\" \"$t\"; " +
-            "  else printf '%s\\t\\n' \"$p\"; fi; " +
-            "done",
-            "--", root.wallpaperDir, root.thumbCacheDir
-        ]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const raw = this.text.trim();
-                if (raw === "ERR_DIR") {
-                    root.folderError = true;
-                    root.folderErrorReason = "Check folder permissions";
-                    root.loading = false;
-                    root.hasLoadedOnce = true;
+        property string directory
+        property bool refreshPending: false
+
+        stdout: SplitParser {
+            onRead: line => {
+                if (scanProc.refreshPending || scanProc.directory !== root.wallpaperDir)
                     return;
-                }
-                const prefix = root.wallpaperDir.replace(/\/+$/, "") + "/";
-                const lines = raw.length > 0 ? raw.split("\n") : [];
-                const list = [];
-                let missingThumbs = 0;
-                for (let i = 0; i < lines.length; i++) {
-                    const tab = lines[i].indexOf("\t");
-                    const p = tab >= 0 ? lines[i].slice(0, tab) : lines[i];
-                    const t = tab >= 0 ? lines[i].slice(tab + 1) : "";
-                    if (!p) continue;
-                    const rel = p.startsWith(prefix) ? p.slice(prefix.length) : p;
+                const prefix = scanProc.directory.replace(/\/+$/, "") + "/";
+                const rows = JSON.parse(line);
+                root.items = rows.map(([path, thumb]) => {
+                    const rel = path.startsWith(prefix) ? path.slice(prefix.length) : path;
                     const slash = rel.lastIndexOf("/");
-                    const name = slash >= 0 ? rel.slice(slash + 1) : rel;
+                    const name = rel.slice(slash + 1);
                     const folder = slash >= 0 ? rel.slice(0, slash).replace(/\//g, " / ") : root.folderLabel;
-                    if (!t) missingThumbs++;
-                    list.push({
-                        path: p,
-                        fileUrl: "file://" + p,
-                        thumbUrl: t ? ("file://" + t) : ("file://" + p),
-                        hasThumb: t.length > 0,
+                    const fileUrl = root.fileUrl(path);
+                    return {
+                        path: path,
+                        fileUrl: fileUrl,
+                        thumbUrl: thumb ? root.fileUrl(thumb) : fileUrl,
+                        hasThumb: !!thumb,
                         name: name,
                         folder: folder,
                         searchKey: (name + " " + folder).toLowerCase()
-                    });
-                }
-                root.items = list;
-                root.folderError = false;
+                    };
+                });
+                if (!root.loading)
+                    root.thumbGeneration++;
                 root.loading = false;
                 root.hasLoadedOnce = true;
-
-                if (missingThumbs > 0 && !thumbGenProc.running)
-                    thumbGenProc.running = true;
             }
         }
         onExited: code => {
-            if (code !== 0) {
+            if (refreshPending || directory !== root.wallpaperDir) {
+                refreshPending = false;
+                root.startScan();
+            } else if (code !== 0 && root.loading) {
                 root.folderError = true;
                 root.folderErrorReason = "Check folder permissions";
                 root.loading = false;
@@ -239,31 +227,8 @@ Singleton {
         }
     }
 
-    // Background WebP thumbnail generator via vipsthumbnail (blazing fast, tiny disk & RAM)
-    Process {
-        id: thumbGenProc
-        command: ["bash", "-c",
-            "command -v vipsthumbnail >/dev/null 2>&1 || exit 0; " +
-            "dir=\"$1\"; thumb_dir=\"$2\"; mkdir -p \"$thumb_dir\"; " +
-            "find -L \"$dir\" -type f \\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.jxl' \\) 2>/dev/null | " +
-            "while IFS= read -r p; do " +
-            "  h=$(printf '%s' \"$p\" | sha1sum | awk '{print $1}'); " +
-            "  t=\"$thumb_dir/$h.webp\"; " +
-            "  if [ ! -f \"$t\" ] || [ \"$p\" -nt \"$t\" ]; then " +
-            "    vipsthumbnail \"$p\" -s 520x320 --smartcrop attention -o \"$t[Q=84,strip]\" >/dev/null 2>&1 || " +
-            "    vipsthumbnail \"$p\" -s 520x320 -o \"$t[Q=84,strip]\" >/dev/null 2>&1 || true; " +
-            "  fi; " +
-            "done",
-            "--", root.wallpaperDir, root.thumbCacheDir
-        ]
-        running: false
-        onExited: code => {
-            if (code === 0) {
-                root.thumbGeneration++;
-                if (!scanProc.running)
-                    scanProc.running = true;
-            }
-        }
+    function fileUrl(path) {
+        return "file://" + path.split("/").map(part => encodeURIComponent(part)).join("/");
     }
 
     Timer {
