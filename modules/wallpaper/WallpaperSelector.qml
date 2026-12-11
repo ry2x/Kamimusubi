@@ -1372,6 +1372,10 @@ PanelWindow {
             readonly property real cardBaseW: Math.round(cardBaseH * 1.62)
             readonly property real step1X: Math.min(cardBaseW * 0.78, width * 0.21)
             readonly property real stepOuterX: Math.min(cardBaseW * 0.50, width * 0.135)
+            // Keep a spare card on each side of the visible arc as it moves.
+            readonly property int poolRadius: win.visibleRadius + 1
+            readonly property int poolSize: 2 * poolRadius + 1
+            readonly property int firstPosition: Math.round(win.flowPos) - poolRadius
 
             MouseArea {
                 anchors.fill: parent
@@ -1416,21 +1420,30 @@ PanelWindow {
                 layer.smooth: true
             }
 
-            // Revolver Wheel: Item-bound delegates so each card physically orbits & rotates continuously
             Repeater {
-                model: win.stageState === "ready" ? win.filteredItems : []
+                model: win.stageState === "ready" ? Math.min(win.itemCount, coverflowStrip.poolSize) : 0
 
                 delegate: Item {
                     id: cfCard
-                    required property var modelData
                     required property int index
 
                     readonly property int n: win.itemCount
+                    readonly property int itemIndex: {
+                        const size = coverflowStrip.poolSize;
+                        if (n <= size)
+                            return index;
+                        // A slot keeps its position until it leaves the arc, then wraps
+                        // to the far side. Use the unbounded position across N-1 <-> 0.
+                        const first = coverflowStrip.firstPosition;
+                        const position = first + (((index - first) % size) + size) % size;
+                        return ((position % n) + n) % n;
+                    }
+                    readonly property var entry: win.filteredItems[itemIndex]
                     // Shortest signed modular distance from animated win.flowPos
                     readonly property real offset: {
                         if (n <= 1)
                             return 0.0;
-                        const raw = index - win.flowPos;
+                        const raw = itemIndex - win.flowPos;
                         return (((raw % n) + n + n * 0.5) % n) - n * 0.5;
                     }
                     readonly property real dist: Math.abs(offset)
@@ -1438,8 +1451,8 @@ PanelWindow {
                     readonly property bool inWindow: dist <= (win.visibleRadius + 1.05)
 
                     readonly property bool isCenter: dist < 0.45
-                    readonly property bool isApplied: !WallpaperService.mixedMonitors && WallpaperService.currentWallpaper === modelData.path
-                    readonly property bool isApplying: WallpaperService.applying && WallpaperService.applyingPath === modelData.path
+                    readonly property bool isApplied: !!entry && !WallpaperService.mixedMonitors && WallpaperService.currentWallpaper === entry.path
+                    readonly property bool isApplying: !!entry && WallpaperService.applying && WallpaperService.applyingPath === entry.path
 
                     // Rystal-shell revolver math: scale, horizontal spread, downward circular arc, 3D tilt
                     readonly property real cardScale: win._interp(dist, [1.06, 0.88, 0.75, 0.63, 0.52])
@@ -1457,7 +1470,7 @@ PanelWindow {
                     readonly property real wheelYawY: -dir * win._interp(dist, [0, 20.0, 32.0, 42.0, 50.0])
                     readonly property real cardOpacity: win._interp(dist, [1.0, 0.96, 0.86, 0.70, 0.0]) * win.entranceProgress
 
-                    visible: inWindow && cardOpacity > 0.01
+                    visible: !!entry && inWindow && cardOpacity > 0.01
                     width: coverflowStrip.cardBaseW
                     height: coverflowStrip.cardBaseH
                     x: (coverflowStrip.width - width) * 0.5 + dir * horiz
@@ -1531,7 +1544,7 @@ PanelWindow {
                                 Image {
                                     id: thumbImg
                                     anchors.fill: parent
-                                    source: cfCard.inWindow ? cfCard.modelData.thumbUrl : ""
+                                    source: cfCard.inWindow && cfCard.entry ? cfCard.entry.thumbUrl : ""
                                     fillMode: Image.PreserveAspectCrop
                                     sourceSize: Qt.size(520, 320)
                                     cache: true
@@ -1611,12 +1624,15 @@ PanelWindow {
                             enabled: cfCard.dist <= (win.visibleRadius + 0.35)
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onEntered: win.requestHoverTip(cfCard.modelData.name, cfCard.modelData.folder)
+                            onEntered: {
+                                if (cfCard.entry)
+                                    win.requestHoverTip(cfCard.entry.name, cfCard.entry.folder);
+                            }
                             onExited: win.hideHoverTip()
                             onClicked: {
                                 panelRoot.forceActiveFocus();
                                 if (cfCard.isCenter) {
-                                    win.applyAndClose(cfCard.modelData.path);
+                                    win.applyAndClose(cfCard.entry.path);
                                 } else {
                                     win.step(Math.round(cfCard.offset));
                                 }
