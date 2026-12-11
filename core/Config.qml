@@ -45,6 +45,7 @@ Singleton {
     readonly property string launcherBgPath: cacheDir + "/launcher_bg.png"
     readonly property string appHistoryPath: stateDir + "/app-history.json"
     readonly property string caffeineStatePath: runtimeDir + "/caffeine-mode"
+    readonly property string wallpaperTransitionStatePath: runtimeDir + "/wallpaper-transition.json"
 
     // Telemetry & weather intervals
     readonly property int metricsIntervalMs: 2500
@@ -98,6 +99,12 @@ Singleton {
     property string wallpaperDir: Quickshell.env("MIKAHAYAHI_WALLPAPER_DIR") || (homeDir + "/Pictures/Wallpapers")
     property bool wallpaperAutoRandom: false
     property int wallpaperIntervalMinutes: 60
+    property string _configWallpaperTransition: "random"
+    property int _configWallpaperTransitionDurationMs: 0
+    property string _sessionWallpaperTransition: ""
+    property int _sessionWallpaperTransitionDurationMs: -1
+    readonly property string wallpaperTransition: _sessionWallpaperTransition.length > 0 ? _sessionWallpaperTransition : _configWallpaperTransition
+    readonly property int wallpaperTransitionDurationMs: _sessionWallpaperTransitionDurationMs >= 0 ? _sessionWallpaperTransitionDurationMs : _configWallpaperTransitionDurationMs
     property string remoteOutputName: "RMT-1"
 
     property int configRevision: 0
@@ -148,6 +155,8 @@ Singleton {
         wallpaperDir = Quickshell.env("MIKAHAYAHI_WALLPAPER_DIR") || (homeDir + "/Pictures/Wallpapers");
         wallpaperAutoRandom = false;
         wallpaperIntervalMinutes = 60;
+        _configWallpaperTransition = "random";
+        _configWallpaperTransitionDurationMs = 0;
         remoteOutputName = "RMT-1";
     }
 
@@ -282,6 +291,11 @@ Singleton {
                 const mins = Number(wp.intervalMinutes);
                 if (isFinite(mins) && mins >= 1)
                     wallpaperIntervalMinutes = Math.max(1, Math.min(1440, Math.round(mins)));
+                if (typeof wp.transition === "string" && wp.transition.trim().length > 0)
+                    _configWallpaperTransition = wp.transition.trim();
+                const dur = Number(wp.transitionDurationMs);
+                if (isFinite(dur) && dur >= 0)
+                    _configWallpaperTransitionDurationMs = Math.max(0, Math.min(20000, Math.round(dur)));
             }
 
             // remote
@@ -296,7 +310,7 @@ Singleton {
     }
 
     property var _pendingPatches: ({})
-    readonly property bool saving: saveConfigProc.running || Object.keys(_pendingPatches).length > 0
+    readonly property bool saving: saveConfigProc.running || Object.keys(_pendingPatches).length > 0 || saveTransitionProc.running || _queuedTransitionPayload !== null
 
     function _queueConfigPatch(section, patch) {
         const next = Object.assign({}, _pendingPatches);
@@ -350,6 +364,67 @@ Singleton {
         });
     }
 
+    // Session-scoped transition state in $XDG_RUNTIME_DIR (survives shell restarts; auto-resets on reboot)
+    property var _queuedTransitionPayload: null
+
+    function saveSessionWallpaperTransition(opts) {
+        if (!opts || typeof opts !== "object")
+            return;
+        if (typeof opts.transition === "string" && opts.transition.trim().length > 0)
+            _sessionWallpaperTransition = opts.transition.trim();
+        if (opts.transitionDurationMs !== undefined) {
+            const dur = Number(opts.transitionDurationMs);
+            if (isFinite(dur) && dur >= 0)
+                _sessionWallpaperTransitionDurationMs = Math.max(0, Math.min(20000, Math.round(dur)));
+        }
+        _queuedTransitionPayload = {
+            transition: wallpaperTransition,
+            durationMs: wallpaperTransitionDurationMs
+        };
+        _flushSessionTransition();
+    }
+
+    function _flushSessionTransition() {
+        if (saveTransitionProc.running || !_queuedTransitionPayload)
+            return;
+        const payload = JSON.stringify(_queuedTransitionPayload);
+        _queuedTransitionPayload = null;
+        saveTransitionProc.command = [
+            "bash", "-c",
+            "path=\"$1\"; body=\"$2\"; mkdir -p \"$(dirname \"$path\")\"; " +
+            "tmp=\"$path.tmp.$$\"; printf '%s\\n' \"$body\" > \"$tmp\" && mv -f \"$tmp\" \"$path\"",
+            "--", root.wallpaperTransitionStatePath, payload
+        ];
+        saveTransitionProc.running = true;
+    }
+
+    function _applySessionTransitionJson(raw) {
+        if (!raw || raw.trim().length === 0) {
+            _sessionWallpaperTransition = "";
+            _sessionWallpaperTransitionDurationMs = -1;
+            return;
+        }
+        try {
+            const data = JSON.parse(raw);
+            if (data && typeof data === "object") {
+                if (typeof data.transition === "string" && data.transition.trim().length > 0)
+                    _sessionWallpaperTransition = data.transition.trim();
+                const dur = Number(data.durationMs);
+                if (isFinite(dur) && dur >= 0)
+                    _sessionWallpaperTransitionDurationMs = Math.max(0, Math.min(20000, Math.round(dur)));
+            }
+        } catch (err) {}
+    }
+
+    Process {
+        id: saveTransitionProc
+        running: false
+        onExited: {
+            if (root._queuedTransitionPayload)
+                root._flushSessionTransition();
+        }
+    }
+
     function _flushConfigPatches() {
         if (saveConfigProc.running)
             return;
@@ -399,6 +474,7 @@ Singleton {
 
     function reload() {
         configFile.reload();
+        sessionTransitionFile.reload();
     }
 
     FileView {
@@ -407,6 +483,15 @@ Singleton {
         watchChanges: true
         printErrors: false
         onLoaded: root.applyConfigJson(text())
+        onFileChanged: reload()
+    }
+
+    FileView {
+        id: sessionTransitionFile
+        path: root.wallpaperTransitionStatePath
+        watchChanges: true
+        printErrors: false
+        onLoaded: root._applySessionTransitionJson(text())
         onFileChanged: reload()
     }
 }

@@ -42,11 +42,14 @@ Singleton {
     property string applyErrorPath: ""
     property string applyErrorReason: ""
     property int thumbGeneration: 0
+    property bool drawingAvailable: false
     readonly property bool pickingFolder: folderPickerProc.running
     property string _reopenScreen: ""
     property bool _reopenAfterPick: false
 
     function refresh() {
+        if (!drawingProbeProc.running)
+            drawingProbeProc.running = true;
         if (!currentProc.running)
             currentProc.running = true;
         if (scanProc.running) {
@@ -111,20 +114,41 @@ Singleton {
             "  mikahayahi-theme set \"$1\"; " +
             "elif [ -x \"$HOME/Profile/Mikahayahi/base/.local/bin/mikahayahi-theme\" ]; then " +
             "  \"$HOME/Profile/Mikahayahi/base/.local/bin/mikahayahi-theme\" set \"$1\"; " +
+            "elif command -v skwd-paper-v2 >/dev/null 2>&1; then " +
+            "  skwd-paper-v2 apply '*' \"$1\" --transition --effect \"$2\"; " +
             "elif command -v awww >/dev/null 2>&1; then " +
             "  awww img \"$1\" --transition-type grow --transition-fps 60 --transition-duration 0.8; " +
             "else " +
             "  echo 'Wallpaper service unavailable' >&2; exit 1; " +
             "fi",
-            "--", path
+            "--", path, Config.wallpaperTransition || "random"
         ];
         applyProc.running = true;
     }
 
-    // Detect per-monitor wallpaper state via `awww query` (Penpot 30 State 11: mixed monitors)
+    // Opt-in Drawing transition probe (requires skwd-deck-bin + skwd-drawing-model)
+    Process {
+        id: drawingProbeProc
+        command: ["bash", "-c",
+            "pack=\"${SKWD_DRAWING_HOME:-/usr/share/skwd-deck/models/drawing}/pack.json\"; " +
+            "command -v skwd-wall-draw >/dev/null 2>&1 && [ -r \"$pack\" ] && echo yes || echo no"
+        ]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: root.drawingAvailable = (this.text.trim() === "yes")
+        }
+    }
+
+    // Detect per-monitor wallpaper state via `skwd-paper-v2 status` (or `awww query` fallback)
     Process {
         id: currentProc
         command: ["bash", "-c",
+            "if command -v skwd-paper-v2 >/dev/null 2>&1; then " +
+            "  out=$(skwd-paper-v2 status 2>/dev/null || true); " +
+            "  if [ -n \"$out\" ] && printf '%s' \"$out\" | grep -q '\"assignments\"'; then " +
+            "    printf 'SKWD\\n%s\\n' \"$out\"; exit 0; " +
+            "  fi; " +
+            "fi; " +
             "if command -v awww >/dev/null 2>&1; then " +
             "  out=$(awww query 2>/dev/null || true); " +
             "  if [ -n \"$out\" ]; then printf 'AWWW\\n%s\\n' \"$out\"; exit 0; fi; " +
@@ -137,21 +161,66 @@ Singleton {
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
-                const lines = this.text.trim().split("\n").filter(l => l.length > 0);
-                if (lines.length < 2)
+                const raw = this.text.trim();
+                const nl = raw.indexOf("\n");
+                if (nl < 0)
                     return;
-                if (lines[0] === "SINGLE") {
+                const kind = raw.slice(0, nl).trim();
+                const payload = raw.slice(nl + 1).trim();
+                if (kind === "SINGLE") {
                     root.mixedMonitors = false;
                     root.monitorWallpapers = [];
-                    root.currentWallpaper = lines[1].trim();
+                    root.currentWallpaper = payload.split("\n")[0].trim();
                     return;
                 }
-                if (lines[0] === "AWWW") {
+                if (kind === "SKWD") {
+                    try {
+                        const data = JSON.parse(payload);
+                        const assigns = (data && data.result && Array.isArray(data.result.assignments))
+                            ? data.result.assignments
+                            : [];
+                        const entries = [];
+                        const unique = {};
+                        let uniqueCount = 0;
+                        let singlePath = "";
+                        for (let i = 0; i < assigns.length; i++) {
+                            const a = assigns[i];
+                            const path = a && a.source && a.source.path ? String(a.source.path).trim() : "";
+                            if (!path) continue;
+                            const outs = Array.isArray(a.outputs) && a.outputs.length > 0 ? a.outputs : ["*"];
+                            const name = path.split("/").pop();
+                            for (let j = 0; j < outs.length; j++) {
+                                const mon = String(outs[j]).trim();
+                                if (mon === Config.remoteOutputName) continue;
+                                entries.push({ monitor: mon, name: name, path: path });
+                                if (!unique[path]) {
+                                    unique[path] = true;
+                                    uniqueCount++;
+                                    singlePath = path;
+                                }
+                            }
+                        }
+                        if (uniqueCount > 1) {
+                            root.monitorWallpapers = entries;
+                            root.mixedMonitors = true;
+                            root.currentWallpaper = "";
+                            return;
+                        } else if (uniqueCount === 1) {
+                            root.monitorWallpapers = entries;
+                            root.mixedMonitors = false;
+                            root.currentWallpaper = singlePath;
+                            return;
+                        }
+                    } catch (e) {}
+                    return;
+                }
+                const lines = payload.split("\n").filter(l => l.length > 0);
+                if (kind === "AWWW") {
                     const entries = [];
                     const unique = {};
                     let uniqueCount = 0;
                     let singlePath = "";
-                    for (let i = 1; i < lines.length; i++) {
+                    for (let i = 0; i < lines.length; i++) {
                         // Format: ": DP-1: 2560x1440, scale: 1, currently displaying: image: /path/to/img"
                         const m = lines[i].match(/^\s*:?\s*([^:\s]+):.*currently displaying:\s*image:\s*(.+)$/);
                         if (!m) continue;

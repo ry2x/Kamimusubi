@@ -46,7 +46,9 @@
     "wallpaper": {
         "directory": "~/Pictures/Wallpapers",
         "autoRandom": false,
-        "intervalMinutes": 60
+        "intervalMinutes": 60,
+        "transition": "random",
+        "transitionDurationMs": 0
     },
     "remote": {
         "outputName": "RMT-1"

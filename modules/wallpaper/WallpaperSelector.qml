@@ -25,6 +25,87 @@ PanelWindow {
     property bool _reloadingPreview: false
     property bool _userNavigated: false
     property bool _syncedToApplied: false
+    property bool transitionPopupOpen: false
+    property string transitionQuery: ""
+
+    onTransitionPopupOpenChanged: {
+        if (transitionPopupOpen) {
+            transitionQuery = "";
+            transSearchInput.text = "";
+            transOptFlick.contentY = 0;
+            Qt.callLater(() => { transSearchInput.forceActiveFocus(); });
+        } else {
+            transitionQuery = "";
+            transSearchInput.text = "";
+            panelRoot.forceActiveFocus();
+        }
+    }
+
+    readonly property var transitionOptions: {
+        const list = [
+            { id: "random", label: "Random", group: "Auto" },
+            { id: "none", label: "Instant (Off)", group: "Auto" }
+        ];
+        if (WallpaperService.drawingAvailable) {
+            list.push({ id: "drawing", label: "Drawing", group: "Studio" });
+            list.push({ id: "drawing-rainbow", label: "Drawing (Rainbow)", group: "Studio" });
+        }
+        return list.concat([
+            { id: "photo-cutout", label: "Photo cutout", group: "Studio" },
+            { id: "slat-turn", label: "Slat turn", group: "Studio" },
+            { id: "crop-relay", label: "Crop relay", group: "Studio" },
+            { id: "sunlit-arcade", label: "Sunlit arcade", group: "Studio" },
+            { id: "paper-heart", label: "Paper heart", group: "Studio" },
+            { id: "sand-mobius", label: "Sand Möbius", group: "Sand" },
+            { id: "sand-donut", label: "Sand donut", group: "Sand" },
+            { id: "sand-galaxy", label: "Sand galaxy", group: "Sand" },
+            { id: "sand-bloom", label: "Sand bloom", group: "Sand" },
+            { id: "sand-maelstrom", label: "Sand maelstrom", group: "Sand" },
+            { id: "sand-murmuration", label: "Sand murmuration", group: "Sand" },
+            { id: "sand-globe", label: "Sand globe", group: "Sand" },
+            { id: "sand-helix", label: "Sand helix", group: "Sand" },
+            { id: "sand-tornado", label: "Sand tornado", group: "Sand" },
+            { id: "ink-splash", label: "Ink splash", group: "Shader" },
+            { id: "voronoi-shatter", label: "Voronoi shatter", group: "Shader" },
+            { id: "plasma-flow", label: "Plasma flow", group: "Shader" },
+            { id: "chromatic-bloom", label: "Chromatic bloom", group: "Shader" },
+            { id: "smoke", label: "Smoke", group: "Shader" },
+            { id: "heat-melt", label: "Heat melt", group: "Shader" },
+            { id: "inkwell-drop", label: "Inkwell drop", group: "Shader" },
+            { id: "zoom-blur-pull", label: "Zoom blur pull", group: "Shader" },
+            { id: "soft-warp-fade", label: "Soft warp fade", group: "Shader" },
+            { id: "mosaic-tumble", label: "Mosaic tumble", group: "Shader" },
+            { id: "pixelfade-wave", label: "Pixelfade wave", group: "Shader" },
+            { id: "glitch", label: "Glitch", group: "Shader" },
+            { id: "pixelate", label: "Pixelate", group: "Shader" },
+            { id: "iris", label: "Iris", group: "Shader" },
+            { id: "morph", label: "Morph", group: "Shader" },
+            { id: "crosswarp", label: "Crosswarp", group: "Shader" },
+            { id: "perlin", label: "Perlin", group: "Shader" },
+            { id: "directional-wipe", label: "Directional wipe", group: "Shader" },
+            { id: "fade", label: "Fade", group: "Shader" }
+        ]);
+    }
+
+    readonly property var filteredTransitionOptions: {
+        const q = transitionQuery.trim().toLowerCase();
+        if (q.length === 0)
+            return transitionOptions;
+        return transitionOptions.filter(opt =>
+            opt.label.toLowerCase().indexOf(q) >= 0 ||
+            opt.id.toLowerCase().indexOf(q) >= 0 ||
+            opt.group.toLowerCase().indexOf(q) >= 0
+        );
+    }
+
+    readonly property string currentTransitionLabel: {
+        const id = Config.wallpaperTransition || "random";
+        for (let i = 0; i < transitionOptions.length; i++) {
+            if (transitionOptions[i].id === id)
+                return transitionOptions[i].label;
+        }
+        return id;
+    }
 
     // Delayed 350ms hover tooltip for full filename & relative folder (Penpot 30 Contract)
     property bool hoverTipVisible: false
@@ -352,7 +433,12 @@ PanelWindow {
             if (win.stageState === "ready" && win.currentItem)
                 win.applyAndClose(win.currentItem.path);
         }
-        Keys.onEscapePressed: ShellState.closePanels()
+        Keys.onEscapePressed: {
+            if (win.transitionPopupOpen)
+                win.transitionPopupOpen = false;
+            else
+                ShellState.closePanels();
+        }
 
         // ============================================================
         // Header (Penpot 28/29)
@@ -397,6 +483,64 @@ PanelWindow {
                 Row {
                     id: headerControls
                     spacing: 10
+
+                    // Skwd-paper GPU transition effect picker (persisted to config.json)
+                    Rectangle {
+                        id: transitionPill
+                        height: 36
+                        width: Math.min(win.isCompact ? 132 : 164, Math.max(106, transPillRow.implicitWidth + 22))
+                        radius: 10
+                        color: (win.transitionPopupOpen || transPillMa.containsMouse) ? Theme.hoverSurface : Theme.cardSurface
+                        border.width: 1
+                        border.color: win.transitionPopupOpen ? Theme.focusRing : Theme.cardBorder
+
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        Row {
+                            id: transPillRow
+                            anchors.centerIn: parent
+                            spacing: 6
+
+                            LucideIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                name: "sparkles"
+                                size: 14
+                                color: Config.wallpaperTransition !== "none" ? Theme.accentSubtle : Theme.fgMuted
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.min(win.isCompact ? 76 : 108, implicitWidth)
+                                elide: Text.ElideRight
+                                text: win.currentTransitionLabel
+                                font.family: Theme.fontUi
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                                color: Theme.fg
+                            }
+
+                            LucideIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                name: "chevron-down"
+                                size: 13
+                                color: Theme.fgMuted
+                                rotation: win.transitionPopupOpen ? 180 : 0
+                                Behavior on rotation { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                            }
+                        }
+
+                        MouseArea {
+                            id: transPillMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (!win.transitionPopupOpen)
+                                    transitionCard.syncPosition();
+                                win.transitionPopupOpen = !win.transitionPopupOpen;
+                            }
+                        }
+                    }
 
                     // Auto-random rotation toggle + interval selector (persisted to config.json)
                     Rectangle {
@@ -1806,6 +1950,381 @@ PanelWindow {
                     font.family: Theme.fontUi
                     font.pixelSize: 11
                     color: Theme.fgMuted
+                }
+            }
+        }
+
+        // ============================================================
+        // Skwd-paper Transition Selector Popup
+        // ============================================================
+        Rectangle {
+            id: transitionScrim
+            visible: win.transitionPopupOpen || transitionCard.opacity > 0.01
+            anchors.fill: parent
+            radius: 20
+            color: Qt.rgba(0, 0, 0, win.transitionPopupOpen ? 0.30 : 0.0)
+            z: 300
+
+            Behavior on color { ColorAnimation { duration: 170; easing.type: Easing.OutCubic } }
+
+            MouseArea {
+                anchors.fill: parent
+                enabled: win.transitionPopupOpen
+                onClicked: win.transitionPopupOpen = false
+            }
+
+            Rectangle {
+                id: transitionCard
+                property real anchorX: 16
+                property real anchorY: 64
+
+                function syncPosition() {
+                    const pt = transitionPill.mapToItem(panelRoot, 0, transitionPill.height + 6);
+                    if (pt) {
+                        anchorX = Math.max(16, Math.min(panelRoot.width - width - 16, Math.round(pt.x)));
+                        anchorY = Math.max(16, Math.round(pt.y));
+                    }
+                }
+
+                visible: opacity > 0.01
+                enabled: win.transitionPopupOpen
+                width: 264
+                height: Math.min(panelRoot.height - anchorY - 16, 420)
+                x: anchorX
+                y: anchorY
+                radius: 14
+                color: Theme.bgCard
+                border.width: 1
+                border.color: Theme.cardBorder
+                clip: true
+
+                opacity: win.transitionPopupOpen ? 1.0 : 0.0
+                scale: win.transitionPopupOpen ? 1.0 : 0.94
+                transformOrigin: Item.TopLeft
+
+                transform: Translate {
+                    y: win.transitionPopupOpen ? 0 : -10
+                    Behavior on y { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                }
+                Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+
+                MouseArea {
+                    anchors.fill: parent
+                    z: -1
+                }
+
+                Item {
+                    id: transPopHeader
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 40
+
+                    Row {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 7
+
+                        LucideIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: "sparkles"
+                            size: 14
+                            color: Theme.accent
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "Transition Effect"
+                            font.family: Theme.fontUi
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                            color: Theme.fg
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 1
+                        color: Theme.cardBorder
+                    }
+                }
+
+                // Speed / Duration presets (Auto = 1.4s shader / 1.8s sand / 3-4s studio; persisted until reboot)
+                Item {
+                    id: transDurBar
+                    anchors.top: transPopHeader.bottom
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 38
+
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        Repeater {
+                            model: [
+                                { ms: 0, label: "Auto" },
+                                { ms: 1200, label: "1.2s" },
+                                { ms: 1800, label: "1.8s" },
+                                { ms: 2500, label: "2.5s" },
+                                { ms: 3500, label: "3.5s" }
+                            ]
+
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property bool sel: Config.wallpaperTransitionDurationMs === modelData.ms
+                                width: 46
+                                height: 24
+                                radius: 7
+                                color: sel ? Theme.activeSurface : (durMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface)
+                                border.width: 1
+                                border.color: sel ? Theme.focusRing : Theme.cardBorder
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modelData.label
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: 11
+                                    font.weight: sel ? Font.DemiBold : Font.Normal
+                                    color: sel ? Theme.accentSubtle : Theme.fgMuted
+                                }
+
+                                MouseArea {
+                                    id: durMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Config.saveSessionWallpaperTransition({ transitionDurationMs: modelData.ms })
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 1
+                        color: Theme.cardBorder
+                    }
+                }
+
+                // Inline search input for transitions
+                Item {
+                    id: transSearchWrap
+                    anchors.top: transDurBar.bottom
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 44
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        anchors.topMargin: 7
+                        anchors.bottomMargin: 5
+                        radius: 8
+                        color: Theme.cardSurface
+                        border.width: transSearchInput.activeFocus ? 1.5 : 1
+                        border.color: transSearchInput.activeFocus ? Theme.focusRing : Theme.cardBorder
+
+                        Row {
+                            anchors.fill: parent
+                            anchors.leftMargin: 9
+                            anchors.rightMargin: 7
+                            spacing: 6
+
+                            LucideIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                name: "search"
+                                size: 13
+                                color: Theme.fgMuted
+                            }
+
+                            Item {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - 13 - 6 - (transClearBtn.visible ? 22 : 0)
+                                height: 22
+
+                                Text {
+                                    visible: transSearchInput.text.length === 0
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "Search transitions…"
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: 12
+                                    color: Theme.fgMuted
+                                }
+
+                                TextInput {
+                                    id: transSearchInput
+                                    anchors.fill: parent
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: 12
+                                    color: Theme.fg
+                                    clip: true
+                                    selectByMouse: true
+                                    onTextChanged: {
+                                        win.transitionQuery = text;
+                                        transOptFlick.contentY = 0;
+                                    }
+                                    Keys.onTabPressed: event => { event.accepted = true; }
+                                    Keys.onBacktabPressed: event => { event.accepted = true; }
+                                    Keys.onEscapePressed: {
+                                        if (text.length > 0)
+                                            clear();
+                                        else
+                                            win.transitionPopupOpen = false;
+                                    }
+                                    Keys.onReturnPressed: {
+                                        if (win.filteredTransitionOptions.length > 0) {
+                                            Config.saveSessionWallpaperTransition({ transition: win.filteredTransitionOptions[0].id });
+                                            win.transitionPopupOpen = false;
+                                        }
+                                    }
+                                    Keys.onEnterPressed: {
+                                        if (win.filteredTransitionOptions.length > 0) {
+                                            Config.saveSessionWallpaperTransition({ transition: win.filteredTransitionOptions[0].id });
+                                            win.transitionPopupOpen = false;
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                id: transClearBtn
+                                visible: transSearchInput.text.length > 0
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 18
+                                height: 18
+                                radius: 9
+                                color: transClearMa.containsMouse ? Theme.hoverSurface : "transparent"
+
+                                LucideIcon {
+                                    anchors.centerIn: parent
+                                    name: "x"
+                                    size: 11
+                                    color: Theme.fgMuted
+                                }
+
+                                MouseArea {
+                                    id: transClearMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: transSearchInput.clear()
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Flickable {
+                    id: transOptFlick
+                    anchors.top: transSearchWrap.bottom
+                    anchors.bottom: parent.bottom
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.margins: 8
+                    anchors.topMargin: 2
+                    contentWidth: width
+                    contentHeight: transOptCol.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    Column {
+                        id: transOptCol
+                        width: parent.width
+                        spacing: 2
+
+                        Text {
+                            visible: win.filteredTransitionOptions.length === 0
+                            width: parent.width
+                            topPadding: 18
+                            bottomPadding: 18
+                            horizontalAlignment: Text.AlignHCenter
+                            text: "No matching transitions"
+                            font.family: Theme.fontUi
+                            font.pixelSize: 12
+                            color: Theme.fgMuted
+                        }
+
+                        Repeater {
+                            model: win.filteredTransitionOptions
+
+                            delegate: Column {
+                                required property var modelData
+                                required property int index
+                                readonly property bool showGroup: index === 0 || win.filteredTransitionOptions[index - 1].group !== modelData.group
+                                readonly property bool selected: (Config.wallpaperTransition || "random") === modelData.id
+
+                                width: transOptCol.width
+                                spacing: 2
+
+                                Text {
+                                    visible: parent.showGroup
+                                    topPadding: index === 0 ? 2 : 8
+                                    bottomPadding: 2
+                                    leftPadding: 10
+                                    text: modelData.group
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                    color: Theme.fgMuted
+                                }
+
+                                Rectangle {
+                                    width: parent.width
+                                    height: 32
+                                    radius: 8
+                                    color: parent.selected
+                                        ? Theme.activeSurface
+                                        : (optMa.containsMouse ? Theme.hoverSurface : "transparent")
+
+                                    Row {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 10
+                                        spacing: 8
+
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: parent.width - 24
+                                            elide: Text.ElideRight
+                                            text: modelData.label
+                                            font.family: Theme.fontUi
+                                            font.pixelSize: 12
+                                            font.weight: selected ? Font.DemiBold : Font.Normal
+                                            color: selected ? Theme.accentSubtle : Theme.fg
+                                        }
+
+                                        LucideIcon {
+                                            visible: selected
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            name: "check"
+                                            size: 14
+                                            color: Theme.accent
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: optMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            Config.saveSessionWallpaperTransition({ transition: modelData.id });
+                                            win.transitionPopupOpen = false;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

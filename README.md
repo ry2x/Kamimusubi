@@ -18,7 +18,8 @@ A Wayland desktop shell built with [Quickshell](https://quickshell.org/) (Qt 6 /
 
 - Arch Linux / Hyprland
 - `quickshell` (Qt 6.12+ with Vulkan RHI)
-- `matugen`, `awww`, `imagemagick`, `libvips` (`vipsthumbnail`), `python` (wallpaper scanning)
+- `matugen`, `skwd-paper-bin` (or `awww` fallback), `imagemagick`, `libvips` (`vipsthumbnail`), `python` (wallpaper scanning)
+- Optional: `skwd-deck-bin` + `skwd-drawing-model` (enables the opt-in `Drawing` / `Drawing (Rainbow)` wallpaper transitions; pre-generate caches with `mikahayahi theme bake-drawing`)
 - `cliphist`, `wl-clipboard`, `hyprcrop`, `wf-recorder`, `slurp`, `zenity`
 - `pipewire`, `wireplumber`, `libpulse` (`parec`/`pactl`), `python-numpy` (or `cava`)
 - `ddcutil` and/or `brightnessctl`
