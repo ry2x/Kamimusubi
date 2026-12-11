@@ -22,7 +22,15 @@ PanelWindow {
     property bool _ready: false
     // Floating popup overlay inside Control Center: "" | "media-source" | "audio-output" | "audio-input"
     property string activePopup: ""
+    property string _lastAudioPopupMode: "output"
     property real popupAnchorY: 160
+
+    onActivePopupChanged: {
+        if (activePopup === "audio-output")
+            _lastAudioPopupMode = "output";
+        else if (activePopup === "audio-input")
+            _lastAudioPopupMode = "input";
+    }
 
     Component.onCompleted: Qt.callLater(() => { win._ready = true; })
 
@@ -1097,34 +1105,65 @@ PanelWindow {
         // Floating Popup Layer (Penpot 04-23 Media Source & 04-47 Audio Devices)
         // ============================================================
         Rectangle {
-            visible: win.activePopup.length > 0
+            id: popupScrim
+            readonly property bool anyOpen: win.activePopup.length > 0
+            visible: anyOpen || mediaSrcPop.opacity > 0.01 || audioDevPop.opacity > 0.01
             anchors.fill: parent
             radius: 20
-            color: Qt.rgba(0, 0, 0, 0.34)
+            color: Qt.rgba(0, 0, 0, anyOpen ? 0.34 : 0.0)
             z: 100
+
+            Behavior on color { ColorAnimation { duration: 170; easing.type: Easing.OutCubic } }
 
             // Click outside popup dismisses only the popup (keeps Control Center open)
             MouseArea {
                 anchors.fill: parent
+                enabled: popupScrim.anyOpen
                 onClicked: win.activePopup = ""
             }
 
             // Penpot 04-23: Media Source Dropdown Popup (220px wide, right-aligned under trigger)
             MediaSourcePopup {
-                visible: win.activePopup === "media-source"
+                id: mediaSrcPop
+                readonly property bool isOpen: win.activePopup === "media-source"
+                visible: opacity > 0.01
+                enabled: isOpen
                 anchors.right: parent.right
                 anchors.rightMargin: 30
                 y: Math.max(16, Math.min(panel.height - height - 16, win.popupAnchorY))
+                opacity: isOpen ? 1.0 : 0.0
+                scale: isOpen ? 1.0 : 0.94
+                transformOrigin: Item.TopRight
                 onDismissed: win.activePopup = ""
+
+                transform: Translate {
+                    y: mediaSrcPop.isOpen ? 0 : -10
+                    Behavior on y { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                }
+                Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
             }
 
             // Penpot 04-47: Output / Input Audio Device Popup (388x356, searchable + scrollable)
             AudioDevicePopup {
-                visible: win.activePopup === "audio-output" || win.activePopup === "audio-input"
+                id: audioDevPop
+                readonly property bool isOpen: win.activePopup === "audio-output" || win.activePopup === "audio-input"
+                visible: opacity > 0.01
+                enabled: isOpen
                 anchors.horizontalCenter: parent.horizontalCenter
-                mode: win.activePopup === "audio-input" ? "input" : "output"
+                mode: win._lastAudioPopupMode
                 y: Math.max(64, Math.min(panel.height - height - 16, win.popupAnchorY))
+                opacity: isOpen ? 1.0 : 0.0
+                scale: isOpen ? 1.0 : 0.95
+                transformOrigin: Item.Top
                 onDismissed: win.activePopup = ""
+
+                transform: Translate {
+                    y: audioDevPop.isOpen ? 0 : -10
+                    Behavior on y { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                }
+                Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
             }
         }
     }

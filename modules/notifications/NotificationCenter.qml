@@ -925,10 +925,14 @@ PanelWindow {
             }
 
             // Floating DND Duration Popup
-            Item {
-                visible: dndPop.opacity > 0.01
+            Rectangle {
+                visible: win.dndPopupOpen || dndPop.opacity > 0.01
                 anchors.fill: parent
+                radius: 20
+                color: Qt.rgba(0, 0, 0, win.dndPopupOpen ? 0.30 : 0.0)
                 z: 100
+
+                Behavior on color { ColorAnimation { duration: 170; easing.type: Easing.OutCubic } }
 
                 MouseArea {
                     anchors.fill: parent
@@ -938,17 +942,22 @@ PanelWindow {
 
                 DndDurationPopup {
                     id: dndPop
+                    visible: opacity > 0.01
+                    enabled: win.dndPopupOpen
                     anchors.right: parent.right
                     anchors.rightMargin: 16
-                    y: win.dndPopupOpen ? 152 : 144
+                    y: 152
                     opacity: win.dndPopupOpen ? 1.0 : 0.0
-                    scale: win.dndPopupOpen ? 1.0 : 0.96
+                    scale: win.dndPopupOpen ? 1.0 : 0.94
                     transformOrigin: Item.TopRight
                     onDismissed: win.dndPopupOpen = false
 
-                    Behavior on y { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
-                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+                    transform: Translate {
+                        y: win.dndPopupOpen ? 0 : -10
+                        Behavior on y { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                    }
+                    Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
                 }
             }
         }
