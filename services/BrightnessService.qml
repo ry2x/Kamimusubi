@@ -90,9 +90,12 @@ Singleton {
     }
 
     function dim() {
+        if (!available)
+            return false;
         if (_savedPercent < 0)
             _savedPercent = allPercent;
         setAllPercent(5);
+        return true;
     }
 
     function restore() {
@@ -100,7 +103,9 @@ Singleton {
             const target = _savedPercent;
             _savedPercent = -1;
             setAllPercent(target);
+            return true;
         }
+        return false;
     }
 
     function setAllPercent(v) {

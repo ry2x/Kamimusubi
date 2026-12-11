@@ -128,13 +128,15 @@ Item {
         }
 
         function dim(): string {
-            BrightnessService.dim();
-            return BrightnessService.percent + "%";
+            if (BrightnessService.dim())
+                ShellState.showBrightnessOsd(BrightnessService.allPercent);
+            return BrightnessService.allPercent + "%";
         }
 
         function restore(): string {
-            BrightnessService.restore();
-            return BrightnessService.percent + "%";
+            if (BrightnessService.restore())
+                ShellState.showBrightnessOsd(BrightnessService.allPercent);
+            return BrightnessService.allPercent + "%";
         }
     }
 
