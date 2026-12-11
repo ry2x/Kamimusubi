@@ -679,6 +679,18 @@ Column {
             }
         }
 
+        Item {
+            width: parent.width
+            height: 9
+
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                height: 1
+                color: Theme.cardBorder
+            }
+        }
+
         // Settings App Link (Penpot 38)
         Rectangle {
             width: parent.width

@@ -23,6 +23,8 @@ PanelWindow {
     property string _preSearchPath: ""
     property int _preSearchIndex: 0
     property bool _reloadingPreview: false
+    property bool _userNavigated: false
+    property bool _syncedToApplied: false
 
     // Delayed 350ms hover tooltip for full filename & relative folder (Penpot 30 Contract)
     property bool hoverTipVisible: false
@@ -105,10 +107,41 @@ PanelWindow {
         _syncSelectedPath();
     }
 
+    function _appliedWallpaperPath() {
+        if (WallpaperService.currentWallpaper.length > 0)
+            return WallpaperService.currentWallpaper;
+        if (WallpaperService.mixedMonitors && screen && screen.name) {
+            const list = WallpaperService.monitorWallpapers || [];
+            for (let i = 0; i < list.length; i++) {
+                if (list[i].monitor === screen.name && list[i].path)
+                    return list[i].path;
+            }
+        }
+        return "";
+    }
+
+    function _snapToAppliedWallpaper() {
+        if (itemCount === 0)
+            return false;
+        const target = _appliedWallpaperPath();
+        if (!target)
+            return false;
+        const appliedIdx = filteredItems.findIndex(it => it.path === target);
+        if (appliedIdx < 0)
+            return false;
+        _syncedToApplied = true;
+        snapToIndex(appliedIdx);
+        return true;
+    }
+
     function selectInitial() {
         if (itemCount === 0) {
             snapToIndex(0);
             return;
+        }
+        if (!_userNavigated && !_syncedToApplied && query.trim().length === 0) {
+            if (_snapToAppliedWallpaper())
+                return;
         }
         if (_selectedPath.length > 0) {
             const keepIdx = filteredItems.findIndex(it => it.path === _selectedPath);
@@ -117,15 +150,14 @@ PanelWindow {
                 return;
             }
         }
-        const appliedIdx = WallpaperService.currentWallpaper.length > 0
-            ? filteredItems.findIndex(it => it.path === WallpaperService.currentWallpaper)
-            : -1;
-        snapToIndex(appliedIdx >= 0 ? appliedIdx : 0);
+        if (!_snapToAppliedWallpaper())
+            snapToIndex(0);
     }
 
     function step(delta) {
         if (itemCount <= 1 || delta === 0)
             return;
+        _userNavigated = true;
         animateFlow = true;
         virtualIndex += delta;
         flowPos = virtualIndex;
@@ -144,6 +176,7 @@ PanelWindow {
     function jumpToIndex(targetIdx) {
         if (itemCount === 0)
             return;
+        _userNavigated = true;
         const clamped = Math.max(0, Math.min(itemCount - 1, targetIdx));
         let delta = clamped - selectedIndex;
         // Take shortest modular direction if circular
@@ -200,6 +233,7 @@ PanelWindow {
     }
 
     function updateSearch(text) {
+        _userNavigated = true;
         const wasSearching = query.trim().length > 0;
         const searching = text.trim().length > 0;
         // Changing query immediately rebinds the filtered list and its current item.
@@ -217,10 +251,26 @@ PanelWindow {
         }
     }
 
+    Connections {
+        target: WallpaperService
+        function onCurrentWallpaperChanged() {
+            if (!win._userNavigated && !win._syncedToApplied && win.query.trim().length === 0 && win.itemCount > 0)
+                win._snapToAppliedWallpaper();
+        }
+        function onMonitorWallpapersChanged() {
+            if (!win._userNavigated && !win._syncedToApplied && win.query.trim().length === 0 && win.itemCount > 0)
+                win._snapToAppliedWallpaper();
+        }
+    }
+
     onFilteredItemsChanged: {
         if (itemCount === 0) {
             snapToIndex(0);
             return;
+        }
+        if (!_userNavigated && !_syncedToApplied && query.trim().length === 0) {
+            if (_snapToAppliedWallpaper())
+                return;
         }
         // Preserve viewed wallpaper smoothly across background thumbnail refreshes
         if (_selectedPath.length > 0) {
