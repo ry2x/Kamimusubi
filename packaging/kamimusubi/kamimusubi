@@ -32,16 +32,16 @@ EOF
 
 resolve_active_dir() {
     local dir=""
-    if [[ -n "${KAMIMUSUBI_DIR:-}" && -f "${KAMIMUSUBI_DIR}/shell.qml" ]]; then
-        printf '%s\n' "$KAMIMUSUBI_DIR"
-        return 0
-    fi
     if [[ -r "$SHELL_DIR_FILE" ]]; then
         IFS= read -r dir <"$SHELL_DIR_FILE" || true
         if [[ -n "$dir" && -f "$dir/shell.qml" ]]; then
             printf '%s\n' "$dir"
             return 0
         fi
+    fi
+    if [[ -n "${KAMIMUSUBI_DIR:-}" && -f "${KAMIMUSUBI_DIR}/shell.qml" ]]; then
+        printf '%s\n' "$KAMIMUSUBI_DIR"
+        return 0
     fi
     printf '%s\n' "$DEFAULT_SHELL_DIR"
 }
