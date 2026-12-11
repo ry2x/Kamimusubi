@@ -133,7 +133,11 @@ Column {
         valueText: BrightnessService.selectedSupported
             ? ((BrightnessService.isAllSelected ? BrightnessService.allPercent : BrightnessService.percent) + "%")
             : "—"
-        onMoved: v => BrightnessService.setPercent(Math.round(v * 100))
+        onMoved: v => {
+            const pct = Math.round(v * 100);
+            BrightnessService.setPercent(pct);
+            ShellState.showBrightnessOsd(pct);
+        }
     }
 
     Text {

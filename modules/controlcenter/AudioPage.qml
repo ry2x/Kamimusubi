@@ -187,12 +187,18 @@ Column {
         maxValue: 1.0
         showDetailPill: true
         valueText: root.hasSink ? (Math.round(root.sinkVol * 100) + "%") : "—"
-        onIconClicked: if (root.hasSink) root.sink.audio.muted = !root.sink.audio.muted
+        onIconClicked: {
+            if (root.hasSink) {
+                root.sink.audio.muted = !root.sink.audio.muted;
+                ShellState.showVolumeOsd(root.sink.audio.volume, root.sink.audio.muted);
+            }
+        }
         onMoved: v => {
             if (root.hasSink) {
                 root.sink.audio.volume = v;
                 if (root.sink.audio.muted && v > 0)
                     root.sink.audio.muted = false;
+                ShellState.showVolumeOsd(v, root.sink.audio.muted);
             }
         }
     }
@@ -296,12 +302,18 @@ Column {
         maxValue: 1.0
         showDetailPill: true
         valueText: root.hasSource ? (Math.round(root.sourceVol * 100) + "%") : "—"
-        onIconClicked: if (root.hasSource) root.source.audio.muted = !root.source.audio.muted
+        onIconClicked: {
+            if (root.hasSource) {
+                root.source.audio.muted = !root.source.audio.muted;
+                ShellState.showMicOsd(root.source.audio.volume, root.source.audio.muted);
+            }
+        }
         onMoved: v => {
             if (root.hasSource) {
                 root.source.audio.volume = v;
                 if (root.source.audio.muted && v > 0)
                     root.source.audio.muted = false;
+                ShellState.showMicOsd(v, root.source.audio.muted);
             }
         }
     }

@@ -49,6 +49,27 @@ ShellRoot {
         onTriggered: root.keepBannersAlive = false
     }
 
+    property bool keepOsdAlive: false
+
+    Connections {
+        target: ShellState
+        function onOsdVisibleChanged() {
+            if (ShellState.osdVisible) {
+                osdLingerTimer.stop();
+                root.keepOsdAlive = true;
+            } else {
+                osdLingerTimer.restart();
+            }
+        }
+    }
+
+    Timer {
+        id: osdLingerTimer
+        interval: 220
+        repeat: false
+        onTriggered: root.keepOsdAlive = false
+    }
+
     Ipc {}
 
     // Resident wallpaper auto-random timer (controlled via WallpaperSelector / config.json; paused during Game Mode)
@@ -114,7 +135,7 @@ ShellRoot {
     }
 
     LazyLoader {
-        active: ShellState.osdVisible && !!root.activeScreen
+        active: (ShellState.osdVisible || root.keepOsdAlive) && !!root.activeScreen
         component: Osd {
             screen: root.activeScreen
         }

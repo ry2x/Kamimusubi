@@ -74,7 +74,7 @@ Item {
             sink.audio.muted = false;
             sink.audio.volume = Math.min(1.5, sink.audio.volume + 0.05);
             const pct = Math.round(sink.audio.volume * 100);
-            ShellState.showOsd(pct < 40 ? "volume-1" : "volume-2", "Volume", Math.min(1, sink.audio.volume), pct + "%");
+            ShellState.showVolumeOsd(sink.audio.volume, false);
             return pct + "%";
         }
 
@@ -84,7 +84,7 @@ Item {
                 return "unavailable";
             sink.audio.volume = Math.max(0.0, sink.audio.volume - 0.05);
             const pct = Math.round(sink.audio.volume * 100);
-            ShellState.showOsd(pct === 0 ? "volume-x" : (pct < 40 ? "volume-1" : "volume-2"), "Volume", Math.min(1, sink.audio.volume), pct + "%");
+            ShellState.showVolumeOsd(sink.audio.volume, sink.audio.muted);
             return pct + "%";
         }
 
@@ -93,8 +93,7 @@ Item {
             if (!sink || !sink.audio)
                 return "unavailable";
             sink.audio.muted = !sink.audio.muted;
-            const pct = Math.round(sink.audio.volume * 100);
-            ShellState.showOsd(sink.audio.muted ? "volume-x" : "volume-2", "Volume", sink.audio.muted ? 0 : Math.min(1, sink.audio.volume), sink.audio.muted ? "Mute" : (pct + "%"));
+            ShellState.showVolumeOsd(sink.audio.volume, sink.audio.muted);
             return sink.audio.muted ? "muted" : "unmuted";
         }
 
@@ -103,7 +102,7 @@ Item {
             if (!src || !src.audio)
                 return "unavailable";
             src.audio.muted = !src.audio.muted;
-            ShellState.showOsd(src.audio.muted ? "mic-off" : "mic", "Microphone", src.audio.muted ? 0 : Math.min(1, src.audio.volume), src.audio.muted ? "Mute" : "On");
+            ShellState.showMicOsd(src.audio.volume, src.audio.muted);
             return src.audio.muted ? "muted" : "unmuted";
         }
     }
@@ -113,13 +112,13 @@ Item {
 
         function up(): string {
             BrightnessService.step(5);
-            ShellState.showOsd("sun", "Brightness", BrightnessService.percent / 100.0, BrightnessService.percent + "%");
+            ShellState.showBrightnessOsd(BrightnessService.percent);
             return BrightnessService.percent + "%";
         }
 
         function down(): string {
             BrightnessService.step(-5);
-            ShellState.showOsd("sun", "Brightness", BrightnessService.percent / 100.0, BrightnessService.percent + "%");
+            ShellState.showBrightnessOsd(BrightnessService.percent);
             return BrightnessService.percent + "%";
         }
 
@@ -144,7 +143,6 @@ Item {
 
         function toggle(): string {
             ShellState.cycleCaffeineMode();
-            ShellState.showOsd("coffee", "Caffeine", ShellState.caffeineActive ? 1 : 0, ShellState.caffeineLabel);
             return ShellState.caffeineMode;
         }
 

@@ -104,14 +104,26 @@ PanelWindow {
         return "Balanced";
     }
 
+    readonly property string powerProfileIcon: {
+        const p = PowerProfiles.profile;
+        if (p === PowerProfile.Performance) return "zap";
+        if (p === PowerProfile.PowerSaver) return "leaf";
+        return "gauge";
+    }
+
     function cyclePowerProfile() {
         const p = PowerProfiles.profile;
+        let next = PowerProfile.Balanced;
         if (p === PowerProfile.PowerSaver)
-            PowerProfiles.profile = PowerProfile.Balanced;
+            next = PowerProfile.Balanced;
         else if (p === PowerProfile.Balanced)
-            PowerProfiles.profile = PowerProfiles.hasPerformanceProfile ? PowerProfile.Performance : PowerProfile.PowerSaver;
+            next = PowerProfiles.hasPerformanceProfile ? PowerProfile.Performance : PowerProfile.PowerSaver;
         else
-            PowerProfiles.profile = PowerProfile.PowerSaver;
+            next = PowerProfile.PowerSaver;
+        PowerProfiles.profile = next;
+        const icon = next === PowerProfile.Performance ? "zap" : (next === PowerProfile.PowerSaver ? "leaf" : "gauge");
+        const label = next === PowerProfile.Performance ? "Performance" : (next === PowerProfile.PowerSaver ? "Power Saver" : "Balanced");
+        ShellState.showPowerProfileOsd(icon, label, next === PowerProfile.Performance);
     }
 
     PwObjectTracker {
@@ -267,7 +279,7 @@ PanelWindow {
                             width: (parent.width - 12) / 2
                             title: "Power Profile"
                             subtitle: win.powerProfileLabel
-                            iconName: "zap"
+                            iconName: win.powerProfileIcon
                             active: PowerProfiles.profile === PowerProfile.Performance
                             secondaryActive: PowerProfiles.profile === PowerProfile.Balanced
                             hasSubpage: true
@@ -280,11 +292,12 @@ PanelWindow {
                             width: (parent.width - 12) / 2
                             title: "Caffeine"
                             subtitle: ShellState.caffeineLabel
-                            iconName: "coffee"
+                            iconName: ShellState.caffeineIcon
                             active: ShellState.caffeineMode === "active"
                             secondaryActive: ShellState.caffeineMode === "remote"
-                            hasSubpage: false
+                            hasSubpage: true
                             onToggled: ShellState.cycleCaffeineMode()
+                            onOpenSubpage: win.subpage = "caffeine"
                         }
                     }
 
@@ -299,12 +312,18 @@ PanelWindow {
                         value: win.volume
                         maxValue: 1.0
                         valueText: win.hasSink ? (Math.round(win.volume * 100) + "%") : "—"
-                        onIconClicked: if (win.hasSink) win.sink.audio.muted = !win.sink.audio.muted
+                        onIconClicked: {
+                            if (win.hasSink) {
+                                win.sink.audio.muted = !win.sink.audio.muted;
+                                ShellState.showVolumeOsd(win.sink.audio.volume, win.sink.audio.muted);
+                            }
+                        }
                         onMoved: v => {
                             if (win.hasSink) {
                                 win.sink.audio.volume = v;
                                 if (win.sink.audio.muted && v > 0)
                                     win.sink.audio.muted = false;
+                                ShellState.showVolumeOsd(v, win.sink.audio.muted);
                             }
                         }
                         onDetailClicked: win.subpage = "audio"
@@ -321,7 +340,11 @@ PanelWindow {
                         value: BrightnessService.allPercent / 100.0
                         maxValue: 1.0
                         valueText: BrightnessService.available ? (BrightnessService.allPercent + "%") : "—"
-                        onMoved: v => BrightnessService.setAllPercent(Math.round(v * 100))
+                        onMoved: v => {
+                            const pct = Math.round(v * 100);
+                            BrightnessService.setAllPercent(pct);
+                            ShellState.showBrightnessOsd(pct);
+                        }
                         onDetailClicked: win.subpage = "display"
                     }
 
@@ -1028,6 +1051,12 @@ PanelWindow {
 
                 PowerProfilePage {
                     visible: win.renderedSubpage === "power-profile"
+                    width: parent.width
+                    onBack: win.subpage = "home"
+                }
+
+                CaffeinePage {
+                    visible: win.renderedSubpage === "caffeine"
                     width: parent.width
                     onBack: win.subpage = "home"
                 }

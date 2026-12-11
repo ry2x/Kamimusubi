@@ -319,13 +319,18 @@ Column {
                 return;
             }
             root.sink.audio.muted = !root.sink.audio.muted;
+            ShellState.showVolumeOsd(root.sink.audio.volume, root.sink.audio.muted);
         }
 
         onWheelScrolled: wheel => {
             if (!root.hasSink)
                 return;
             const step = wheel.angleDelta.y > 0 ? 0.05 : -0.05;
-            root.sink.audio.volume = Math.max(0.0, Math.min(1.5, root.sink.audio.volume + step));
+            const nextVol = Math.max(0.0, Math.min(1.5, root.sink.audio.volume + step));
+            root.sink.audio.volume = nextVol;
+            if (step > 0 && root.sink.audio.muted)
+                root.sink.audio.muted = false;
+            ShellState.showVolumeOsd(nextVol, root.sink.audio.muted);
         }
 
         Column {

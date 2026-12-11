@@ -121,6 +121,11 @@ Singleton {
         if (caffeineMode === "remote") return "Remote";
         return "Inactive";
     }
+    readonly property string caffeineIcon: {
+        if (caffeineMode === "active") return "coffee";
+        if (caffeineMode === "remote") return "server";
+        return "moon";
+    }
     readonly property string caffeineDescription: {
         if (caffeineMode === "active") return "Keep display awake · no auto-sleep";
         if (caffeineMode === "remote") return "Allow display off · no auto-sleep";
@@ -142,6 +147,7 @@ Singleton {
             setCaffeineMode("remote");
         else
             setCaffeineMode("inactive");
+        showCaffeineOsd();
     }
 
     function _applyCaffeineMode(mode) {
@@ -289,18 +295,48 @@ Singleton {
 
     // OSD transient popup state
     property bool osdVisible: false
+    property bool osdShowBar: true
+    property bool osdAccent: false
     property string osdIcon: "volume-2"
     property string osdLabel: ""
     property real osdValue: 0.0
     property string osdText: ""
 
-    function showOsd(icon, label, value, text) {
+    function showOsd(icon, label, value, text, showBar, accented) {
         osdIcon = icon;
         osdLabel = label;
         osdValue = Math.max(0, Math.min(1, value));
         osdText = text;
+        osdShowBar = (showBar === undefined) ? true : !!showBar;
+        osdAccent = !!accented;
         osdVisible = true;
         osdTimer.restart();
+    }
+
+    function showVolumeOsd(vol, muted) {
+        const v = Math.max(0, isNaN(vol) ? 0 : vol);
+        const pct = Math.round(v * 100);
+        const icon = (muted || pct === 0) ? "volume-x" : (pct < 40 ? "volume-1" : "volume-2");
+        showOsd(icon, "Volume", muted ? 0 : Math.min(1, v), muted ? "Mute" : (pct + "%"));
+    }
+
+    function showMicOsd(vol, muted) {
+        const v = Math.max(0, isNaN(vol) ? 0 : vol);
+        const pct = Math.round(v * 100);
+        showOsd((muted || pct === 0) ? "mic-off" : "mic", "Microphone", muted ? 0 : Math.min(1, v), muted ? "Mute" : (pct + "%"));
+    }
+
+    function showBrightnessOsd(pct) {
+        const p = Math.max(0, Math.min(100, Math.round(pct)));
+        showOsd("sun", "Brightness", p / 100.0, p + "%");
+    }
+
+    function showCaffeineOsd() {
+        showOsd(caffeineIcon, "Caffeine", 0, caffeineLabel, false, caffeineActive);
+    }
+
+    function showPowerProfileOsd(iconName, label, accented) {
+        showOsd(iconName || "gauge", "Power Profile", 0, label, false, accented);
     }
 
     Timer {

@@ -14,17 +14,20 @@ Column {
         if (PowerProfiles.hasPerformanceProfile) {
             list.push({
                 id: PowerProfile.Performance,
+                icon: "zap",
                 title: "Performance",
                 desc: "Prioritize maximum performance"
             });
         }
         list.push({
             id: PowerProfile.Balanced,
+            icon: "gauge",
             title: "Balanced",
             desc: "Balance performance and power"
         });
         list.push({
             id: PowerProfile.PowerSaver,
+            icon: "leaf",
             title: "Power Saver",
             desc: "Reduce power consumption"
         });
@@ -78,11 +81,18 @@ Column {
                 anchors.fill: parent
                 anchors.leftMargin: 14
                 anchors.rightMargin: 14
-                spacing: 10
+                spacing: 12
+
+                LucideIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: modelData.icon
+                    size: 16
+                    color: selected ? Theme.accentSubtle : Theme.fgMuted
+                }
 
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 28
+                    width: parent.width - 56
                     spacing: 2
 
                     Text {
@@ -115,7 +125,10 @@ Column {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: PowerProfiles.profile = modelData.id
+                onClicked: {
+                    PowerProfiles.profile = modelData.id;
+                    ShellState.showPowerProfileOsd(modelData.icon, modelData.title, modelData.id === PowerProfile.Performance);
+                }
             }
         }
     }
