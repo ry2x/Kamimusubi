@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import "../../core"
 import "../common"
@@ -22,6 +23,72 @@ Column {
     readonly property bool hasSource: !!(source && source.audio)
     readonly property bool sourceMuted: hasSource && source.audio.muted
     readonly property real sourceVol: (hasSource && !isNaN(source.audio.volume)) ? source.audio.volume : 0
+    readonly property string sourceName: source ? (source.name || "") : ""
+
+    // On-demand real-time microphone VU meter (runs ONLY while Sound subpage is open & unmuted)
+    readonly property bool shouldMonitorMic: root.visible
+        && root.hasSource
+        && !root.sourceMuted
+        && ShellState.isPanelOpen("control-center")
+        && ShellState.controlCenterSubpage === "audio"
+    property real inputLevel: 0.0
+    property real inputPeak: 0.0
+
+    onShouldMonitorMicChanged: {
+        if (!shouldMonitorMic) {
+            inputLevel = 0.0;
+            inputPeak = 0.0;
+        }
+    }
+
+    onSourceNameChanged: {
+        if (micLevelProc.running) {
+            micLevelProc.running = false;
+            inputLevel = 0.0;
+            inputPeak = 0.0;
+            micRestartTimer.restart();
+        }
+    }
+
+    Timer {
+        id: micRestartTimer
+        interval: 120
+        repeat: false
+        onTriggered: {
+            if (root.shouldMonitorMic)
+                micLevelProc.running = true;
+        }
+    }
+
+    Timer {
+        id: peakDecayTimer
+        interval: 60
+        running: root.shouldMonitorMic && root.inputPeak > 0.005
+        repeat: true
+        onTriggered: {
+            if (root.inputPeak > root.inputLevel)
+                root.inputPeak = Math.max(root.inputLevel, root.inputPeak - 0.03);
+            else
+                root.inputPeak = root.inputLevel;
+        }
+    }
+
+    Process {
+        id: micLevelProc
+        command: ["python3", Config.shellDir + "/scripts/mic-level.py", root.sourceName.length > 0 ? root.sourceName : "@DEFAULT_SOURCE@"]
+        running: root.shouldMonitorMic
+        stdout: SplitParser {
+            onRead: line => {
+                const v = parseInt(line.trim(), 10);
+                if (isNaN(v))
+                    return;
+                const norm = Math.max(0.0, Math.min(1.0, v / 100.0));
+                root.inputLevel = norm;
+                if (norm >= root.inputPeak)
+                    root.inputPeak = norm;
+            }
+        }
+    }
 
     function _devLabel(n) {
         return n ? (n.nickname || n.description || n.name || "Unknown") : "";
@@ -320,35 +387,84 @@ Column {
 
     Rectangle {
         width: parent.width
-        height: 40
-        radius: 10
+        height: 58
+        radius: 12
         color: Theme.cardSurface
         border.width: 1
         border.color: Theme.cardBorder
 
-        Item {
+        Column {
             anchors.fill: parent
             anchors.leftMargin: 12
             anchors.rightMargin: 12
+            anchors.topMargin: 10
+            anchors.bottomMargin: 10
+            spacing: 8
 
-            Text {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Input level"
-                font.family: Theme.fontJp
-                font.pixelSize: 12
-                color: Theme.fgMuted
+            Item {
+                width: parent.width
+                height: 16
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Input level"
+                    font.family: Theme.fontJp
+                    font.pixelSize: 12
+                    color: Theme.fgMuted
+                }
+
+                Text {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: {
+                        if (!root.hasSource)
+                            return "No input device";
+                        if (root.sourceMuted)
+                            return "Muted";
+                        const pct = Math.round(root.inputLevel * 100);
+                        return pct > 0 ? (pct + "%") : "Listening";
+                    }
+                    font.family: Theme.fontUi
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
+                    color: (!root.hasSource || root.sourceMuted)
+                        ? Theme.fgMuted
+                        : (root.inputLevel >= 0.85 ? Theme.criticalFg : Theme.accentSubtle)
+                }
             }
 
-            Text {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                text: !root.hasSource
-                    ? "No input device"
-                    : (root.sourceMuted ? "Muted" : "Monitoring input")
-                font.family: Theme.fontJp
-                font.pixelSize: 12
-                color: (!root.hasSource || root.sourceMuted) ? Theme.fgMuted : Theme.accentSubtle
+            // Real-time VU Meter Bar + Peak Hold Marker
+            Rectangle {
+                id: meterTrack
+                width: parent.width
+                height: 8
+                radius: 4
+                color: Theme.track
+                clip: true
+
+                Rectangle {
+                    width: Math.round(meterTrack.width * (root.shouldMonitorMic ? root.inputLevel : 0))
+                    height: parent.height
+                    radius: 4
+                    color: root.inputLevel >= 0.85 ? Theme.danger : Theme.accent
+
+                    Behavior on width {
+                        NumberAnimation { duration: 45; easing.type: Easing.OutQuad }
+                    }
+                    Behavior on color {
+                        ColorAnimation { duration: 120 }
+                    }
+                }
+
+                Rectangle {
+                    visible: root.shouldMonitorMic && root.inputPeak > 0.02
+                    x: Math.max(0, Math.min(meterTrack.width - width, Math.round(meterTrack.width * root.inputPeak) - 2))
+                    width: 3
+                    height: parent.height
+                    radius: 1.5
+                    color: root.inputPeak >= 0.85 ? Theme.criticalFg : Theme.fg
+                }
             }
         }
     }
