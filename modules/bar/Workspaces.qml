@@ -37,6 +37,33 @@ Item {
     width: Config.barInnerWidth
     implicitHeight: wsColumn.implicitHeight
 
+    readonly property int activeIndex: {
+        for (let i = 0; i < monitorWorkspaces.length; i++) {
+            if (monitorWorkspaces[i] && monitorWorkspaces[i].active)
+                return i;
+        }
+        return -1;
+    }
+
+    property bool _ready: false
+    property int _lastActiveIndex: -1
+    property real _stretchTargetH: 17
+
+    Component.onCompleted: {
+        _lastActiveIndex = activeIndex;
+        Qt.callLater(() => { root._ready = true; });
+    }
+
+    onActiveIndexChanged: {
+        const prev = _lastActiveIndex;
+        _lastActiveIndex = activeIndex;
+        if (_ready && prev >= 0 && activeIndex >= 0 && activeIndex !== prev) {
+            const steps = Math.min(3, Math.abs(activeIndex - prev));
+            _stretchTargetH = 15 + steps * 2;
+            stretchAnim.restart();
+        }
+    }
+
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.NoButton
@@ -83,28 +110,100 @@ Item {
 
                 Rectangle {
                     anchors.centerIn: parent
-                    width: pill.isActive ? 10 : 8
-                    height: pill.isActive ? 10 : 8
-                    radius: width / 2
+                    width: 8
+                    height: 8
+                    radius: 4
+                    opacity: pill.isActive ? 0.0 : 1.0
+                    scale: pill.hovered && !pill.isActive ? 1.18 : 1.0
                     color: {
                         if (pill.isUrgent)
                             return Theme.criticalFg;
-                        if (pill.isActive)
-                            return Theme.accent;
                         if (pill.hovered)
                             return Theme.fg;
                         return winCount > 0 ? Theme.withAlpha(Theme.fgMuted, 0.85) : Theme.withAlpha(Theme.fgMuted, 0.45);
                     }
 
-                    Behavior on width {
-                        NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
+                    Behavior on opacity {
+                        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
                     }
-                    Behavior on height {
-                        NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
+                    Behavior on scale {
+                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                     }
                     Behavior on color {
-                        ColorAnimation { duration: 130 }
+                        ColorAnimation { duration: 150 }
                     }
+                }
+            }
+        }
+    }
+
+    // Rystal-shell style elastic sliding & stretching active workspace indicator dot
+    Rectangle {
+        id: activeDot
+
+        property real centerY: root.activeIndex >= 0 ? (root.activeIndex * 24 + 12) : 12
+        property real dotWidth: 10
+        property real dotHeight: 10
+
+        visible: root.activeIndex >= 0
+        z: 5
+        width: dotWidth
+        height: dotHeight
+        radius: Math.min(width, height) / 2
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: centerY - height * 0.5
+        color: {
+            const ws = root.activeIndex >= 0 ? root.monitorWorkspaces[root.activeIndex] : null;
+            return (ws && ws.urgent) ? Theme.criticalFg : Theme.accent;
+        }
+
+        Behavior on centerY {
+            enabled: root._ready
+            NumberAnimation {
+                duration: 360
+                easing.type: Easing.OutBack
+                easing.overshoot: 1.45
+            }
+        }
+
+        Behavior on color {
+            ColorAnimation { duration: 150 }
+        }
+
+        SequentialAnimation {
+            id: stretchAnim
+
+            ParallelAnimation {
+                NumberAnimation {
+                    target: activeDot
+                    property: "dotHeight"
+                    to: root._stretchTargetH
+                    duration: 95
+                    easing.type: Easing.OutQuad
+                }
+                NumberAnimation {
+                    target: activeDot
+                    property: "dotWidth"
+                    to: 8.5
+                    duration: 95
+                    easing.type: Easing.OutQuad
+                }
+            }
+
+            ParallelAnimation {
+                NumberAnimation {
+                    target: activeDot
+                    property: "dotHeight"
+                    to: 10
+                    duration: 210
+                    easing.type: Easing.OutCubic
+                }
+                NumberAnimation {
+                    target: activeDot
+                    property: "dotWidth"
+                    to: 10
+                    duration: 210
+                    easing.type: Easing.OutCubic
                 }
             }
         }
