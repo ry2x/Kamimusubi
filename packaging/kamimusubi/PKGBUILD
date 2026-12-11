@@ -1,0 +1,87 @@
+# Maintainer: Ry2X
+
+pkgname=kamimusubi
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Wayland desktop shell built with Quickshell (Qt 6 / QML, Vulkan RHI) for Arch Linux and Hyprland'
+arch=('any')
+url='https://github.com/ry2x/Kamimusubi'
+license=('GPL-3.0-or-later')
+depends=(
+    'quickshell'
+    'hyprland'
+    'matugen'
+    'python'
+    'python-numpy'
+    'jq'
+    'imagemagick'
+    'libvips'
+    'cliphist'
+    'wl-clipboard'
+    'wf-recorder'
+    'slurp'
+    'zenity'
+    'pipewire'
+    'wireplumber'
+    'libpulse'
+    'playerctl'
+    'pacman-contrib'
+    'inter-font'
+    'noto-fonts-cjk'
+    'ttf-jetbrains-mono-nerd'
+)
+optdepends=(
+    'skwd-paper-bin: GPU wallpaper transitions (33+ Studio/Sand/Shader effects)'
+    'awww: fallback wallpaper daemon'
+    'skwd-deck-bin: opt-in AI Drawing wallpaper transition (with skwd-drawing-model)'
+    'skwd-drawing-model: ONNX models for Drawing wallpaper transition'
+    'hyprcrop: region/window screenshot capture'
+    'ddcutil: external monitor brightness control (requires i2c group)'
+    'brightnessctl: laptop backlight brightness control'
+    'power-profiles-daemon: power profile switching in Control Center'
+    'networkmanager: Wi-Fi management in Control Center'
+    'bluez: Bluetooth management in Control Center'
+    'cava: alternative audio spectrum backend'
+    'paru: AUR update count and upgrade support'
+    'par_tui: default TUI package updater'
+)
+install=kamimusubi.install
+
+_repo_dir="$startdir/../.."
+
+package() {
+    local share="$pkgdir/usr/share/kamimusubi"
+    install -dm755 "$share"
+
+    # Root QML entrypoints and config template
+    install -Dm644 "$_repo_dir/shell.qml" "$share/shell.qml"
+    install -Dm644 "$_repo_dir/modal-clipboard.qml" "$share/modal-clipboard.qml"
+    install -Dm644 "$_repo_dir/modal-launcher.qml" "$share/modal-launcher.qml"
+    install -Dm644 "$_repo_dir/modal-wallpaper.qml" "$share/modal-wallpaper.qml"
+    install -Dm644 "$_repo_dir/config.json.template" "$share/config.json.template"
+
+    # QML modules and services
+    for dir in core modules services; do
+        while IFS= read -r -d '' file; do
+            local rel="${file#"$_repo_dir"/}"
+            install -Dm644 "$file" "$share/$rel"
+        done < <(find "$_repo_dir/$dir" -type f -print0)
+    done
+
+    # Helper scripts (exclude Python bytecode caches)
+    while IFS= read -r -d '' file; do
+        local rel="${file#"$_repo_dir"/}"
+        if [[ -x "$file" ]]; then
+            install -Dm755 "$file" "$share/$rel"
+        else
+            install -Dm644 "$file" "$share/$rel"
+        fi
+    done < <(find "$_repo_dir/scripts" -type f ! -path '*/__pycache__/*' ! -name '*.pyc' -print0)
+
+    # CLI wrapper & systemd user unit
+    install -Dm755 "$startdir/kamimusubi" "$pkgdir/usr/bin/kamimusubi"
+    install -Dm644 "$startdir/kamimusubi.service" "$pkgdir/usr/lib/systemd/user/kamimusubi.service"
+
+    # Docs
+    install -Dm644 "$_repo_dir/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

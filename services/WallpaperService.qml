@@ -112,8 +112,8 @@ Singleton {
         applyProc.command = ["bash", "-c",
             "if command -v mikahayahi-theme >/dev/null 2>&1; then " +
             "  mikahayahi-theme set \"$1\"; " +
-            "elif [ -x \"$HOME/Profile/Mikahayahi/base/.local/bin/mikahayahi-theme\" ]; then " +
-            "  \"$HOME/Profile/Mikahayahi/base/.local/bin/mikahayahi-theme\" set \"$1\"; " +
+            "elif [ -x \"$HOME/.local/bin/mikahayahi-theme\" ]; then " +
+            "  \"$HOME/.local/bin/mikahayahi-theme\" set \"$1\"; " +
             "elif command -v skwd-paper-v2 >/dev/null 2>&1; then " +
             "  skwd-paper-v2 apply '*' \"$1\" --transition --effect \"$2\"; " +
             "elif command -v awww >/dev/null 2>&1; then " +

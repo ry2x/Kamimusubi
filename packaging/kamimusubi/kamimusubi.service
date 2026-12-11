@@ -1,0 +1,15 @@
+[Unit]
+Description=Kamimusubi Quickshell desktop shell
+Documentation=https://github.com/ry2x/Kamimusubi
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/kamimusubi run
+Restart=on-failure
+RestartSec=1
+Slice=app-graphical.slice
+
+[Install]
+WantedBy=graphical-session.target

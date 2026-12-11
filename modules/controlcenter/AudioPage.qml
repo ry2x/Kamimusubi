@@ -75,7 +75,7 @@ Column {
 
     Process {
         id: micLevelProc
-        command: ["python3", Config.shellDir + "/scripts/mic-level.py", root.sourceName.length > 0 ? root.sourceName : "@DEFAULT_SOURCE@"]
+        command: ["python3", Quickshell.shellPath("scripts/mic-level.py"), root.sourceName.length > 0 ? root.sourceName : "@DEFAULT_SOURCE@"]
         running: root.shouldMonitorMic
         stdout: SplitParser {
             onRead: line => {

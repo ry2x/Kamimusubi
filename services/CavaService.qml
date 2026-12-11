@@ -18,7 +18,7 @@ Singleton {
 
     readonly property bool shouldRun: active && ShellState.isPanelOpen("control-center")
     readonly property string _defaultSinkName: Pipewire.defaultAudioSink ? (Pipewire.defaultAudioSink.name || "") : ""
-    readonly property string _scriptPath: Config.homeDir + "/Profile/Kamimusubi/scripts/audio-spectrum.py"
+    readonly property string _scriptPath: Quickshell.shellPath("scripts/audio-spectrum.py")
 
     function _zeroBars() {
         const arr = [];

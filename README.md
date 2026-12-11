@@ -1,40 +1,81 @@
 # Kamimusubi
 
-A Wayland desktop shell built with [Quickshell](https://quickshell.org/) (Qt 6 / QML, Vulkan RHI) for Arch Linux and Hyprland, paired with [Mikahayahi](https://github.com/ry2x/Mikahayahi).
+A Wayland desktop shell built with [Quickshell](https://quickshell.org/) (Qt 6 / QML, Vulkan RHI) for Arch Linux and Hyprland, designed to work standalone or paired with [Mikahayahi](https://github.com/ry2x/Mikahayahi).
 
 ## Features
 
-- **Left Sidebar (`44px`)**: Per-monitor bar with 3-tier height density (`Regular` / `Compact` / `Minimal`), workspace dots, horizontal scroll indicator, weather & clock pill, system updates counter (left-click details / right-click updater + auto-reload), Wi-Fi, Fcitx5 / System Tray popover, CPU/RAM/GPU glance, volume, and optional battery.
-- **Control Center**: Quick toggles (Wi-Fi, Bluetooth, Power Profile, 3-mode Caffeine persisted across shell restarts in tmpfs), real-time PipeWire FFT audio spectrum media card, volume & all-monitor brightness sliders, screenshot (`hyprcrop`) / screen recording (`wf-recorder`), plus 11 subpages (`Wi-Fi`, `Bluetooth`, `Power Mode`, `Audio`, `Display & Brightness`, `Media`, `Resources` with CPU/GPU temps, VRAM, storage & top processes, `System Updates`, `Battery`, `Power`, `Settings`).
-- **Notification Center & Banners**: Slide-in desktop alert stack with hover-paused timers, same-app notification stacking inside the center, DND duration timers, 5-second Undo Clear All, persistent per-app mute & notification preferences, plus left context column (Local time, Calendar, Weather, IANA World clocks).
+- **Left Sidebar (`44px`)**: Per-monitor bar with 3-tier height density (`Regular` / `Compact` / `Minimal`), elastic workspace dots, horizontal scroll indicator, weather & clock pill, system updates counter (left-click details / right-click updater + auto-reload), Wi-Fi, Fcitx5 / System Tray popover, CPU/RAM/GPU glance, volume, optional battery, and icon tooltips.
+- **Control Center & Top OSD**: Quick toggles (Wi-Fi, Bluetooth, Power Profile, 3-mode Caffeine persisted across shell restarts in tmpfs), animated top-center OSD for volume/brightness/mute/modes, real-time PipeWire FFT audio spectrum media card, live on-demand microphone input VU meter, volume & all-monitor brightness sliders, screenshot (`hyprcrop`) / screen recording (`wf-recorder`), plus 12 animated subpages (`Wi-Fi`, `Bluetooth`, `Power Mode`, `Caffeine`, `Audio`, `Display & Brightness`, `Media`, `Resources` with CPU/GPU temps, GB RAM, VRAM, storage & top processes, `System Updates`, `Battery`, `Power`, `Settings`).
+- **Notification Center & Banners**: Slide-in desktop alert stack with hover-paused timers, same-app notification stacking inside the center, animated DND bell & duration timers, 5-second Undo Clear All, persistent per-app mute & notification preferences, plus left context column (Local time, Calendar, Weather, IANA World clocks).
 - **Process-Isolated Modals**: Heavy overlays run as standalone one-shot `qs` processes that exit immediately on close, returning GPU/RAM allocations back to the OS:
   - **Application Launcher** (`modal-launcher.qml`): ImageMagick diagonal-cut wallpaper artwork, frecency history with per-launch aging (`0.99`), multi-keyword search, Google fallback row, and IME preedit handling.
   - **Clipboard History** (`modal-clipboard.qml`): `cliphist` + `wl-copy` integration, `vipsthumbnail` WebP list thumbnails, full text & image preview, type filters, verified deletion/clear recovery flows, and confirmation modal.
-  - **Wallpaper Selector** (`modal-wallpaper.qml`): Animated 3D coverflow selector with pre-cached WebP thumbnails, mixed-monitor detection, search, and folder picker.
+  - **Wallpaper Selector** (`modal-wallpaper.qml`): Animated 3D coverflow selector with pre-cached WebP thumbnails, mixed-monitor detection, search, folder picker, and searchable `skwd-paper-v2` transition & duration picker (persisted in tmpfs until reboot; opt-in `Drawing` / `Drawing (Rainbow)` when `skwd-deck-bin` + `skwd-drawing-model` are installed).
 - **Live Matugen Theme & Config**: Watches `~/.cache/kamimusubi/theme.json` and `~/.config/kamimusubi/config.json` via `FileView` for instant live updates.
 - **On-Demand Remote Display**: Virtual `RMT-1` output stays dormant locally and activates only via `remote enter` / `remote release` IPC.
 
-## Requirements
+## Installation (Arch Linux PKGBUILD)
 
-- Arch Linux / Hyprland
-- `quickshell` (Qt 6.12+ with Vulkan RHI)
-- `matugen`, `skwd-paper-bin` (or `awww` fallback), `imagemagick`, `libvips` (`vipsthumbnail`), `python` (wallpaper scanning)
-- Optional: `skwd-deck-bin` + `skwd-drawing-model` (enables the opt-in `Drawing` / `Drawing (Rainbow)` wallpaper transitions; pre-generate caches with `mikahayahi theme bake-drawing`)
-- `cliphist`, `wl-clipboard`, `hyprcrop`, `wf-recorder`, `slurp`, `zenity`
-- `pipewire`, `wireplumber`, `libpulse` (`parec`/`pactl`), `python-numpy` (or `cava`)
-- `ddcutil` and/or `brightnessctl`
-- `pacman-contrib` (`checkupdates`), `paru` (optional AUR updates)
+Kamimusubi is packaged as an Arch Linux package (`packaging/kamimusubi/PKGBUILD`) that installs:
+
+- `/usr/share/kamimusubi/` — QML shell, modals, helper scripts, and `config.json.template`
+- `/usr/bin/kamimusubi` — CLI wrapper for running, IPC, and switching between installed (`prod`) and local checkout (`dev`) modes
+- `/usr/lib/systemd/user/kamimusubi.service` — `systemd --user` service unit
+
+```bash
+git clone https://github.com/ry2x/Kamimusubi.git
+cd Kamimusubi/packaging/kamimusubi
+makepkg -si
+```
+
+Initialize your personal config (outside any repo/Stow directory) and enable the service:
+
+```bash
+kamimusubi init-config
+systemctl --user daemon-reload
+systemctl --user enable --now kamimusubi.service
+```
+
+### Optional Packages (AUR / Hardware-Specific)
+
+Core runtime dependencies (`quickshell`, `hyprland`, `matugen`, `python`, `python-numpy`, `jq`, `imagemagick`, `libvips`, `cliphist`, `wl-clipboard`, `wf-recorder`, `slurp`, `zenity`, `pipewire`, `wireplumber`, `libpulse`, `playerctl`, `pacman-contrib`, `inter-font`, `noto-fonts-cjk`, `ttf-jetbrains-mono-nerd`) are declared in `PKGBUILD` `depends`.
+
+Optional packages declared in `optdepends`:
+
+- Wallpaper transitions: `skwd-paper-bin` (or `awww` fallback)
+- AI Drawing transitions (opt-in): `skwd-deck-bin` + `skwd-drawing-model` (pre-generate caches with `mikahayahi theme bake-drawing`)
+- Screenshot capture: `hyprcrop`
+- Monitor brightness: `ddcutil` (desktop monitors; requires `i2c` group) and/or `brightnessctl` (laptop backlights)
+- System controls: `power-profiles-daemon`, `networkmanager`, `bluez`, `cava`, `paru`, `par_tui`
+
+## Development Workflow (`dev` / `prod` Mode)
+
+You can keep the `kamimusubi` package installed for normal use and switch `kamimusubi.service` to a local git checkout whenever developing — without modifying `/usr/share/kamimusubi`:
+
+```bash
+# Switch systemd user service to a local checkout (hot-reload edits immediately)
+kamimusubi dev /path/to/Kamimusubi
+
+# Check active mode, running shell path, and service status
+kamimusubi status
+
+# Switch back to the installed package (/usr/share/kamimusubi)
+kamimusubi prod
+```
+
+`kamimusubi run` records the active shell path in `$XDG_RUNTIME_DIR/kamimusubi/shell-dir`, so `kamimusubi ipc ...` (and Hyprland keybinds via `mikahayahi ipc ...`) automatically target whichever instance (`prod` or `dev`) is currently running.
+
+After committing changes, rebuild and upgrade the installed package:
+
+```bash
+cd /path/to/Kamimusubi/packaging/kamimusubi
+makepkg -sif
+kamimusubi prod
+```
 
 ## Configuration
 
-Copy the template to `~/.config/kamimusubi/config.json` (automatically managed if using [Mikahayahi](https://github.com/ry2x/Mikahayahi)):
-
-```bash
-mkdir -p ~/.config/kamimusubi
-cp config.json.template ~/.config/kamimusubi/config.json
-```
-
-All fields are optional and hot-reloaded on save:
+Run `kamimusubi init-config` (or copy `/usr/share/kamimusubi/config.json.template` to `~/.config/kamimusubi/config.json`). All fields are optional and hot-reloaded on save:
 
 - `brightness.backend`: `"auto"` | `"ddcutil"` | `"brightnessctl"`
 - `battery.show`: `"auto"` | `true` | `false`
@@ -43,31 +84,26 @@ All fields are optional and hot-reloaded on save:
 - `externalApps`: `audioControl`, `bluetoothSettings`, `wifiSettings`, `updateManager`, `systemMonitor`, `configEditor`, `gtkSettings`, `qtSettings`
 - `worldClocks`: List of `{ "label": "...", "tz": "Area/City" }` IANA timezones
 - `recorder`: `savePath`, `filenameFormat`, `recordAudio`, `audioSource` (`"system"` | `"mic"`)
-- `profile`: `avatarPath`, `handle`, `os`
-- `wallpaper.directory`: Root wallpaper directory
+- `profile`: `avatarPath` (default `"~/.face"`), `handle`, `os`
+- `wallpaper`: `directory`, `autoRandom`, `intervalMinutes`, `transition` (default `"random"`), `transitionDurationMs` (`0` = preset auto; interactive changes in the Wallpaper Selector persist in `$XDG_RUNTIME_DIR/kamimusubi/wallpaper-transition.json` until reboot)
 - `remote.outputName`: Virtual output name (default `"RMT-1"`)
 
-## Running
+## CLI & IPC
 
 ```bash
-# Run directly from the repository root
-QSG_RHI_BACKEND=vulkan MALLOC_CONF=narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:1000 qs -p .
-```
+kamimusubi status
+kamimusubi restart
+kamimusubi reload
+kamimusubi dev [DIR]
+kamimusubi prod
+kamimusubi init-config
 
-Or enable the `systemd --user` service provided by [Mikahayahi](https://github.com/ry2x/Mikahayahi):
-
-```bash
-systemctl --user enable --now kamimusubi.service
-```
-
-## IPC
-
-```bash
-qs ipc -p ~/Profile/Kamimusubi call panel toggle launcher
-qs ipc -p ~/Profile/Kamimusubi call panel toggle clipboard
-qs ipc -p ~/Profile/Kamimusubi call panel toggle wallpaper
-qs ipc -p ~/Profile/Kamimusubi call panel toggle control-center
-qs ipc -p ~/Profile/Kamimusubi call panel toggle notifications
-qs ipc -p ~/Profile/Kamimusubi call caffeine toggle
-qs ipc -p ~/Profile/Kamimusubi call shell reload
+# IPC calls (automatically target active prod or dev instance)
+kamimusubi ipc panel toggle launcher
+kamimusubi ipc panel toggle clipboard
+kamimusubi ipc panel toggle wallpaper
+kamimusubi ipc panel toggle control-center
+kamimusubi ipc panel toggle notifications
+kamimusubi ipc caffeine toggle
+kamimusubi ipc shell reload
 ```

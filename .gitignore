@@ -4,3 +4,10 @@
 *~
 .qmlls.ini
 __pycache__/
+*.pyc
+
+# PKGBUILD build outputs
+packaging/*/src/
+packaging/*/pkg/
+packaging/*/*.pkg.tar.*
+packaging/*/.SRCINFO

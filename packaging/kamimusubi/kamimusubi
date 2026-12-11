@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+
+# SPDX-FileCopyrightText: 2026 Ry2X
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+set -euo pipefail
+
+DEFAULT_SHELL_DIR="/usr/share/kamimusubi"
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}/kamimusubi"
+SHELL_DIR_FILE="$RUNTIME_DIR/shell-dir"
+DROPIN_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/kamimusubi.service.d"
+DROPIN_FILE="$DROPIN_DIR/dev.conf"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/kamimusubi"
+CONFIG_FILE="$CONFIG_DIR/config.json"
+
+usage() {
+    cat <<'EOF'
+Usage: kamimusubi <command> [args...]
+
+Commands:
+    run [DIR]                  Run Kamimusubi via Quickshell (default: $KAMIMUSUBI_DIR or /usr/share/kamimusubi)
+    ipc <target> <fn> [args]   Send an IPC call to the active Kamimusubi instance
+    dev [DIR]                  Switch kamimusubi.service to a local checkout (default: current directory)
+    prod                       Switch kamimusubi.service back to the installed package (/usr/share/kamimusubi)
+    status                     Show active mode (prod/dev), shell path, and systemd user service status
+    restart                    Restart kamimusubi.service
+    reload                     Hot-reload Kamimusubi config and theme via IPC
+    init-config                Create ~/.config/kamimusubi/config.json from template if missing
+    path                       Print the active Kamimusubi shell directory
+EOF
+}
+
+resolve_active_dir() {
+    local dir=""
+    if [[ -n "${KAMIMUSUBI_DIR:-}" && -f "${KAMIMUSUBI_DIR}/shell.qml" ]]; then
+        printf '%s\n' "$KAMIMUSUBI_DIR"
+        return 0
+    fi
+    if [[ -r "$SHELL_DIR_FILE" ]]; then
+        IFS= read -r dir <"$SHELL_DIR_FILE" || true
+        if [[ -n "$dir" && -f "$dir/shell.qml" ]]; then
+            printf '%s\n' "$dir"
+            return 0
+        fi
+    fi
+    printf '%s\n' "$DEFAULT_SHELL_DIR"
+}
+
+record_active_dir() {
+    local dir="$1"
+    mkdir -p "$RUNTIME_DIR"
+    local tmp="$SHELL_DIR_FILE.tmp.$$"
+    printf '%s\n' "$dir" >"$tmp" && mv -f "$tmp" "$SHELL_DIR_FILE"
+}
+
+cmd_run() {
+    local dir="${1:-${KAMIMUSUBI_DIR:-$DEFAULT_SHELL_DIR}}"
+    dir="$(readlink -f -- "$dir")"
+    if [[ ! -f "$dir/shell.qml" ]]; then
+        printf 'kamimusubi: shell.qml not found in %s\n' "$dir" >&2
+        exit 1
+    fi
+
+    record_active_dir "$dir"
+    export KAMIMUSUBI_DIR="$dir"
+    export QSG_RHI_BACKEND="${QSG_RHI_BACKEND:-vulkan}"
+    export MALLOC_CONF="${MALLOC_CONF:-narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:1000}"
+
+    exec /usr/bin/qs -p "$dir"
+}
+
+cmd_ipc() {
+    if (( $# < 2 )); then
+        printf 'Usage: kamimusubi ipc <target> <function> [args...]\n' >&2
+        exit 1
+    fi
+    local dir
+    dir="$(resolve_active_dir)"
+    exec /usr/bin/qs ipc -p "$dir" call "$@"
+}
+
+cmd_dev() {
+    local target="${1:-$PWD}"
+    target="$(readlink -f -- "$target")"
+    if [[ ! -f "$target/shell.qml" ]]; then
+        printf 'kamimusubi: %s does not contain shell.qml\n' "$target" >&2
+        exit 1
+    fi
+
+    mkdir -p "$DROPIN_DIR"
+    local tmp="$DROPIN_FILE.tmp.$$"
+    cat >"$tmp" <<EOF
+[Service]
+Environment="KAMIMUSUBI_DIR=$target"
+EOF
+    mv -f "$tmp" "$DROPIN_FILE"
+
+    systemctl --user daemon-reload
+    systemctl --user restart kamimusubi.service
+    printf 'Switched kamimusubi.service to dev mode: %s\n' "$target"
+}
+
+cmd_prod() {
+    if [[ -f "$DROPIN_FILE" ]]; then
+        rm -f "$DROPIN_FILE"
+        rmdir "$DROPIN_DIR" 2>/dev/null || true
+    fi
+
+    systemctl --user daemon-reload
+    systemctl --user restart kamimusubi.service
+    printf 'Switched kamimusubi.service to prod mode: %s\n' "$DEFAULT_SHELL_DIR"
+}
+
+cmd_status() {
+    if [[ -f "$DROPIN_FILE" ]]; then
+        local configured=""
+        configured="$(sed -n 's/^Environment="\{0,1\}KAMIMUSUBI_DIR=\([^"]*\)"\{0,1\}$/\1/p' "$DROPIN_FILE" | head -n 1)"
+        printf 'Mode:        dev (%s)\n' "${configured:-unknown}"
+    else
+        printf 'Mode:        prod (%s)\n' "$DEFAULT_SHELL_DIR"
+    fi
+    printf 'Active dir:  %s\n' "$(resolve_active_dir)"
+    printf '\n'
+    systemctl --user status kamimusubi.service --no-pager || true
+}
+
+cmd_init_config() {
+    local dir template
+    dir="$(resolve_active_dir)"
+    template="$dir/config.json.template"
+    if [[ ! -f "$template" && -f "$DEFAULT_SHELL_DIR/config.json.template" ]]; then
+        template="$DEFAULT_SHELL_DIR/config.json.template"
+    fi
+    if [[ ! -f "$template" ]]; then
+        printf 'kamimusubi: config.json.template not found\n' >&2
+        exit 1
+    fi
+
+    mkdir -p "$CONFIG_DIR"
+    if [[ -e "$CONFIG_FILE" ]]; then
+        printf 'Config already exists: %s\n' "$CONFIG_FILE"
+        return 0
+    fi
+    cp "$template" "$CONFIG_FILE"
+    printf 'Created config: %s\n' "$CONFIG_FILE"
+}
+
+case "${1:-run}" in
+    -h|--help)
+        usage
+        exit 0
+        ;;
+    run)
+        shift || true
+        cmd_run "${1:-}"
+        ;;
+    ipc)
+        shift
+        cmd_ipc "$@"
+        ;;
+    dev)
+        shift
+        cmd_dev "${1:-}"
+        ;;
+    prod)
+        cmd_prod
+        ;;
+    status)
+        cmd_status
+        ;;
+    restart)
+        exec systemctl --user restart kamimusubi.service
+        ;;
+    reload)
+        cmd_ipc shell reload
+        ;;
+    init-config)
+        cmd_init_config
+        ;;
+    path)
+        resolve_active_dir
+        ;;
+    *)
+        printf 'Unknown command: %s\n' "$1" >&2
+        usage >&2
+        exit 1
+        ;;
+esac

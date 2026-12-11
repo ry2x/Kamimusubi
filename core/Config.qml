@@ -23,7 +23,7 @@ Singleton {
 
     // Paths
     readonly property string homeDir: Quickshell.env("HOME") || ""
-    readonly property string shellDir: Quickshell.env("KAMIMUSUBI_DIR") || (homeDir + "/Profile/Kamimusubi")
+    readonly property string shellDir: Quickshell.env("KAMIMUSUBI_DIR") || Quickshell.shellPath("").replace(/\/+$/, "")
     readonly property string configDir: {
         const cfgHome = Quickshell.env("XDG_CONFIG_HOME");
         const base = cfgHome && cfgHome.length > 0 ? cfgHome : (homeDir + "/.config");
@@ -92,7 +92,7 @@ Singleton {
     property bool recorderRecordAudio: true
     property string recorderAudioSource: "system" // "system" | "mic"
 
-    property string profileAvatarPath: homeDir + "/Profile/Profile.png"
+    property string profileAvatarPath: homeDir + "/.face"
     property string profileHandle: ""
     property string profileOs: ""
 
@@ -149,7 +149,7 @@ Singleton {
         recorderFilenameFormat = "recording_%Y-%m-%d_%H.%M.%S.mp4";
         recorderRecordAudio = true;
         recorderAudioSource = "system";
-        profileAvatarPath = homeDir + "/Profile/Profile.png";
+        profileAvatarPath = homeDir + "/.face";
         profileHandle = "";
         profileOs = "";
         wallpaperDir = Quickshell.env("MIKAHAYAHI_WALLPAPER_DIR") || (homeDir + "/Pictures/Wallpapers");

@@ -39,7 +39,7 @@
         "audioSource": "system"
     },
     "profile": {
-        "avatarPath": "~/Profile/Profile.png",
+        "avatarPath": "~/.face",
         "handle": "",
         "os": ""
     },
