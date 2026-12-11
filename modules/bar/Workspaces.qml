@@ -81,15 +81,16 @@ Item {
         spacing: 0
 
         Repeater {
-            model: root.monitorWorkspaces
+            model: root.monitorWorkspaces.length
 
             delegate: BarButton {
                 id: pill
-                required property var modelData
+                required property int index
 
-                readonly property bool isActive: modelData.active
-                readonly property bool isUrgent: modelData.urgent
-                readonly property int winCount: modelData.toplevels ? modelData.toplevels.values.length : 0
+                readonly property var ws: index >= 0 && index < root.monitorWorkspaces.length ? root.monitorWorkspaces[index] : null
+                readonly property bool isActive: !!(ws && ws.active)
+                readonly property bool isUrgent: !!(ws && ws.urgent)
+                readonly property int winCount: (ws && ws.toplevels && ws.toplevels.values) ? ws.toplevels.values.length : 0
 
                 width: Config.barInnerWidth
                 height: 24
@@ -98,14 +99,24 @@ Item {
                 showActiveBar: false
 
                 tooltipScreen: root.monitorName
-                tooltipTitle: "Workspace " + (modelData.name || modelData.id)
+                tooltipIcon: isActive ? "circle-dot" : "circle"
+                tooltipTitle: ws ? ("Workspace " + (ws.name || ws.id)) : ""
                 tooltipBody: winCount + (winCount === 1 ? " window" : " windows") + (isActive ? " · Active" : "")
                 tooltipFooter: isActive ? "Current workspace" : "Click to switch"
 
                 onClicked: {
-                    const wsName = String(modelData.name || modelData.id || "").replace(/["\\]/g, "");
+                    if (!ws)
+                        return;
+                    const wsName = String(ws.name || ws.id || "").replace(/["\\]/g, "");
                     if (wsName.length > 0)
                         Hyprland.dispatch('hl.dsp.focus({ workspace = "' + wsName + '" })');
+                }
+
+                onWheelScrolled: wheel => {
+                    if (wheel.angleDelta.y > 0)
+                        Hyprland.dispatch('hl.dsp.focus({ workspace = "m-1" })');
+                    else if (wheel.angleDelta.y < 0)
+                        Hyprland.dispatch('hl.dsp.focus({ workspace = "m+1" })');
                 }
 
                 Rectangle {

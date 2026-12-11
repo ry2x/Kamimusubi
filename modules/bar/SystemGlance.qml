@@ -57,6 +57,7 @@ Column {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         active: ShellState.isPanelOpen("tray")
         tooltipScreen: root.monitorName
+        tooltipIcon: "keyboard"
         tooltipTitle: "Fcitx5 / Tray"
         tooltipBody: {
             const count = SystemTray.items.values.length;
@@ -130,6 +131,7 @@ Column {
         radius: 8
         showActiveBar: false
         tooltipScreen: root.monitorName
+        tooltipIcon: "video"
         tooltipTitle: "Recording"
         tooltipBody: "Elapsed " + CaptureService.elapsedText
         tooltipFooter: "Click to stop recording"
@@ -163,6 +165,7 @@ Column {
         height: 36
         radius: 8
         tooltipScreen: root.monitorName
+        tooltipIcon: "activity"
         tooltipTitle: "Resources"
         tooltipBody: "CPU " + (SystemMetrics.cpuReady ? (SystemMetrics.cpuPercent + "%") : "…")
             + " · RAM " + (SystemMetrics.ramReady ? (SystemMetrics.ramValueText + SystemMetrics.ramUnitText) : "…")
@@ -184,6 +187,7 @@ Column {
         height: 36
         radius: 8
         tooltipScreen: root.monitorName
+        tooltipIcon: "cpu"
         tooltipTitle: "CPU"
         tooltipBody: SystemMetrics.cpuReady
             ? ("Usage " + SystemMetrics.cpuPercent + "%" + (SystemMetrics.cpuTempC >= 0 ? (" · " + SystemMetrics.cpuTempC + "°C") : "") + "\nUpdated " + SystemMetrics.lastUpdatedText)
@@ -219,6 +223,7 @@ Column {
         height: 44
         radius: 8
         tooltipScreen: root.monitorName
+        tooltipIcon: "memory-stick"
         tooltipTitle: "RAM"
         tooltipBody: SystemMetrics.ramReady
             ? (SystemMetrics.ramUsedGb.toFixed(2) + " / " + SystemMetrics.ramTotalGb.toFixed(1) + " GB (" + SystemMetrics.ramPercent + "%)")
@@ -266,6 +271,7 @@ Column {
         height: 36
         radius: 8
         tooltipScreen: root.monitorName
+        tooltipIcon: "gpu"
         tooltipTitle: "GPU"
         tooltipBody: "Usage " + SystemMetrics.gpuPercent + "%" + (SystemMetrics.gpuTempC >= 0 ? (" · " + SystemMetrics.gpuTempC + "°C") : "")
         tooltipFooter: "Click for details"
@@ -307,6 +313,9 @@ Column {
         radius: 8
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         tooltipScreen: root.monitorName
+        tooltipIcon: (!root.hasSink || root.isMuted || root.volumePercent === 0)
+            ? "volume-x"
+            : (root.volumePercent < 40 ? "volume-1" : "volume-2")
         tooltipTitle: "Volume"
         tooltipBody: root.hasSink
             ? (root.volumePercent + "% · " + (root.isMuted ? "Muted" : "Active") + "\n" + root.sinkLabel)
@@ -363,6 +372,7 @@ Column {
         height: 36
         radius: 8
         tooltipScreen: root.monitorName
+        tooltipIcon: BatteryService.iconName
         tooltipTitle: "Battery"
         tooltipBody: BatteryService.percentText + " · " + BatteryService.stateLabel
             + (BatteryService.remainingTimeText ? ("\n" + BatteryService.remainingTimeText + " remaining") : "")

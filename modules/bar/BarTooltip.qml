@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "../../core"
+import "../common"
 
 // Penpot 33 / Statusbar Dark — Hover Tooltip (max 280px, r=12, stays visible while hovered)
 PanelWindow {
@@ -58,15 +59,29 @@ PanelWindow {
             anchors.margins: 12
             spacing: 5
 
-            Text {
-                visible: text.length > 0
-                width: Math.min(256, implicitWidth)
-                text: ShellState.tooltipTitle
-                elide: Text.ElideRight
-                font.family: Theme.fontJp
-                font.pixelSize: 13
-                font.weight: Font.DemiBold
-                color: Theme.fg
+            Row {
+                visible: ShellState.tooltipTitle.length > 0 || ShellState.tooltipIcon.length > 0
+                spacing: 7
+
+                LucideIcon {
+                    visible: ShellState.tooltipIcon.length > 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: ShellState.tooltipIcon
+                    size: 15
+                    color: Theme.accent
+                }
+
+                Text {
+                    visible: text.length > 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(ShellState.tooltipIcon.length > 0 ? 234 : 256, implicitWidth)
+                    text: ShellState.tooltipTitle
+                    elide: Text.ElideRight
+                    font.family: Theme.fontJp
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                    color: Theme.fg
+                }
             }
 
             Text {

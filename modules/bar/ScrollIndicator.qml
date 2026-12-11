@@ -30,6 +30,7 @@ BarButton {
     showActiveBar: false
 
     tooltipScreen: monitorName
+    tooltipIcon: "app-window"
     tooltipTitle: "Scroll Position"
     tooltipBody: {
         if (total === 0)

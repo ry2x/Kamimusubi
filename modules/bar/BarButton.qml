@@ -15,6 +15,7 @@ Rectangle {
 
     // Optional rich tooltip (Penpot 31 / 33: 350ms delay, informational only)
     property string tooltipScreen: ""
+    property string tooltipIcon: ""
     property string tooltipTitle: ""
     property string tooltipBody: ""
     property string tooltipFooter: ""
@@ -32,8 +33,19 @@ Rectangle {
     function _triggerTooltip() {
         if (!tooltipTitle && !tooltipBody)
             return;
-        ShellState.requestTooltip(tooltipScreen, _anchorY(), tooltipTitle, tooltipBody, tooltipFooter);
+        ShellState.requestTooltip(tooltipScreen, _anchorY(), tooltipTitle, tooltipBody, tooltipFooter, root, tooltipIcon);
     }
+
+    function _syncTooltip() {
+        if (hovered && (tooltipTitle || tooltipBody))
+            ShellState.updateTooltip(root, tooltipScreen, _anchorY(), tooltipTitle, tooltipBody, tooltipFooter, tooltipIcon);
+    }
+
+    onTooltipIconChanged: _syncTooltip()
+    onTooltipTitleChanged: _syncTooltip()
+    onTooltipBodyChanged: _syncTooltip()
+    onTooltipFooterChanged: _syncTooltip()
+    Component.onDestruction: ShellState.cancelTooltip(root)
 
     width: Config.barInnerWidth
     height: 36
@@ -80,8 +92,12 @@ Rectangle {
         cursorShape: root.disabled ? Qt.ForbiddenCursor : Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton
 
-        onEntered: root._triggerTooltip()
-        onExited: ShellState.cancelTooltip()
+        onContainsMouseChanged: {
+            if (containsMouse)
+                root._triggerTooltip();
+            else
+                ShellState.cancelTooltip(root);
+        }
 
         // Commit on release inside bounds; cancel if released outside (Penpot 31: 押下)
         onReleased: mouse => {

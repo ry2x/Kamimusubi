@@ -224,6 +224,7 @@ Singleton {
     // Shared single bar tooltip state (Penpot 31 / 33: 350ms delay, kept while hovering tooltip)
     property bool tooltipVisible: false
     property bool tooltipHovered: false
+    property string tooltipIcon: ""
     property string tooltipTitle: ""
     property string tooltipBody: ""
     property string tooltipFooter: ""
@@ -231,14 +232,17 @@ Singleton {
     property string tooltipScreenName: ""
 
     property var _pendingTooltip: null
+    property var _tooltipOwner: null
 
-    function requestTooltip(screenName, anchorY, title, body, footer) {
+    function requestTooltip(screenName, anchorY, title, body, footer, owner, icon) {
         if (activePanel.length > 0 || (!title && !body))
             return;
         hideTooltipTimer.stop();
+        _tooltipOwner = owner || null;
         _pendingTooltip = {
             screenName: screenName || "",
             anchorY: anchorY,
+            icon: icon || "",
             title: title || "",
             body: body || "",
             footer: footer || ""
@@ -250,17 +254,37 @@ Singleton {
         }
     }
 
-    function cancelTooltip() {
+    function updateTooltip(owner, screenName, anchorY, title, body, footer, icon) {
+        if (!owner || _tooltipOwner !== owner || activePanel.length > 0)
+            return;
+        _pendingTooltip = {
+            screenName: screenName || "",
+            anchorY: anchorY,
+            icon: icon || "",
+            title: title || "",
+            body: body || "",
+            footer: footer || ""
+        };
+        if (tooltipVisible)
+            _commitPendingTooltip();
+    }
+
+    function cancelTooltip(owner) {
+        if (owner && _tooltipOwner && owner !== _tooltipOwner)
+            return;
         showTooltipTimer.stop();
         _pendingTooltip = null;
         if (tooltipVisible)
             hideTooltipTimer.restart();
+        else
+            _tooltipOwner = null;
     }
 
     function hideTooltip() {
         showTooltipTimer.stop();
         hideTooltipTimer.stop();
         _pendingTooltip = null;
+        _tooltipOwner = null;
         tooltipVisible = false;
         tooltipHovered = false;
     }
@@ -270,6 +294,7 @@ Singleton {
             return;
         tooltipScreenName = _pendingTooltip.screenName;
         tooltipAnchorY = _pendingTooltip.anchorY;
+        tooltipIcon = _pendingTooltip.icon || "";
         tooltipTitle = _pendingTooltip.title;
         tooltipBody = _pendingTooltip.body;
         tooltipFooter = _pendingTooltip.footer;
@@ -288,8 +313,10 @@ Singleton {
         interval: 140
         repeat: false
         onTriggered: {
-            if (!root.tooltipHovered)
+            if (!root.tooltipHovered) {
                 root.tooltipVisible = false;
+                root._tooltipOwner = null;
+            }
         }
     }
 

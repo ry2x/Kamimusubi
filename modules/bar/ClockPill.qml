@@ -40,6 +40,7 @@ BarButton {
     }
 
     tooltipScreen: monitorName
+    tooltipIcon: "clock"
     tooltipTitle: hourStr + ":" + minStr
     tooltipBody: fullDateEn
     tooltipFooter: active ? "Click to close Notification Center" : "Click to open Notification Center"

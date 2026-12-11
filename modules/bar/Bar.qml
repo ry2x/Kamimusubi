@@ -102,6 +102,7 @@ PanelWindow {
                     height: 32
                     active: ShellState.isPanelOpen("launcher")
                     tooltipScreen: win.monitorName
+                    tooltipIcon: "layout-grid"
                     tooltipTitle: "Launcher"
                     tooltipBody: "Search apps & Google"
                     tooltipFooter: active ? "Click to close" : "Click to open launcher"
@@ -151,6 +152,7 @@ PanelWindow {
                         visible: win.densityMode === "regular"
                         height: 50
                         tooltipScreen: win.monitorName
+                        tooltipIcon: WeatherService.iconName
                         tooltipTitle: "Weather"
                         tooltipBody: {
                             if (WeatherService.loading && !WeatherService.available)
@@ -205,6 +207,7 @@ PanelWindow {
                             radius: 10
                             active: ShellState.isPanelOpen("notifications")
                             tooltipScreen: win.monitorName
+                            tooltipIcon: ShellState.dndEnabled ? "bell-off" : "bell"
                             tooltipTitle: "Notifications"
                             tooltipBody: (ShellState.unreadNotifications > 0
                                 ? (ShellState.unreadNotifications + " unread")
@@ -241,6 +244,7 @@ PanelWindow {
                             active: ShellState.isPanelOpen("control-center")
                                 && !(win.densityMode === "regular" && (ShellState.controlCenterSubpage === "wifi" || ShellState.controlCenterSubpage === "updates"))
                             tooltipScreen: win.monitorName
+                            tooltipIcon: "sliders-horizontal"
                             tooltipTitle: "Control Center"
                             tooltipBody: active ? "Open" : "Wi-Fi · Bluetooth · Audio · Media"
                             tooltipFooter: active ? "Click to close" : "Click to open"
@@ -261,6 +265,7 @@ PanelWindow {
                             radius: 10
                             active: ShellState.isPanelOpen("wallpaper")
                             tooltipScreen: win.monitorName
+                            tooltipIcon: "image"
                             tooltipTitle: "Wallpaper"
                             tooltipBody: "Wallpaper selector"
                             tooltipFooter: active ? "Click to close" : "Click to choose wallpaper"
@@ -286,6 +291,7 @@ PanelWindow {
                             radius: 8
                             active: ShellState.isPanelOpen("control-center") && ShellState.controlCenterSubpage === "wifi"
                             tooltipScreen: win.monitorName
+                            tooltipIcon: win.hasWired ? "ethernet-port" : (Networking.wifiEnabled ? "wifi" : "wifi-off")
                             tooltipTitle: win.hasWired ? "Ethernet" : "Wi-Fi"
                             tooltipBody: {
                                 if (win.hasWired)
@@ -314,6 +320,7 @@ PanelWindow {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             active: ShellState.isPanelOpen("control-center") && ShellState.controlCenterSubpage === "updates"
                             tooltipScreen: win.monitorName
+                            tooltipIcon: "package"
                             tooltipTitle: "System Updates"
                             tooltipBody: {
                                 if (UpdatesService.checking)
