@@ -344,6 +344,14 @@ Singleton {
         _syncUnread();
     }
 
+    function _storeHistory(next) {
+        const limit = Math.max(1, Config.notificationsMaxCount);
+        if (next.length > limit)
+            next.length = limit;
+        items = next;
+        _syncUnread();
+    }
+
     function undoClear() {
         if (!canUndoClear)
             return;
@@ -354,13 +362,15 @@ Singleton {
             existingIds[items[i].id] = true;
         const merged = items.slice();
         for (let j = 0; j < _undoSnapshot.length; j++) {
-            if (!existingIds[_undoSnapshot[j].id])
-                merged.push(_undoSnapshot[j]);
+            const entry = _undoSnapshot[j];
+            if (!existingIds[entry.id]) {
+                existingIds[entry.id] = true;
+                merged.push(entry);
+            }
         }
         _undoSnapshot = [];
         undoClearedCount = 0;
-        items = merged;
-        _syncUnread();
+        _storeHistory(merged);
     }
 
     function invokeAction(itemId, actionId) {
@@ -623,11 +633,7 @@ Singleton {
                 next.splice(existingIdx, 1);
             }
             next.unshift(entry);
-            const maxN = Math.max(1, Config.notificationsMaxCount);
-            if (next.length > maxN)
-                next.length = maxN;
-            root.items = next;
-            root._syncUnread();
+            root._storeHistory(next);
         }
     }
 }
