@@ -171,13 +171,11 @@ case "${1:-run}" in
         ;;
     lock)
         dir="$(resolve_active_dir)"
-        if [[ -x "$dir/scripts/launch-lock.sh" ]]; then
-            if "$dir/scripts/launch-lock.sh" "$dir"; then
-                exit 0
-            fi
-        elif [[ -f "$dir/scripts/launch-lock.sh" ]]; then
-            if bash "$dir/scripts/launch-lock.sh" "$dir"; then
-                exit 0
+        if [[ -f "$dir/scripts/launch-lock.sh" ]]; then
+            status=0
+            bash "$dir/scripts/launch-lock.sh" "$dir" || status=$?
+            if (( status == 0 || status == 2 )); then
+                exit "$status"
             fi
         fi
         if command -v hyprlock >/dev/null 2>&1; then

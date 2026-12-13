@@ -636,22 +636,21 @@ Item {
         }
     }
 
-    property bool _readySignaled: false
-
-    function markSurfaceReady() {
-        if (_readySignaled)
-            return;
-        _readySignaled = true;
-        Quickshell.execDetached([
-            "bash", "-c",
-            "mkdir -p \"$(dirname \"$1\")\" && : > \"$1\"",
-            "--", Config.lockReadyPath
-        ]);
+    // Only the compositor can confirm coverage of every output. Bind the
+    // acknowledgement to this runner so a stale marker cannot satisfy a retry.
+    Process {
+        id: publishReady
+        command: ["bash", "-c", '[[ -n "$1" ]] && printf "%s\\n" "$1" > "$2"',
+                  "--", Quickshell.env("KAMIMUSUBI_LOCK_PID") || "", Config.lockReadyPath]
     }
 
     WlSessionLock {
         id: sessionLock
         locked: ShellState.locked
+        onSecureStateChanged: {
+            if (secure)
+                publishReady.running = true;
+        }
 
         surface: Component {
             LockSurface {
