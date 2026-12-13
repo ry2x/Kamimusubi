@@ -676,7 +676,7 @@ Column {
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "Open Mission Center"
+                text: "Open System Monitor"
                 font.family: Theme.fontJp
                 font.pixelSize: 13
                 font.weight: Font.Medium

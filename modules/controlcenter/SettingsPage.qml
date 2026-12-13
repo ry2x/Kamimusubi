@@ -366,7 +366,7 @@ Column {
                 { label: "Audio Mixer", sub: "Sound control", icon: "volume-2", cmd: Config.appAudioControl },
                 { label: "Bluetooth", sub: "Device manager", icon: "bluetooth", cmd: Config.appBluetoothSettings },
                 { label: "Network", sub: "Connections", icon: "wifi", cmd: Config.appWifiSettings },
-                { label: "Monitor", sub: "System usage", icon: "activity", cmd: Config.appSystemMonitor }
+                { label: "System Monitor", sub: "System usage", icon: "activity", cmd: Config.appSystemMonitor }
             ]
 
             delegate: Rectangle {
