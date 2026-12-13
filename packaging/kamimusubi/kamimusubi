@@ -10,8 +10,6 @@ RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}/kamimusubi"
 SHELL_DIR_FILE="$RUNTIME_DIR/shell-dir"
 DROPIN_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/kamimusubi.service.d"
 DROPIN_FILE="$DROPIN_DIR/dev.conf"
-CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/kamimusubi"
-CONFIG_FILE="$CONFIG_DIR/config.json"
 
 usage() {
     cat <<'EOF'
@@ -25,7 +23,7 @@ Commands:
     status                     Show active mode (prod/dev), shell path, and systemd user service status
     restart                    Restart kamimusubi.service
     reload                     Hot-reload Kamimusubi config and theme via IPC
-    init-config                Create ~/.config/kamimusubi/config.json from template if missing
+    init-config                Create config from template at $KAMIMUSUBI_CONFIG or the XDG config path
     path                       Print the active Kamimusubi shell directory
 EOF
 }
@@ -125,6 +123,12 @@ cmd_status() {
 }
 
 cmd_init_config() {
+    local config_file="${KAMIMUSUBI_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/kamimusubi/config.json}"
+    if [[ -e "$config_file" || -L "$config_file" ]]; then
+        printf 'Config already exists: %s\n' "$config_file"
+        return 0
+    fi
+
     local dir template
     dir="$(resolve_active_dir)"
     template="$dir/config.json.template"
@@ -136,13 +140,9 @@ cmd_init_config() {
         exit 1
     fi
 
-    mkdir -p "$CONFIG_DIR"
-    if [[ -e "$CONFIG_FILE" ]]; then
-        printf 'Config already exists: %s\n' "$CONFIG_FILE"
-        return 0
-    fi
-    cp "$template" "$CONFIG_FILE"
-    printf 'Created config: %s\n' "$CONFIG_FILE"
+    mkdir -p -- "$(dirname -- "$config_file")"
+    cp --no-clobber --no-target-directory -- "$template" "$config_file"
+    printf 'Created config: %s\n' "$config_file"
 }
 
 case "${1:-run}" in

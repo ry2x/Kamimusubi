@@ -130,7 +130,7 @@ Column {
                         Text {
                             width: parent.width
                             elide: Text.ElideMiddle
-                            text: "~/.config/kamimusubi/config.json"
+                            text: Config.configPath
                             font.family: Theme.fontUi
                             font.pixelSize: 11
                             color: Theme.fgMuted
@@ -152,7 +152,7 @@ Column {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         ShellState.closePanels();
-                        Config.launchCommand(Config.appConfigEditor + " " + JSON.stringify(Config.configPath));
+                        Quickshell.execDetached(["bash", "-c", "exec " + Config.appConfigEditor + ' "$1"', "--", Config.configPath]);
                     }
                 }
             }

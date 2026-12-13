@@ -75,7 +75,9 @@ kamimusubi prod
 
 ## Configuration
 
-Run `kamimusubi init-config` (or copy `/usr/share/kamimusubi/config.json.template` to `~/.config/kamimusubi/config.json`). All fields are optional and hot-reloaded on save:
+Run `kamimusubi init-config` to create a personal configuration from the packaged template. The CLI and shell use `$KAMIMUSUBI_CONFIG` when set, then `$XDG_CONFIG_HOME/kamimusubi/config.json`, falling back to `~/.config/kamimusubi/config.json`. Provide the same environment to the CLI and the user service. Control Center → Settings shows the active path.
+
+All fields are optional and hot-reloaded on save.
 
 - `brightness.backend`: `"auto"` | `"ddcutil"` | `"brightnessctl"`
 - `battery.show`: `"auto"` | `true` | `false`
