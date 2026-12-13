@@ -38,7 +38,7 @@ systemctl --user enable --now kamimusubi.service
 
 ### Optional Packages (AUR / Hardware-Specific)
 
-Core runtime dependencies (`quickshell`, `hyprland`, `matugen`, `python`, `python-numpy`, `jq`, `imagemagick`, `libvips`, `cliphist`, `wl-clipboard`, `wf-recorder`, `slurp`, `zenity`, `pipewire`, `wireplumber`, `libpulse`, `playerctl`, `pacman-contrib`, `inter-font`, `noto-fonts-cjk`, `ttf-jetbrains-mono-nerd`) are declared in `PKGBUILD` `depends`.
+Core runtime dependencies (`quickshell`, `hyprland`, `matugen`, `python`, `python-numpy`, `jq`, `imagemagick`, `libvips`, `cliphist`, `wl-clipboard`, `wf-recorder`, `slurp`, `zenity`, `pipewire`, `wireplumber`, `libpulse`, `libcanberra`, `gtk3`, `playerctl`, `pacman-contrib`, `inter-font`, `noto-fonts-cjk`, `ttf-jetbrains-mono-nerd`) are declared in `PKGBUILD` `depends`.
 
 Optional packages declared in `optdepends`:
 
@@ -93,6 +93,12 @@ All fields are optional. Removing a key from a valid configuration restores its 
 - `profile`: `avatarPath` (default `"~/.face"`), `handle`, `os`
 - `wallpaper`: `directory`, `autoRandom`, `intervalMinutes`, `transition` (default `"random"`), `transitionDurationMs` (`0` = preset auto; interactive changes in the Wallpaper Selector persist in `$XDG_RUNTIME_DIR/kamimusubi/wallpaper-transition.json` until reboot)
 - `remote.outputName`: Virtual output name (default `"RMT-1"`)
+
+### Notification sounds
+
+With **Play sounds** enabled, Kamimusubi uses `canberra-gtk-play` to play the sender’s local `sound-file` (absolute path) or themed `sound-name`. Notifications without a sound hint stay silent. A sender’s `suppress-sound` flag and per-app mute always take precedence. Do Not Disturb permits critical sounds only when **Allow critical alerts in DND** is on.
+
+Sounds work independently of banners. Reloading the shell does not replay old alerts. While a sound is playing, new notifications still appear without overlapping audio.
 
 ## CLI & IPC
 

@@ -64,7 +64,7 @@ Column {
     PrefSwitchCard {
         width: parent.width
         title: "Play sounds"
-        desc: "Use the sound offered by the sender"
+        desc: "Play sender-provided sounds even when banners are off"
         checked: NotificationService.prefPlaySounds
         onToggled: NotificationService.setPrefPlaySounds(!NotificationService.prefPlaySounds)
     }
@@ -72,7 +72,7 @@ Column {
     PrefSwitchCard {
         width: parent.width
         title: "Allow critical alerts in DND"
-        desc: "Off keeps Do Not Disturb quiet"
+        desc: "Allow enabled banners and sounds for critical alerts from unmuted apps"
         checked: NotificationService.prefAllowCriticalInDnd
         onToggled: NotificationService.setPrefAllowCriticalInDnd(!NotificationService.prefAllowCriticalInDnd)
     }
@@ -155,7 +155,7 @@ Column {
                     }
 
                     Text {
-                        text: muted ? "Banners muted" : "Banners and sounds on"
+                        text: muted ? "Banners and sounds muted" : NotificationService.alertStatusText
                         font.family: Theme.fontUi
                         font.pixelSize: 11
                         color: Theme.fgMuted

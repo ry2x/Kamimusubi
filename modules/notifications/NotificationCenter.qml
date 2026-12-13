@@ -705,7 +705,10 @@ PanelWindow {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: ShellState.dndEnabled
-                                    ? "Banners are paused. History still arrives here."
+                                    ? (NotificationService.prefAllowCriticalInDnd
+                                       && (NotificationService.prefShowBanners || NotificationService.prefPlaySounds)
+                                        ? "Only critical alerts can interrupt you."
+                                        : "Banners and sounds are paused.")
                                     : "New notifications will appear here."
                                 font.family: Theme.fontUi
                                 font.pixelSize: 12

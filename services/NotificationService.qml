@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Notifications
 import "../core"
 
@@ -59,9 +60,17 @@ Singleton {
     property string dndMode: "off" // "off" | "manual" | "1h" | "tomorrow"
     property double dndUntilMs: 0
 
+    readonly property string alertStatusText: {
+        if (ShellState.dndEnabled && (prefShowBanners || prefPlaySounds))
+            return prefAllowCriticalInDnd ? "Critical alerts only" : "Paused by DND";
+        if (prefShowBanners)
+            return prefPlaySounds ? "Banners and sounds on" : "Banners only";
+        return prefPlaySounds ? "Sounds only" : "Banners and sounds off";
+    }
+
     readonly property string dndStatusText: {
         if (!ShellState.dndEnabled)
-            return "Banners and sounds on";
+            return alertStatusText;
         if (dndMode === "1h" && dndUntilMs > 0) {
             const mins = Math.max(1, Math.ceil((dndUntilMs - Date.now()) / 60000));
             return "Paused for " + mins + "m · history continues";
@@ -406,6 +415,39 @@ Singleton {
         }
     }
 
+    // Keep playback asynchronous and avoid overlapping sounds during notification bursts.
+    Process {
+        id: soundPlayer
+    }
+
+    // A stalled audio backend must not silence subsequent alerts indefinitely.
+    Timer {
+        running: soundPlayer.running
+        interval: 10000
+        onTriggered: soundPlayer.running = false
+    }
+
+    function playNotificationSound(notif) {
+        if (!prefPlaySounds || notif.lastGeneration || soundPlayer.running)
+            return;
+        const hints = notif.hints;
+        if (!hints || hints["suppress-sound"])
+            return;
+
+        const file = hints["sound-file"];
+        const name = hints["sound-name"];
+        let source;
+        if (typeof file === "string" && file.startsWith("/"))
+            source = "--file=" + file;
+        else if (typeof name === "string" && /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(name))
+            source = "--id=" + name;
+        else
+            return;
+
+        // Pass sender data as one argument, never through a shell.
+        soundPlayer.exec(["canberra-gtk-play", source]);
+    }
+
     NotificationServer {
         id: server
         keepOnReload: true
@@ -414,13 +456,17 @@ Singleton {
         bodyMarkupSupported: true
         actionsSupported: true
         imageSupported: true
+        extraHints: ["sound"]
 
         onNotification: notif => {
             const isTransient = !!notif.transient;
             const appName = notif.appName || "Notification";
             const isCritical = notif.urgency === NotificationUrgency.Critical;
             const dndAllows = !ShellState.dndEnabled || (isCritical && root.prefAllowCriticalInDnd);
-            const showBanner = root.prefShowBanners && dndAllows && !root.isAppMuted(appName) && !ShellState.isPanelOpen("notifications");
+            const alertsAllowed = dndAllows && !root.isAppMuted(appName);
+            const showBanner = alertsAllowed && root.prefShowBanners && !ShellState.isPanelOpen("notifications");
+            if (alertsAllowed)
+                root.playNotificationSound(notif);
 
             // Freedesktop spec: transient notifications bypass server persistence; if banner is suppressed, drop immediately.
             if (isTransient && !showBanner) {
