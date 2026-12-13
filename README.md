@@ -100,6 +100,10 @@ All fields are optional. Removing a key from a valid configuration restores its 
 
 `kamimusubi lock` launches `modal-lock.qml` via `scripts/launch-lock.sh` inside a transient `systemd --user` scope (`kamimusubi-lock-*.scope`) protected by `flock` to prevent duplicate instances and survive `kamimusubi.service` restarts. It authenticates against `/etc/pam.d/login` (`pambase` / `pam`) and falls back to `hyprlock` if startup fails.
 
+The Power menu, `kamimusubi ipc lock lock` and `kamimusubi lock` share one launcher. IPC returns `starting` on acceptance. Poll `kamimusubi ipc lock status` for `starting`, `locked` (compositor confirmation), `fallback` (hyprlock running), `failed`, `timeout` or `unlocked`. The shell suppresses banners during startup and fallback.
+
+The CLI waits up to two seconds for confirmation. Exit 2 means a request is still unconfirmed. Do not launch another locker in response. A startup failure triggers hyprlock once under the same lock. Since hyprlock has no readiness acknowledgement, its owner waits for it to exit. Exit 1 indicates failure.
+
 When switching from `hyprlock` in [Mikahayahi](https://github.com/ry2x/Mikahayahi), wire both keybinds and idle/sleep hooks to `mikahayahi lock` (which invokes `kamimusubi lock` with `hyprlock` fallback):
 
 - `base/.config/hypr/modules/keybinds/power.lua`: `Super + L` → `mikahayahi lock`

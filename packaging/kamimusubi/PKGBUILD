@@ -2,7 +2,7 @@
 
 pkgname=kamimusubi
 pkgver=0.1.0
-pkgrel=7
+pkgrel=8
 pkgdesc='Wayland desktop shell built with Quickshell (Qt 6 / QML, Vulkan RHI) for Arch Linux and Hyprland'
 arch=('any')
 url='https://github.com/ry2x/Kamimusubi'

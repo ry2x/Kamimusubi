@@ -13,7 +13,12 @@ Singleton {
     property string controlCenterSubpage: "home"
     property bool trayOpenFcitxMenu: false
     property bool standaloneModal: false
-    property bool locked: false
+    property string _observedLock: "unlocked"
+    property string _lockError: ""
+    readonly property string lockStatus: _observedLock === "locked" || _observedLock === "fallback"
+        ? _observedLock : (_lockError || (lockRequest.running ? "starting" : _observedLock))
+    // Suppress banners from the start of the request, including during fallback.
+    property bool locked: lockRequest.running || _observedLock !== "unlocked"
 
     function lockScreen() {
         closePanels();
@@ -23,13 +28,23 @@ Singleton {
             locked = true;
             return;
         }
-        // Launch modal-lock.qml inside an independent systemd user scope via scripts/launch-lock.sh
-        // so restarting or crashing kamimusubi.service never kills an active lock screen.
-        Quickshell.execDetached([
-            "bash",
-            Quickshell.shellPath("scripts/launch-lock.sh"),
-            Quickshell.shellPath("").replace(/\/+$/, "")
-        ]);
+        if (!lockRequest.running) {
+            _lockError = "";
+            lockRequest.running = true;
+        }
+    }
+
+    Process {
+        id: lockRequest
+        command: ["bash", Quickshell.shellPath("scripts/launch-lock.sh"),
+                  Quickshell.shellPath("").replace(/\/+$/, "")]
+        onExited: (code, status) => {
+            if (code !== 0 || status !== 0) {
+                root._lockError = code === 2 ? "timeout" : "failed";
+                root.showOsd("lock", "Lock", 0, code === 2 ? "Not confirmed" : "Failed", false, true);
+            }
+            root._syncLockStateFromSystem();
+        }
     }
 
     onLockedChanged: {
@@ -49,16 +64,15 @@ Singleton {
 
     Process {
         id: lockProbeProc
-        command: [
-            "bash", "-c",
-            "p=\"$1\"; if [ -s \"$p\" ]; then pid=$(head -n 1 \"$p\" | tr -dc '0-9'); if [ -n \"$pid\" ] && kill -0 \"$pid\" 2>/dev/null; then echo 1; exit 0; fi; fi; echo 0",
-            "--", Config.lockStatePath
-        ]
-        running: false
+        command: ["bash", Quickshell.shellPath("scripts/launch-lock.sh"), "--status"]
         stdout: StdioCollector {
             onStreamFinished: {
-                if (!root.standaloneModal)
-                    root.locked = (this.text.trim() === "1");
+                const state = this.text.trim();
+                if (root.standaloneModal || !state)
+                    return;
+                root._observedLock = state;
+                if (state === "locked" || state === "fallback")
+                    root._lockError = "";
             }
         }
     }
@@ -69,10 +83,7 @@ Singleton {
         watchChanges: !root.standaloneModal
         printErrors: false
         onLoaded: root._syncLockStateFromSystem()
-        onLoadFailed: {
-            if (!root.standaloneModal)
-                root.locked = false;
-        }
+        onLoadFailed: root._syncLockStateFromSystem()
         onFileChanged: root._syncLockStateFromSystem()
     }
 

@@ -172,14 +172,10 @@ case "${1:-run}" in
     lock)
         dir="$(resolve_active_dir)"
         if [[ -f "$dir/scripts/launch-lock.sh" ]]; then
-            status=0
-            bash "$dir/scripts/launch-lock.sh" "$dir" || status=$?
-            if (( status == 0 || status == 2 )); then
-                exit "$status"
-            fi
+            exec bash "$dir/scripts/launch-lock.sh" "$dir"
         fi
         if command -v hyprlock >/dev/null 2>&1; then
-            pidof hyprlock >/dev/null 2>&1 && exit 0
+            pidof hyprlock >/dev/null 2>&1 && exit 2
             exec hyprlock
         fi
         printf 'kamimusubi: lock failed and hyprlock is not installed\n' >&2

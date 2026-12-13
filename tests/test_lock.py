@@ -1,6 +1,7 @@
 """Exercise the real runner with an isolated runtime and no Wayland session."""
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import time
@@ -78,6 +79,88 @@ done
             self.assertEqual(request.wait(timeout=5), 2)
         self.assertEqual(self.calls(), ["primary"])
 
+    def test_scope_failure_uses_detached_runner(self):
+        self.stub("systemctl", "exit 0")
+        self.stub("systemd-run", "exit 1")
+        self.assertEqual(self.start().wait(timeout=4), 0)
+        self.assertEqual(self.calls(), ["primary"])
+
+    def test_scope_propagates_failure_without_retry(self):
+        self.stub("systemctl", "exit 0")
+        self.stub("systemd-run", 'while [[ $1 == --* ]]; do shift; done; exec "$@"')
+        self.assertEqual(self.start("fail").wait(timeout=4), 1)
+        self.assertEqual(self.calls(), ["primary", "fallback"])
+
     def test_immediate_failure_is_not_success(self):
         self.assertNotEqual(self.start("fail").wait(timeout=5), 0)
         self.assertEqual(self.calls(), ["primary", "fallback"])
+
+    def test_fallback_runs_once_and_never_claims_confirmation(self):
+        self.stub("hyprlock", 'echo fallback >> "$HOME/calls"; sleep 0.6')
+        request = self.start("fail")
+        for _ in range(100):
+            status = subprocess.check_output(["bash", self.script, "--status"], env=self.env,
+                                             text=True).strip()
+            if status == "fallback":
+                break
+            time.sleep(0.01)
+        self.assertEqual(status, "fallback")
+        self.assertEqual(self.start("fail").wait(timeout=3), 2)
+        self.assertEqual(request.wait(timeout=3), 0)
+        self.assertEqual(self.calls(), ["primary", "fallback"])
+
+    @unittest.skipUnless(shutil.which("qs") and shutil.which("dbus-run-session"), "requires qs and dbus")
+    def test_ipc_reports_failure_and_recovers(self):
+        for folder in ("core", "services"):
+            shutil.copytree(ROOT / folder, self.base / folder)
+        (self.base / "shell.qml").write_text("""
+import QtQuick
+import Quickshell
+import "core"
+ShellRoot {
+    Ipc {}
+    Connections {
+        target: ShellState
+        function onOsdVisibleChanged() {
+            if (ShellState.osdVisible) console.log("OSD", ShellState.osdText);
+        }
+    }
+}
+""")
+        self.stub("mock-qs", """
+echo primary >> "$HOME/calls"
+[[ -e "$HOME/retry" ]] || exit 1
+echo "$KAMIMUSUBI_LOCK_PID" > "$HOME/kamimusubi/lock.ready"
+for i in {1..100}; do
+    [[ -e "$HOME/stop" ]] && exit 0
+    sleep 0.05
+done
+""")
+        result = subprocess.run(["dbus-run-session", "--", "bash", "-c", """
+set -eu
+qs --no-color -p "$HOME" >log 2>&1 &
+child=$!
+trap 'touch stop; kill "$child" 2>/dev/null || true; wait "$child" || true' EXIT
+ipc() { qs ipc -p "$HOME" call lock "$1" 2>/dev/null; }
+expect() {
+    for i in {1..50}; do
+        if [[ "$(ipc status)" == "$1" ]]; then return 0; fi
+        sleep 0.05
+    done
+    echo "Expected $1, got $(ipc status)"
+    return 1
+}
+expect unlocked
+[[ $(ipc lock) == starting ]]
+expect failed
+touch retry
+[[ $(ipc lock) == starting ]]
+expect locked
+touch stop
+expect unlocked
+"""], env=self.env | {"QT_QPA_PLATFORM": "offscreen", "LANG": "C.UTF-8"},
+                                cwd=self.base, text=True, capture_output=True, timeout=14)
+        log = (self.base / "log").read_text()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr + log)
+        self.assertIn("OSD Failed", log)
+        self.assertEqual(self.calls(), ["primary", "fallback", "primary"])

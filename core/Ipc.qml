@@ -28,7 +28,8 @@ Item {
                 dndEnabled: ShellState.dndEnabled,
                 caffeineActive: ShellState.caffeineActive,
                 recordingActive: ShellState.recordingActive,
-                locked: ShellState.locked
+                locked: ShellState.lockStatus === "locked",
+                lockStatus: ShellState.lockStatus
             });
         }
     }
@@ -46,11 +47,11 @@ Item {
 
         function lock(): string {
             ShellState.lockScreen();
-            return "locked";
+            return "starting";
         }
 
         function status(): string {
-            return ShellState.locked ? "locked" : "unlocked";
+            return ShellState.lockStatus;
         }
     }
 
