@@ -177,3 +177,42 @@ ShellRoot {
         }
     }
 """)
+
+    def test_cava_uses_packaged_config_and_stops_on_close(self):
+        self.stub("cava", """
+test "$1" = -p && test -r "$2" || exit 1
+echo "$$ $2" >> "$HOME/starts"
+case $(wc -l < "$HOME/starts") in
+    1) exit 0 ;;
+    2) exit 1 ;;
+esac
+echo '50;10;20;30;'
+exec sleep 6
+""")
+        temp = self.base / "temp"
+        temp.mkdir()
+        self.run_qml("""
+    Timer {
+        interval: 150; running: true; repeat: true
+        property int step: 0
+        onTriggered: {
+            if (step === 8) return finish(CavaService.bars[0] === 0);
+            if (step % 2 === 0) {
+                CavaService.active = true;
+                ShellState.activePanel = "control-center";
+            } else {
+                if (step > 3 && CavaService.bars[0] !== 0.5) return finish(false);
+                ShellState.activePanel = "";
+            }
+            step++;
+        }
+    }
+""", TMPDIR=str(temp))
+        starts = (self.base / "starts").read_text().splitlines()
+        self.assertEqual(len(starts), 4)
+        for line in starts:
+            pid, path = line.split(" ", 1)
+            self.assertEqual(Path(path), self.base / "scripts/cava-spectrum.conf")
+            with self.assertRaises(ProcessLookupError):
+                os.kill(int(pid), 0)
+        self.assertEqual(list(temp.iterdir()), [])
