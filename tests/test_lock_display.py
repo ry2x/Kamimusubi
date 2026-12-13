@@ -23,11 +23,15 @@ class LockDisplayTest(unittest.TestCase):
         (self.base / "shell.qml").write_text("""
 import QtQuick
 import Quickshell
+import "modules/controlcenter"
 import "modules/lock"
 import "services"
 
 ShellRoot {
     Component { id: lockDefinition; LockScreen {} }
+    Component { id: cardDefinition; MediaCard {} }
+    Component { id: pageDefinition; MediaPage {} }
+    Component { id: popupDefinition; MediaSourcePopup {} }
     function finish(ok) {
         console.log(ok ? "DISPLAY_OK" : "DISPLAY_FAILED");
         Qt.quit();
@@ -73,3 +77,33 @@ done
         labels = [json.loads(line.split("LAYOUT ")[1]) for line in log.splitlines() if "LAYOUT " in line]
         self.assertEqual(labels, ["UK   ·   Caps Lock off", "JP   ·   Caps Lock on", "",
                                   "JP   ·   Caps Lock on", "", "UK   ·   Caps Lock off"])
+
+    def test_selection_crosses_processes_and_falls_back(self):
+        # Use equal identities to exercise multiple instances of the same app.
+        players = """
+    property var a: ({identity: "Browser", dbusName: "org.mpris.MediaPlayer2.a", isPlaying: true})
+    property var b: ({identity: "Browser", dbusName: "org.mpris.MediaPlayer2.b", isPlaying: false})
+"""
+        self.run_qml(players + """
+    Timer {
+        interval: 100; running: true
+        onTriggered: {
+            if (MediaService.resolvePlayer([b, a]) !== a) return finish(false);
+            MediaService.select(a);
+            MediaService.select(b);
+            finish(MediaService.resolvePlayer([a, b]) === b);
+        }
+    }
+""")
+        path = self.base / "kamimusubi/media-player"
+        self.assertEqual(path.read_text(), "org.mpris.MediaPlayer2.b")
+        self.run_qml(players + """
+    Timer {
+        interval: 20; running: true; repeat: true
+        onTriggered: {
+            if (MediaService.resolvePlayer([a, b]) !== b) return;
+            finish(MediaService.resolvePlayer([a]) === a &&
+                   MediaService.resolvePlayer([]) === null);
+        }
+    }
+""")

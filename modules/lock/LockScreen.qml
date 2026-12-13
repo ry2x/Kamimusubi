@@ -3,7 +3,6 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Networking
-import Quickshell.Services.Mpris
 import Quickshell.Services.Pam
 import Quickshell.Services.Pipewire
 import Quickshell.Wayland
@@ -226,22 +225,7 @@ Item {
     }
 
     // Active MPRIS player (Quiet state hides card when null)
-    readonly property var players: Mpris.players.values
-    readonly property var player: {
-        if (!players || players.length === 0)
-            return null;
-        if (ShellState.selectedMediaPlayer.length > 0) {
-            for (let i = 0; i < players.length; i++) {
-                if (players[i] && players[i].identity === ShellState.selectedMediaPlayer)
-                    return players[i];
-            }
-        }
-        for (let i = 0; i < players.length; i++) {
-            if (players[i] && players[i].isPlaying)
-                return players[i];
-        }
-        return players[0];
-    }
+    readonly property var player: MediaService.player
     readonly property bool mediaPlaying: !!(player && player.isPlaying)
     property real mediaPosition: 0
     readonly property real mediaLength: (player && player.length > 0) ? player.length : 0

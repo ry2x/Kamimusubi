@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
-import Quickshell.Services.Mpris
 import "../../core"
+import "../../services"
 import "../common"
 
 // Penpot 04-23 / CC media / Source dropdown · Dark (220px floating popup, r=12)
@@ -9,23 +9,6 @@ Rectangle {
     id: root
 
     signal dismissed()
-
-    readonly property var players: Mpris.players.values
-    readonly property var currentPlayer: {
-        if (!players || players.length === 0)
-            return null;
-        if (ShellState.selectedMediaPlayer.length > 0) {
-            for (let i = 0; i < players.length; i++) {
-                if (players[i] && players[i].identity === ShellState.selectedMediaPlayer)
-                    return players[i];
-            }
-        }
-        for (let i = 0; i < players.length; i++) {
-            if (players[i] && players[i].isPlaying)
-                return players[i];
-        }
-        return players[0];
-    }
 
     function resolveIcon(p) {
         if (!p) return "";
@@ -81,7 +64,7 @@ Rectangle {
         }
 
         Text {
-            visible: root.players.length === 0
+            visible: MediaService.players.length === 0
             leftPadding: 4
             text: "No media sources"
             font.family: Theme.fontJp
@@ -90,12 +73,12 @@ Rectangle {
         }
 
         Repeater {
-            model: root.players
+            model: MediaService.players
 
             delegate: Rectangle {
                 id: optRow
                 required property var modelData
-                readonly property bool selected: !!(root.currentPlayer && modelData && root.currentPlayer.identity === modelData.identity)
+                readonly property bool selected: !!modelData && modelData === MediaService.player
                 readonly property string iconSource: root.resolveIcon(modelData)
 
                 width: contentCol.width
@@ -177,7 +160,7 @@ Rectangle {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         if (modelData)
-                            ShellState.selectedMediaPlayer = modelData.identity || "";
+                            MediaService.select(modelData);
                         root.dismissed();
                     }
                 }

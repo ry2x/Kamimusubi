@@ -110,6 +110,8 @@ When switching from `hyprlock` in [Mikahayahi](https://github.com/ry2x/Mikahayah
 - `base/.config/hypr/hypridle.conf`: `lock_cmd = mikahayahi lock`
 - Reload Hyprland (`hyprctl reload`) and restart `hypridle.service` (`systemctl --user restart hypridle.service`)
 
+Control Center and the lock screen share the chosen MPRIS service name in `$XDG_RUNTIME_DIR/kamimusubi/media-player`. The file contains no track metadata. If the selected player is unavailable, the first playing source takes priority, followed by the first available source.
+
 While locked, desktop notification banners are suppressed and only the notification count is shown on the lock screen (sender, title, body, images, and actions are never shown while locked); normal notifications received while locked remain in Notification Center history once unlocked.
 
 ### Notification sounds

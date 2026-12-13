@@ -1,6 +1,6 @@
 import QtQuick
-import Quickshell.Services.Mpris
 import "../../core"
+import "../../services"
 import "../common"
 
 // Penpot 38 / メディア (Media Source Selector Subpage)
@@ -11,8 +11,6 @@ Column {
 
     signal back()
     signal requestSourcePopup(real triggerBottomY)
-
-    readonly property var players: Mpris.players.values
 
     spacing: 10
 
@@ -59,7 +57,7 @@ Column {
     }
 
     Text {
-        visible: root.players.length === 0
+        visible: MediaService.players.length === 0
         width: parent.width
         text: "No active media players."
         font.family: Theme.fontJp
@@ -68,17 +66,11 @@ Column {
     }
 
     Repeater {
-        model: root.players
+        model: MediaService.players
 
         delegate: Rectangle {
             required property var modelData
-            required property int index
-            readonly property bool isSelected: {
-                if (!modelData) return false;
-                if (ShellState.selectedMediaPlayer.length > 0)
-                    return modelData.identity === ShellState.selectedMediaPlayer;
-                return index === 0;
-            }
+            readonly property bool isSelected: !!modelData && modelData === MediaService.player
 
             width: root.width
             height: 54
@@ -145,7 +137,7 @@ Column {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     if (modelData)
-                        ShellState.selectedMediaPlayer = modelData.identity || "";
+                        MediaService.select(modelData);
                 }
             }
         }

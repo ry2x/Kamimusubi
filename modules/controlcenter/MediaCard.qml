@@ -18,23 +18,7 @@ Rectangle {
     signal openDetails()
     signal requestSourcePopup(real triggerBottomY)
 
-    readonly property var players: Mpris.players.values
-    readonly property var player: {
-        if (!players || players.length === 0)
-            return null;
-        if (ShellState.selectedMediaPlayer.length > 0) {
-            for (let i = 0; i < players.length; i++) {
-                if (players[i] && players[i].identity === ShellState.selectedMediaPlayer)
-                    return players[i];
-            }
-        }
-        for (let i = 0; i < players.length; i++) {
-            if (players[i] && players[i].isPlaying)
-                return players[i];
-        }
-        return players[0];
-    }
-
+    readonly property var player: MediaService.player
     readonly property bool isPlaying: !!(player && player.isPlaying)
     readonly property bool canSeek: !!(player && player.canSeek && player.length > 0)
 

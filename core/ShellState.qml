@@ -300,9 +300,6 @@ Singleton {
         }
     }
 
-    // Selected MPRIS player identity (Penpot 23 / 38)
-    property string selectedMediaPlayer: ""
-
     // Shared single bar tooltip state (Penpot 31 / 33: 350ms delay, kept while hovering tooltip)
     property bool tooltipVisible: false
     property bool tooltipHovered: false
