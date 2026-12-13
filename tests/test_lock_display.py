@@ -107,3 +107,46 @@ done
         }
     }
 """)
+
+    def test_paused_seek_track_change_and_resume(self):
+        self.run_qml("""
+    QtObject {
+        id: source
+        property bool isPlaying: false
+        property real position: 12
+        signal postTrackChanged()
+    }
+    LockMediaPosition {
+        id: playhead
+        active: true
+        player: source
+    }
+    Timer {
+        interval: 50; running: true; repeat: true
+        property int step: 0
+        onTriggered: {
+            if (step === 0) {
+                if (playhead.position !== 12) return finish(false);
+                source.position = 41;
+                if (playhead.position !== 41) return finish(false);
+            } else if (step === 24) {
+                if (playhead.position !== 41) return finish(false);
+                source.position = 0;
+                source.postTrackChanged();
+                if (playhead.position !== 0) return finish(false);
+                source.position = 8;
+                source.isPlaying = true;
+                if (playhead.position !== 8) return finish(false);
+                source.position = 9;
+                source.isPlaying = false;
+                if (playhead.position !== 9) return finish(false);
+                playhead.player = null;
+                source.position = 50;
+                if (playhead.position !== 0) return finish(false);
+                playhead.player = source;
+                finish(playhead.position === 50);
+            }
+            step++;
+        }
+    }
+""")

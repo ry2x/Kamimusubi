@@ -227,22 +227,13 @@ Item {
     // Active MPRIS player (Quiet state hides card when null)
     readonly property var player: MediaService.player
     readonly property bool mediaPlaying: !!(player && player.isPlaying)
-    property real mediaPosition: 0
+    readonly property alias mediaPosition: playhead.position
     readonly property real mediaLength: (player && player.length > 0) ? player.length : 0
 
-    function _syncMediaPosition() {
-        mediaPosition = (player && !isNaN(player.position) && player.position >= 0) ? player.position : 0;
-    }
-
-    onPlayerChanged: _syncMediaPosition()
-
-    // GUIDE contract: playback position advances while playing (even when muted) and pauses when paused
-    Timer {
-        interval: 1000
-        running: ShellState.locked && !!root.player && root.mediaPlaying
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: root._syncMediaPosition()
+    LockMediaPosition {
+        id: playhead
+        active: ShellState.locked
+        player: root.player
     }
 
     // GUIDE contract: run 40-band CAVA only while locked, playing, and unmuted; flat low bars when paused/muted
@@ -514,7 +505,6 @@ Item {
         refreshWallpaper();
         notifCountFile.reload();
         weatherSnapFile.reload();
-        _syncMediaPosition();
         if (ShellState.locked && !pointerTrackingArmed && !pointerArmTimer.running)
             pointerArmTimer.restart();
     }
@@ -552,7 +542,6 @@ Item {
                 root.authenticating = false;
                 root.failedAttempts = 0;
                 root._pendingPassword = null;
-                root._syncMediaPosition();
                 root.refreshWallpaper();
             } else {
                 unlockFinishTimer.stop();
