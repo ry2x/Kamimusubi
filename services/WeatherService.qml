@@ -50,28 +50,36 @@ Singleton {
         return ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][d.getDay()];
     }
 
+    property int _requestId: 0
+
+    function _refreshFailed() {
+        failed = true;
+        if (!available)
+            tempText = "—";
+        _publishLockSnapshot();
+    }
+
     function refresh() {
+        const requestId = ++_requestId;
         if (!available)
             loading = true;
         const xhr = new XMLHttpRequest();
         const loc = encodeURIComponent(Config.weatherLocation || "");
         xhr.open("GET", "https://wttr.in/" + loc + "?format=j1");
         xhr.onreadystatechange = function() {
-            if (xhr.readyState !== XMLHttpRequest.DONE)
+            if (xhr.readyState !== XMLHttpRequest.DONE || requestId !== root._requestId)
                 return;
             loading = false;
             if (xhr.status !== 200) {
-                failed = true;
-                if (!available)
-                    tempText = "—";
+                root._refreshFailed();
                 return;
             }
             try {
                 const data = JSON.parse(xhr.responseText);
                 const cur = data.current_condition && data.current_condition[0];
-                if (!cur)
-                    return;
-                tempText = (cur.temp_C || "—") + "°";
+                if (!cur || cur.temp_C == null || !String(cur.temp_C).trim() || !Number.isFinite(Number(cur.temp_C)))
+                    return root._refreshFailed();
+                tempText = cur.temp_C + "°";
                 iconName = _mapWeatherCode(cur.weatherCode);
                 description = (cur.weatherDesc && cur.weatherDesc[0] && cur.weatherDesc[0].value) || "--";
                 windText = (cur.windspeedKmph || "--") + " km/h";
@@ -113,9 +121,7 @@ Singleton {
                 lastUpdatedMs = Date.now();
                 _publishLockSnapshot();
             } catch (err) {
-                failed = true;
-                if (!available)
-                    tempText = "—";
+                root._refreshFailed();
                 console.warn("Kamimusubi WeatherService: parse failed:", err);
             }
         };
@@ -125,6 +131,19 @@ Singleton {
     Connections {
         target: Config
         function onWeatherLocationChanged() {
+            root.available = false;
+            root.stale = false;
+            root.failed = false;
+            root.lastUpdatedMs = 0;
+            root.tempText = "…";
+            root.iconName = "cloud";
+            root.description = "Loading";
+            root.region = "--";
+            root.highLowText = "--° / --°";
+            root.windText = "-- km/h";
+            root.humidityText = "--%";
+            root.forecast = [];
+            root._publishLockSnapshot();
             root.refresh();
         }
     }
@@ -132,23 +151,23 @@ Singleton {
     function _publishLockSnapshot() {
         if (ShellState.standaloneModal)
             return;
-        const payload = JSON.stringify({
-            available: available,
+        const valid = available && !failed && !stale;
+        weatherSnapFile.setText(JSON.stringify(valid ? {
+            available: true,
+            locationKey: Config.weatherLocationKey,
+            updatedMs: lastUpdatedMs,
             tempText: tempText,
             iconName: iconName
-        });
-        weatherSnapProc.command = [
-            "bash", "-c",
-            "path=\"$1\"; body=\"$2\"; mkdir -p \"$(dirname \"$path\")\"; tmp=\"$path.tmp.$$\"; printf '%s\\n' \"$body\" > \"$tmp\" && mv -f \"$tmp\" \"$path\"",
-            "--", Config.weatherLockStatePath, payload
-        ];
-        if (!weatherSnapProc.running)
-            weatherSnapProc.running = true;
+        } : { available: false }));
     }
 
-    Process {
-        id: weatherSnapProc
-        running: false
+    FileView {
+        id: weatherSnapFile
+        path: Config.weatherLockStatePath
+        preload: false
+        atomicWrites: true
+        blockWrites: true
+        printErrors: false
     }
 
     Timer {
@@ -165,7 +184,7 @@ Singleton {
         repeat: true
         onTriggered: {
             if (root.lastUpdatedMs > 0)
-                root.stale = (Date.now() - root.lastUpdatedMs) > Config.weatherStaleMs;
+                root.stale = (Date.now() - root.lastUpdatedMs) >= Config.weatherStaleMs;
         }
     }
 }

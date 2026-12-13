@@ -151,29 +151,15 @@ Item {
         ? "1 notification"
         : (notificationCount + " notifications")
 
-    // Weather snapshot published by resident WeatherService (instant 0ms render with zero network wait)
-    property bool weatherAvailable: false
-    property string weatherTempText: ""
-    property string weatherIconName: "cloud"
+    readonly property alias weatherAvailable: weather.available
+    readonly property alias weatherTempText: weather.tempText
+    readonly property alias weatherIconName: weather.iconName
+
+    LockWeather { id: weather }
 
     function _parseNotifCount(raw) {
         const v = parseInt((raw || "").trim(), 10);
         notificationCount = (!isNaN(v) && v >= 0) ? v : 0;
-    }
-
-    function _parseWeatherSnapshot(raw) {
-        if (!raw || raw.trim().length === 0)
-            return;
-        try {
-            const d = JSON.parse(raw);
-            if (d && typeof d === "object") {
-                weatherAvailable = !!d.available;
-                if (typeof d.tempText === "string")
-                    weatherTempText = d.tempText;
-                if (typeof d.iconName === "string" && d.iconName.length > 0)
-                    weatherIconName = d.iconName;
-            }
-        } catch (err) {}
     }
 
     FileView {
@@ -185,15 +171,6 @@ Item {
         onFileChanged: reload()
     }
 
-    FileView {
-        id: weatherSnapFile
-        path: Config.weatherLockStatePath
-        watchChanges: true
-        printErrors: false
-        onLoaded: root._parseWeatherSnapshot(text())
-        onFileChanged: reload()
-    }
-
     // Periodic lightweight reload handles atomic mv-f replacements on tmpfs while locked
     Timer {
         interval: 2000
@@ -201,7 +178,7 @@ Item {
         repeat: true
         onTriggered: {
             notifCountFile.reload();
-            weatherSnapFile.reload();
+            weather.refresh();
         }
     }
 
@@ -504,7 +481,7 @@ Item {
     Component.onCompleted: {
         refreshWallpaper();
         notifCountFile.reload();
-        weatherSnapFile.reload();
+        weather.refresh();
         if (ShellState.locked && !pointerTrackingArmed && !pointerArmTimer.running)
             pointerArmTimer.restart();
     }

@@ -73,6 +73,7 @@ Singleton {
     property string brightnessBackend: _defaults.brightnessBackend // "auto" | "ddcutil" | "brightnessctl"
     property var batteryShow: _defaults.batteryShow          // "auto" | true | false
     property string weatherLocation: _defaults.weatherLocation
+    readonly property string weatherLocationKey: Qt.md5(weatherLocation)
     property int notificationsMaxCount: _defaults.notificationsMaxCount
     property bool notificationsShowBanners: _defaults.notificationsShowBanners
     property bool notificationsPlaySounds: _defaults.notificationsPlaySounds

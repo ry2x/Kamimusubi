@@ -85,3 +85,95 @@ ShellRoot {
     Timer { id: done; interval: 150; onTriggered: finish(true) }
 """)
         self.assertEqual((self.runtime / "notifications-count").read_text().strip(), "1")
+
+    def test_weather_changes_location_ignores_late_results_and_recovers(self):
+        # Drive the real response handler without contacting a weather endpoint.
+        service = self.base / "services/WeatherService.qml"
+        source = service.read_text()
+        self.assertIn("new XMLHttpRequest()", source)
+        service.write_text(source.replace("new XMLHttpRequest()", "root.fakeRequest()")
+                           .replace("    id: root", """    id: root
+    property var requests: []
+    function fakeRequest() {
+        const request = {open: () => {}, send: () => {}, readyState: XMLHttpRequest.DONE};
+        requests.push(request);
+        return request;
+    }
+    function reply(index, status, temp) {
+        const request = requests[index];
+        request.status = status;
+        request.responseText = JSON.stringify({current_condition: [{temp_C: temp, weatherCode: 113}]});
+        request.onreadystatechange();
+    }"""))
+        self.run_qml("""
+    LockWeather { id: weather }
+    property var service: WeatherService
+    Timer {
+        interval: 80; running: true; repeat: true
+        property int stage: 0
+        property int old: 0
+        onTriggered: {
+            switch (stage++) {
+            case 0:
+                service.reply(service.requests.length - 1, 200, 17);
+                break;
+            case 1:
+                if (weather.tempText !== "17°") return finish(false);
+                service.refresh();
+                old = service.requests.length - 1;
+                Config.weatherLocation = "Elsewhere";
+                if (weather.available) return finish(false);
+                service.reply(old + 1, 503, 0);
+                service.reply(old, 200, 42);
+                break;
+            case 2:
+                if (weather.available || service.available || !service.failed) return finish(false);
+                service.refresh();
+                service.reply(service.requests.length - 1, 200, 0);
+                break;
+            case 3:
+                finish(weather.available && weather.tempText === "0°" && weather.iconName === "sun");
+                return;
+            }
+            weather.refresh();
+        }
+    }
+""")
+
+    def test_lock_weather_expires_and_clears_bad_or_missing_data(self):
+        self.run_qml("""
+    LockWeather { id: weather }
+    FileView { id: writer; path: Config.weatherLockStatePath; blockWrites: true; printErrors: false }
+    Process { id: remove; command: ["rm", Config.weatherLockStatePath] }
+    Timer {
+        interval: 80; running: true; repeat: true
+        property int stage: 0
+        function write(temp) {
+            writer.setText(JSON.stringify({available: true, updatedMs: Date.now(),
+                locationKey: Config.weatherLocationKey, tempText: temp, iconName: "sun"}));
+        }
+        onTriggered: {
+            switch (stage++) {
+            case 0: write("17°"); break;
+            case 1:
+                if (!weather.available) return finish(false);
+                weather.nowMs = weather.snapshot.updatedMs + Config.weatherStaleMs;
+                if (weather.available || weather.tempText) return finish(false);
+                write("18°"); break;
+            case 2:
+                if (weather.tempText !== "18°") return finish(false);
+                writer.setText("{"); break;
+            case 3:
+                if (weather.available || weather.tempText) return finish(false);
+                write("19°"); break;
+            case 4:
+                if (weather.tempText !== "19°") return finish(false);
+                remove.running = true;
+                return;
+            case 5: break;
+            case 6: finish(!weather.available && !weather.tempText); return;
+            }
+            weather.refresh();
+        }
+    }
+""")
