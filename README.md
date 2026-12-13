@@ -77,7 +77,11 @@ kamimusubi prod
 
 Run `kamimusubi init-config` to create a personal configuration from the packaged template. The CLI and shell use `$KAMIMUSUBI_CONFIG` when set, then `$XDG_CONFIG_HOME/kamimusubi/config.json`, falling back to `~/.config/kamimusubi/config.json`. Provide the same environment to the CLI and the user service. Control Center → Settings shows the active path.
 
-All fields are optional and hot-reloaded on save.
+The shell watches the file and keeps the last valid settings if the JSON is incomplete or invalid. Fix the file and save it again to reload. If an edit from Notification Settings or the Wallpaper Selector fails to save, choose **Retry** in that view after resolving the error.
+
+The Wallpaper Selector and `mikahayahi-theme random` use `$MIKAHAYAHI_WALLPAPER_DIR` first, then `wallpaper.directory`, then `~/Pictures/Wallpapers`. While the environment override is set, folder selection is disabled and other edits preserve the configured directory.
+
+All fields are optional. Removing a key from a valid configuration restores its default.
 
 - `brightness.backend`: `"auto"` | `"ddcutil"` | `"brightnessctl"`
 - `battery.show`: `"auto"` | `true` | `false`

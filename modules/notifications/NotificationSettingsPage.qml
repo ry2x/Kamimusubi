@@ -50,6 +50,8 @@ Column {
         }
     }
 
+    ConfigSaveError {}
+
     // 4 Penpot preference cards
     PrefSwitchCard {
         width: parent.width

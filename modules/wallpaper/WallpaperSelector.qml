@@ -334,6 +334,10 @@ PanelWindow {
 
     Connections {
         target: WallpaperService
+        function onWallpaperDirChanged() {
+            WallpaperService.hasLoadedOnce = false;
+            WallpaperService.refresh();
+        }
         function onCurrentWallpaperChanged() {
             if (!win._userNavigated && !win._syncedToApplied && win.query.trim().length === 0 && win.itemCount > 0)
                 win._snapToAppliedWallpaper();
@@ -467,11 +471,15 @@ PanelWindow {
                 }
 
                 Text {
-                    text: "All monitors · select to apply and close"
+                    visible: !Config.saveFailed
+                    text: Config.wallpaperDirOverride ? "Folder set by MIKAHAYAHI_WALLPAPER_DIR"
+                                                      : "All monitors · select to apply and close"
                     font.family: Theme.fontJp
                     font.pixelSize: 12
                     color: Theme.fgMuted
                 }
+
+                ConfigSaveError {}
             }
 
             Column {
@@ -691,6 +699,7 @@ PanelWindow {
 
                         MouseArea {
                             id: folderMa
+                            enabled: !Config.wallpaperDirOverride
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
@@ -1143,6 +1152,7 @@ PanelWindow {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: 168
                     iconName: "folder"
+                    visible: !Config.wallpaperDirOverride
                     label: "Choose folder"
                     onClicked: WallpaperService.chooseFolder()
                 }
@@ -1236,6 +1246,7 @@ PanelWindow {
                     StageActionButton {
                         width: 156
                         iconName: "folder"
+                        visible: !Config.wallpaperDirOverride
                         label: "Change folder"
                         onClicked: WallpaperService.chooseFolder()
                     }
@@ -1329,6 +1340,7 @@ PanelWindow {
                     StageActionButton {
                         width: 156
                         iconName: "folder"
+                        visible: !Config.wallpaperDirOverride
                         label: "Change folder"
                         onClicked: WallpaperService.chooseFolder()
                     }

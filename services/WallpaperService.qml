@@ -8,7 +8,7 @@ import "../core"
 Singleton {
     id: root
 
-    property string wallpaperDir: Config.wallpaperDir
+    readonly property string wallpaperDir: Config.wallpaperDir
     readonly property string thumbCacheDir: {
         const cacheHome = Quickshell.env("XDG_CACHE_HOME");
         const base = cacheHome && cacheHome.length > 0 ? cacheHome : (Config.homeDir + "/.cache");
@@ -77,7 +77,7 @@ Singleton {
     }
 
     function chooseFolder() {
-        if (folderPickerProc.running)
+        if (Config.wallpaperDirOverride || folderPickerProc.running)
             return;
         if (ShellState.isPanelOpen("wallpaper")) {
             _reopenScreen = ShellState.panelScreenName;
@@ -323,10 +323,7 @@ Singleton {
             onStreamFinished: {
                 const chosen = this.text.trim();
                 if (chosen.length > 0) {
-                    root.wallpaperDir = chosen;
                     Config.saveWallpaperSettings({ directory: chosen });
-                    root.hasLoadedOnce = false;
-                    root.refresh();
                 }
             }
         }

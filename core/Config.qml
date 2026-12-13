@@ -66,46 +66,47 @@ Singleton {
         { label: "Los Angeles", tz: "America/Los_Angeles" }
     ]
 
-    property string brightnessBackend: "auto" // "auto" | "ddcutil" | "brightnessctl"
-    property var batteryShow: "auto"          // "auto" | true | false
-    property string weatherLocation: Quickshell.env("KAMIMUSUBI_WEATHER_LOCATION") || ""
-    property int notificationsMaxCount: 30
-    property bool notificationsShowBanners: true
-    property bool notificationsPlaySounds: true
-    property bool notificationsAllowCriticalInDnd: false
-    property bool notificationsShowWhenLocked: false
-    property var notificationsMutedApps: []
+    property string brightnessBackend: _defaults.brightnessBackend // "auto" | "ddcutil" | "brightnessctl"
+    property var batteryShow: _defaults.batteryShow          // "auto" | true | false
+    property string weatherLocation: _defaults.weatherLocation
+    property int notificationsMaxCount: _defaults.notificationsMaxCount
+    property bool notificationsShowBanners: _defaults.notificationsShowBanners
+    property bool notificationsPlaySounds: _defaults.notificationsPlaySounds
+    property bool notificationsAllowCriticalInDnd: _defaults.notificationsAllowCriticalInDnd
+    property bool notificationsShowWhenLocked: _defaults.notificationsShowWhenLocked
+    property var notificationsMutedApps: _defaults.notificationsMutedApps
 
-    property string appAudioControl: "pavucontrol"
-    property string appBluetoothSettings: "blueman-manager"
-    property string appWifiSettings: "nm-connection-editor"
-    property string appUpdateManager: "kitty --title PacUpdate par_tui"
-    property string appSystemMonitor: "missioncenter"
-    property string appConfigEditor: "kitty -e nvim"
-    property string appGtkSettings: "nwg-look"
-    property string appQtSettings: "qt6ct"
+    property string appAudioControl: _defaults.appAudioControl
+    property string appBluetoothSettings: _defaults.appBluetoothSettings
+    property string appWifiSettings: _defaults.appWifiSettings
+    property string appUpdateManager: _defaults.appUpdateManager
+    property string appSystemMonitor: _defaults.appSystemMonitor
+    property string appConfigEditor: _defaults.appConfigEditor
+    property string appGtkSettings: _defaults.appGtkSettings
+    property string appQtSettings: _defaults.appQtSettings
 
-    property var worldClocks: defaultWorldClocks
+    property var worldClocks: _defaults.worldClocks
 
-    property string recorderSavePath: homeDir + "/Videos/recordings"
-    property string recorderFilenameFormat: "recording_%Y-%m-%d_%H.%M.%S.mp4"
-    property bool recorderRecordAudio: true
-    property string recorderAudioSource: "system" // "system" | "mic"
+    property string recorderSavePath: _defaults.recorderSavePath
+    property string recorderFilenameFormat: _defaults.recorderFilenameFormat
+    property bool recorderRecordAudio: _defaults.recorderRecordAudio
+    property string recorderAudioSource: _defaults.recorderAudioSource // "system" | "mic"
 
-    property string profileAvatarPath: homeDir + "/.face"
-    property string profileHandle: ""
-    property string profileOs: ""
+    property string profileAvatarPath: _defaults.profileAvatarPath
+    property string profileHandle: _defaults.profileHandle
+    property string profileOs: _defaults.profileOs
 
-    property string wallpaperDir: Quickshell.env("MIKAHAYAHI_WALLPAPER_DIR") || (homeDir + "/Pictures/Wallpapers")
-    property bool wallpaperAutoRandom: false
-    property int wallpaperIntervalMinutes: 60
-    property string _configWallpaperTransition: "random"
-    property int _configWallpaperTransitionDurationMs: 0
+    readonly property string wallpaperDirOverride: expandPath(Quickshell.env("MIKAHAYAHI_WALLPAPER_DIR"))
+    property string wallpaperDir: _defaults.wallpaperDir
+    property bool wallpaperAutoRandom: _defaults.wallpaperAutoRandom
+    property int wallpaperIntervalMinutes: _defaults.wallpaperIntervalMinutes
+    property string _configWallpaperTransition: _defaults._configWallpaperTransition
+    property int _configWallpaperTransitionDurationMs: _defaults._configWallpaperTransitionDurationMs
     property string _sessionWallpaperTransition: ""
     property int _sessionWallpaperTransitionDurationMs: -1
     readonly property string wallpaperTransition: _sessionWallpaperTransition.length > 0 ? _sessionWallpaperTransition : _configWallpaperTransition
     readonly property int wallpaperTransitionDurationMs: _sessionWallpaperTransitionDurationMs >= 0 ? _sessionWallpaperTransitionDurationMs : _configWallpaperTransitionDurationMs
-    property string remoteOutputName: "RMT-1"
+    property string remoteOutputName: _defaults.remoteOutputName
 
     property int configRevision: 0
 
@@ -126,69 +127,71 @@ Singleton {
         Quickshell.execDetached(["bash", "-c", "exec " + cmdStr.trim()]);
     }
 
-    function _resetDefaults() {
-        brightnessBackend = "auto";
-        batteryShow = "auto";
-        weatherLocation = Quickshell.env("KAMIMUSUBI_WEATHER_LOCATION") || "";
-        notificationsMaxCount = 30;
-        notificationsShowBanners = true;
-        notificationsPlaySounds = true;
-        notificationsAllowCriticalInDnd = false;
-        notificationsShowWhenLocked = false;
-        notificationsMutedApps = [];
-        appAudioControl = "pavucontrol";
-        appBluetoothSettings = "blueman-manager";
-        appWifiSettings = "nm-connection-editor";
-        appUpdateManager = "kitty --title PacUpdate par_tui";
-        appSystemMonitor = "missioncenter";
-        appConfigEditor = "kitty -e nvim";
-        appGtkSettings = "nwg-look";
-        appQtSettings = "qt6ct";
-        worldClocks = defaultWorldClocks;
-        recorderSavePath = homeDir + "/Videos/recordings";
-        recorderFilenameFormat = "recording_%Y-%m-%d_%H.%M.%S.mp4";
-        recorderRecordAudio = true;
-        recorderAudioSource = "system";
-        profileAvatarPath = homeDir + "/.face";
-        profileHandle = "";
-        profileOs = "";
-        wallpaperDir = Quickshell.env("MIKAHAYAHI_WALLPAPER_DIR") || (homeDir + "/Pictures/Wallpapers");
-        wallpaperAutoRandom = false;
-        wallpaperIntervalMinutes = 60;
-        _configWallpaperTransition = "random";
-        _configWallpaperTransitionDurationMs = 0;
-        remoteOutputName = "RMT-1";
-    }
+    readonly property var _defaults: ({
+        brightnessBackend: "auto",
+        batteryShow: "auto",
+        weatherLocation: Quickshell.env("KAMIMUSUBI_WEATHER_LOCATION") || "",
+        notificationsMaxCount: 30,
+        notificationsShowBanners: true,
+        notificationsPlaySounds: true,
+        notificationsAllowCriticalInDnd: false,
+        notificationsShowWhenLocked: false,
+        notificationsMutedApps: [],
+        appAudioControl: "pavucontrol",
+        appBluetoothSettings: "blueman-manager",
+        appWifiSettings: "nm-connection-editor",
+        appUpdateManager: "kitty --title PacUpdate par_tui",
+        appSystemMonitor: "missioncenter",
+        appConfigEditor: "kitty -e nvim",
+        appGtkSettings: "nwg-look",
+        appQtSettings: "qt6ct",
+        worldClocks: defaultWorldClocks,
+        recorderSavePath: homeDir + "/Videos/recordings",
+        recorderFilenameFormat: "recording_%Y-%m-%d_%H.%M.%S.mp4",
+        recorderRecordAudio: true,
+        recorderAudioSource: "system",
+        profileAvatarPath: homeDir + "/.face",
+        profileHandle: "",
+        profileOs: "",
+        wallpaperDir: wallpaperDirOverride || (homeDir + "/Pictures/Wallpapers"),
+        wallpaperAutoRandom: false,
+        wallpaperIntervalMinutes: 60,
+        _configWallpaperTransition: "random",
+        _configWallpaperTransitionDurationMs: 0,
+        remoteOutputName: "RMT-1"
+    })
+
+    signal loadFinished(bool success)
 
     function applyConfigJson(raw) {
-        _resetDefaults();
-        if (!raw || raw.trim().length === 0) {
-            configRevision += 1;
-            return;
-        }
         try {
             const data = JSON.parse(raw);
-            if (!data || typeof data !== "object")
-                return;
+            if (!data || typeof data !== "object" || Array.isArray(data))
+                throw new Error("Expected a JSON object");
 
+            // A watcher may see an earlier write before the next one has finished.
+            _mergeSections(data, _writing);
+            _mergeSections(data, _pendingPatches);
+
+            // Build the full snapshot first. A failed read must not reset live bindings.
+            const next = Object.assign({}, _defaults);
             // brightness
             if (data.brightness && typeof data.brightness === "object") {
                 const b = data.brightness.backend;
                 if (b === "auto" || b === "ddcutil" || b === "brightnessctl")
-                    brightnessBackend = b;
+                    next.brightnessBackend = b;
             }
 
             // battery
             if (data.battery && typeof data.battery === "object") {
                 const s = data.battery.show;
                 if (s === "auto" || s === true || s === false)
-                    batteryShow = s;
+                    next.batteryShow = s;
             }
 
             // weather
             if (data.weather && typeof data.weather === "object" && typeof data.weather.location === "string") {
-                const envLoc = Quickshell.env("KAMIMUSUBI_WEATHER_LOCATION") || "";
-                weatherLocation = envLoc.length > 0 ? envLoc : data.weather.location.trim();
+                next.weatherLocation = next.weatherLocation || data.weather.location.trim();
             }
 
             // notifications
@@ -196,15 +199,15 @@ Singleton {
                 const nf = data.notifications;
                 const n = Number(nf.maxCount);
                 if (isFinite(n) && n >= 1)
-                    notificationsMaxCount = Math.max(1, Math.min(200, Math.round(n)));
+                    next.notificationsMaxCount = Math.max(1, Math.min(200, Math.round(n)));
                 if (typeof nf.showBanners === "boolean")
-                    notificationsShowBanners = nf.showBanners;
+                    next.notificationsShowBanners = nf.showBanners;
                 if (typeof nf.playSounds === "boolean")
-                    notificationsPlaySounds = nf.playSounds;
+                    next.notificationsPlaySounds = nf.playSounds;
                 if (typeof nf.allowCriticalInDnd === "boolean")
-                    notificationsAllowCriticalInDnd = nf.allowCriticalInDnd;
+                    next.notificationsAllowCriticalInDnd = nf.allowCriticalInDnd;
                 if (typeof nf.showWhenLocked === "boolean")
-                    notificationsShowWhenLocked = nf.showWhenLocked;
+                    next.notificationsShowWhenLocked = nf.showWhenLocked;
                 if (Array.isArray(nf.mutedApps)) {
                     const mlist = [];
                     const seen = {};
@@ -215,7 +218,7 @@ Singleton {
                             mlist.push(a);
                         }
                     }
-                    notificationsMutedApps = mlist;
+                    next.notificationsMutedApps = mlist;
                 }
             }
 
@@ -223,21 +226,21 @@ Singleton {
             if (data.externalApps && typeof data.externalApps === "object") {
                 const ea = data.externalApps;
                 if (typeof ea.audioControl === "string" && ea.audioControl.trim().length > 0)
-                    appAudioControl = ea.audioControl.trim();
+                    next.appAudioControl = ea.audioControl.trim();
                 if (typeof ea.bluetoothSettings === "string" && ea.bluetoothSettings.trim().length > 0)
-                    appBluetoothSettings = ea.bluetoothSettings.trim();
+                    next.appBluetoothSettings = ea.bluetoothSettings.trim();
                 if (typeof ea.wifiSettings === "string" && ea.wifiSettings.trim().length > 0)
-                    appWifiSettings = ea.wifiSettings.trim();
+                    next.appWifiSettings = ea.wifiSettings.trim();
                 if (typeof ea.updateManager === "string" && ea.updateManager.trim().length > 0)
-                    appUpdateManager = ea.updateManager.trim();
+                    next.appUpdateManager = ea.updateManager.trim();
                 if (typeof ea.systemMonitor === "string" && ea.systemMonitor.trim().length > 0)
-                    appSystemMonitor = ea.systemMonitor.trim();
+                    next.appSystemMonitor = ea.systemMonitor.trim();
                 if (typeof ea.configEditor === "string" && ea.configEditor.trim().length > 0)
-                    appConfigEditor = ea.configEditor.trim();
+                    next.appConfigEditor = ea.configEditor.trim();
                 if (typeof ea.gtkSettings === "string" && ea.gtkSettings.trim().length > 0)
-                    appGtkSettings = ea.gtkSettings.trim();
+                    next.appGtkSettings = ea.gtkSettings.trim();
                 if (typeof ea.qtSettings === "string" && ea.qtSettings.trim().length > 0)
-                    appQtSettings = ea.qtSettings.trim();
+                    next.appQtSettings = ea.qtSettings.trim();
             }
 
             // worldClocks
@@ -254,67 +257,81 @@ Singleton {
                     }
                 }
                 if (parsedClocks.length > 0)
-                    worldClocks = parsedClocks;
+                    next.worldClocks = parsedClocks;
             }
 
             // recorder
             if (data.recorder && typeof data.recorder === "object") {
                 const rec = data.recorder;
                 if (typeof rec.savePath === "string" && rec.savePath.trim().length > 0)
-                    recorderSavePath = expandPath(rec.savePath);
+                    next.recorderSavePath = expandPath(rec.savePath);
                 if (typeof rec.filenameFormat === "string" && rec.filenameFormat.trim().length > 0)
-                    recorderFilenameFormat = rec.filenameFormat.trim();
+                    next.recorderFilenameFormat = rec.filenameFormat.trim();
                 if (typeof rec.recordAudio === "boolean")
-                    recorderRecordAudio = rec.recordAudio;
+                    next.recorderRecordAudio = rec.recordAudio;
                 if (rec.audioSource === "system" || rec.audioSource === "mic")
-                    recorderAudioSource = rec.audioSource;
+                    next.recorderAudioSource = rec.audioSource;
             }
 
             // profile
             if (data.profile && typeof data.profile === "object") {
                 const pr = data.profile;
                 if (typeof pr.avatarPath === "string")
-                    profileAvatarPath = expandPath(pr.avatarPath);
+                    next.profileAvatarPath = expandPath(pr.avatarPath);
                 if (typeof pr.handle === "string")
-                    profileHandle = pr.handle.trim();
+                    next.profileHandle = pr.handle.trim();
                 if (typeof pr.os === "string")
-                    profileOs = pr.os.trim();
+                    next.profileOs = pr.os.trim();
             }
 
             // wallpaper
             if (data.wallpaper && typeof data.wallpaper === "object") {
                 const wp = data.wallpaper;
-                if (typeof wp.directory === "string" && wp.directory.trim().length > 0)
-                    wallpaperDir = expandPath(wp.directory);
+                if (!wallpaperDirOverride && typeof wp.directory === "string" && wp.directory.trim().length > 0)
+                    next.wallpaperDir = expandPath(wp.directory);
                 if (typeof wp.autoRandom === "boolean")
-                    wallpaperAutoRandom = wp.autoRandom;
+                    next.wallpaperAutoRandom = wp.autoRandom;
                 const mins = Number(wp.intervalMinutes);
                 if (isFinite(mins) && mins >= 1)
-                    wallpaperIntervalMinutes = Math.max(1, Math.min(1440, Math.round(mins)));
+                    next.wallpaperIntervalMinutes = Math.max(1, Math.min(1440, Math.round(mins)));
                 if (typeof wp.transition === "string" && wp.transition.trim().length > 0)
-                    _configWallpaperTransition = wp.transition.trim();
+                    next._configWallpaperTransition = wp.transition.trim();
                 const dur = Number(wp.transitionDurationMs);
                 if (isFinite(dur) && dur >= 0)
-                    _configWallpaperTransitionDurationMs = Math.max(0, Math.min(20000, Math.round(dur)));
+                    next._configWallpaperTransitionDurationMs = Math.max(0, Math.min(20000, Math.round(dur)));
             }
 
             // remote
             if (data.remote && typeof data.remote === "object") {
                 if (typeof data.remote.outputName === "string" && data.remote.outputName.trim().length > 0)
-                    remoteOutputName = data.remote.outputName.trim();
+                    next.remoteOutputName = data.remote.outputName.trim();
             }
+
+            for (const key of Object.keys(next))
+                root[key] = next[key];
+            configRevision += 1;
+            return true;
         } catch (err) {
             console.warn("Kamimusubi Config: failed to parse config.json:", err);
+            return false;
         }
-        configRevision += 1;
     }
 
     property var _pendingPatches: ({})
-    readonly property bool saving: saveConfigProc.running || Object.keys(_pendingPatches).length > 0 || saveTransitionProc.running || _queuedTransitionPayload !== null
+    property var _writing: null
+    property bool saveFailed: false
+    readonly property bool saving: _writing !== null || saveTransitionProc.running || _queuedTransitionPayload !== null
+
+    function _mergeSections(target, patches) {
+        for (const section of Object.keys(patches || {}))
+            target[section] = Object.assign({}, target[section], patches[section]);
+    }
 
     function _queueConfigPatch(section, patch) {
+        if (!Object.keys(patch).length)
+            return;
         const next = Object.assign({}, _pendingPatches);
-        next[section] = Object.assign({}, next[section] || {}, patch);
+        next[section] = Object.assign({}, next[section], patch);
         _pendingPatches = next;
         _flushConfigPatches();
     }
@@ -322,46 +339,39 @@ Singleton {
     function saveNotificationSettings(opts) {
         if (!opts || typeof opts !== "object")
             return;
-        if (typeof opts.showBanners === "boolean")
-            notificationsShowBanners = opts.showBanners;
-        if (typeof opts.playSounds === "boolean")
-            notificationsPlaySounds = opts.playSounds;
-        if (typeof opts.allowCriticalInDnd === "boolean")
-            notificationsAllowCriticalInDnd = opts.allowCriticalInDnd;
-        if (typeof opts.showWhenLocked === "boolean")
-            notificationsShowWhenLocked = opts.showWhenLocked;
-        if (Array.isArray(opts.mutedApps))
+        const patch = {};
+        for (const key of ["showBanners", "playSounds", "allowCriticalInDnd", "showWhenLocked"]) {
+            if (typeof opts[key] === "boolean") {
+                root["notifications" + key[0].toUpperCase() + key.slice(1)] = opts[key];
+                patch[key] = opts[key];
+            }
+        }
+        if (Array.isArray(opts.mutedApps)) {
             notificationsMutedApps = opts.mutedApps.slice();
-        _queueConfigPatch("notifications", {
-            maxCount: notificationsMaxCount,
-            showBanners: notificationsShowBanners,
-            playSounds: notificationsPlaySounds,
-            allowCriticalInDnd: notificationsAllowCriticalInDnd,
-            showWhenLocked: notificationsShowWhenLocked,
-            mutedApps: notificationsMutedApps
-        });
+            patch.mutedApps = notificationsMutedApps;
+        }
+        _queueConfigPatch("notifications", patch);
     }
 
     function saveWallpaperSettings(opts) {
         if (!opts || typeof opts !== "object")
             return;
-        if (typeof opts.directory === "string" && opts.directory.trim().length > 0)
+        const patch = {};
+        if (!wallpaperDirOverride && typeof opts.directory === "string" && opts.directory.trim()) {
             wallpaperDir = expandPath(opts.directory);
-        if (typeof opts.autoRandom === "boolean")
-            wallpaperAutoRandom = opts.autoRandom;
-        if (opts.intervalMinutes !== undefined) {
-            const mins = Number(opts.intervalMinutes);
-            if (isFinite(mins) && mins >= 1)
-                wallpaperIntervalMinutes = Math.max(1, Math.min(1440, Math.round(mins)));
+            patch.directory = (homeDir && wallpaperDir.startsWith(homeDir + "/"))
+                ? ("~" + wallpaperDir.slice(homeDir.length)) : wallpaperDir;
         }
-        const dirForFile = (homeDir && wallpaperDir.startsWith(homeDir + "/"))
-            ? ("~" + wallpaperDir.slice(homeDir.length))
-            : wallpaperDir;
-        _queueConfigPatch("wallpaper", {
-            directory: dirForFile,
-            autoRandom: wallpaperAutoRandom,
-            intervalMinutes: wallpaperIntervalMinutes
-        });
+        if (typeof opts.autoRandom === "boolean") {
+            wallpaperAutoRandom = opts.autoRandom;
+            patch.autoRandom = wallpaperAutoRandom;
+        }
+        const mins = Number(opts.intervalMinutes);
+        if (isFinite(mins) && mins >= 1) {
+            wallpaperIntervalMinutes = Math.max(1, Math.min(1440, Math.round(mins)));
+            patch.intervalMinutes = wallpaperIntervalMinutes;
+        }
+        _queueConfigPatch("wallpaper", patch);
     }
 
     // Session-scoped transition state in $XDG_RUNTIME_DIR (survives shell restarts; auto-resets on reboot)
@@ -425,50 +435,40 @@ Singleton {
         }
     }
 
+    function retrySave() {
+        _flushConfigPatches();
+    }
+
     function _flushConfigPatches() {
-        if (saveConfigProc.running)
+        if (_writing !== null || !Object.keys(_pendingPatches).length)
             return;
-        const keys = Object.keys(_pendingPatches);
-        if (keys.length === 0)
-            return;
-        const batch = _pendingPatches;
+        saveFailed = false;
+        _writing = _pendingPatches;
         _pendingPatches = ({});
         saveConfigProc.command = [
-            "python3", "-c",
-            "import json, os, sys; " +
-            "cfg = os.path.realpath(sys.argv[1]); " +
-            "sections = json.loads(sys.argv[2]); " +
-            "os.makedirs(os.path.dirname(cfg), exist_ok=True); " +
-            "data = {}; " +
-            "if os.path.exists(cfg):\n" +
-            "    try:\n" +
-            "        with open(cfg, 'r', encoding='utf-8') as f: data = json.load(f)\n" +
-            "    except Exception: data = {}\n" +
-            "if not isinstance(data, dict): data = {}\n" +
-            "for sec, patch in sections.items():\n" +
-            "    cur = data.get(sec)\n" +
-            "    if not isinstance(cur, dict): cur = {}\n" +
-            "    cur.update(patch)\n" +
-            "    data[sec] = cur\n" +
-            "tmp = cfg + '.tmp.' + str(os.getpid())\n" +
-            "with open(tmp, 'w', encoding='utf-8') as f:\n" +
-            "    json.dump(data, f, ensure_ascii=False, indent=4)\n" +
-            "    f.write('\\n')\n" +
-            "os.replace(tmp, cfg)",
-            root.configPath,
-            JSON.stringify(batch)
+            "python3", Quickshell.shellPath("scripts/config-patch.py"),
+            configPath, JSON.stringify(_writing)
         ];
         saveConfigProc.running = true;
     }
 
     Process {
         id: saveConfigProc
-        running: false
-        onExited: code => {
-            if (code !== 0)
-                console.warn("Kamimusubi Config: failed to persist config.json (exit " + code + ")");
-            if (Object.keys(root._pendingPatches).length > 0)
+        onExited: (code, status) => {
+            if (code !== 0 || status !== 0) {
+                // Keep the failed batch, with later edits taking precedence on retry.
+                root._mergeSections(root._writing, root._pendingPatches);
+                root._pendingPatches = root._writing;
+                root._writing = null;
+                root.saveFailed = true;
+                console.warn("Kamimusubi Config: failed to save", root.configPath);
+                return;
+            }
+            root._writing = null;
+            if (Object.keys(root._pendingPatches).length)
                 root._flushConfigPatches();
+            else
+                configFile.reload();
         }
     }
 
@@ -482,7 +482,8 @@ Singleton {
         path: root.configPath
         watchChanges: true
         printErrors: false
-        onLoaded: root.applyConfigJson(text())
+        onLoaded: root.loadFinished(root.applyConfigJson(text()))
+        onLoadFailed: root.loadFinished(false)
         onFileChanged: reload()
     }
 

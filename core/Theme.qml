@@ -72,26 +72,29 @@ Singleton {
     readonly property color confirmSurface: withAlpha(bgCard, confirmOpacity)
     readonly property color searchSurface: withAlpha(bgCard, searchOpacity)
 
+    signal loadFinished(bool success)
+
     function applyJson(raw) {
-        if (!raw || raw.trim().length === 0)
-            return;
         try {
             const data = JSON.parse(raw);
-            if (data.bgPanel) bgPanel = data.bgPanel;
-            if (data.bgCard) bgCard = data.bgCard;
-            if (data.bgElevated) bgElevated = data.bgElevated;
-            if (data.bgControl) bgControl = data.bgControl;
-            if (data.border) border = data.border;
-            if (data.track) track = data.track;
-            if (data.accent) accent = data.accent;
-            if (data.accentSubtle) accentSubtle = data.accentSubtle;
-            if (data.fgOnAccent) fgOnAccent = data.fgOnAccent;
-            if (data.fg) fg = data.fg;
-            if (data.fgMuted) fgMuted = data.fgMuted;
-            if (data.danger) danger = data.danger;
-            if (data.fgOnDanger) fgOnDanger = data.fgOnDanger;
+            if (!data || typeof data !== "object" || Array.isArray(data))
+                throw new Error("Expected a palette object");
+
+            // Resolve all supplied colors before changing the live palette.
+            const palette = {};
+            for (const key of ["bgPanel", "bgCard", "bgElevated", "bgControl", "border", "track",
+                              "accent", "accentSubtle", "fgOnAccent", "fg", "fgMuted", "danger", "fgOnDanger"]) {
+                if (key in data)
+                    palette[key] = Qt.color(data[key]);
+            }
+            if (!Object.keys(palette).length)
+                throw new Error("No theme colors found");
+            for (const key of Object.keys(palette))
+                root[key] = palette[key];
+            return true;
         } catch (err) {
             console.warn("Kamimusubi Theme: failed to parse theme.json:", err);
+            return false;
         }
     }
 
@@ -104,7 +107,8 @@ Singleton {
         path: Config.themePath
         watchChanges: true
         printErrors: false
-        onLoaded: root.applyJson(text())
+        onLoaded: root.loadFinished(root.applyJson(text()))
+        onLoadFailed: root.loadFinished(false)
         onFileChanged: reload()
     }
 }

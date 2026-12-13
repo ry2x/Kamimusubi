@@ -77,70 +77,32 @@ Singleton {
     readonly property bool canUndoClear: undoClearedCount > 0 && _undoSnapshot.length > 0
 
     // Preferences (Penpot PROTO / settings, persisted via ~/.config/kamimusubi/config.json)
-    property bool prefShowBanners: Config.notificationsShowBanners
-    property bool prefPlaySounds: Config.notificationsPlaySounds
-    property bool prefAllowCriticalInDnd: Config.notificationsAllowCriticalInDnd
-    property bool prefShowWhenLocked: Config.notificationsShowWhenLocked
-    property var mutedApps: ({}) // { appName: true }
-
-    function _syncPrefsFromConfig() {
-        prefShowBanners = Config.notificationsShowBanners;
-        prefPlaySounds = Config.notificationsPlaySounds;
-        prefAllowCriticalInDnd = Config.notificationsAllowCriticalInDnd;
-        prefShowWhenLocked = Config.notificationsShowWhenLocked;
+    readonly property bool prefShowBanners: Config.notificationsShowBanners
+    readonly property bool prefPlaySounds: Config.notificationsPlaySounds
+    readonly property bool prefAllowCriticalInDnd: Config.notificationsAllowCriticalInDnd
+    readonly property bool prefShowWhenLocked: Config.notificationsShowWhenLocked
+    readonly property var mutedApps: {
         const map = {};
-        const arr = Config.notificationsMutedApps || [];
-        for (let i = 0; i < arr.length; i++) {
-            if (arr[i])
-                map[arr[i]] = true;
-        }
-        mutedApps = map;
-    }
-
-    function _persistPrefs() {
-        const mutedList = [];
-        for (const k in mutedApps) {
-            if (mutedApps[k])
-                mutedList.push(k);
-        }
-        mutedList.sort();
-        Config.saveNotificationSettings({
-            showBanners: prefShowBanners,
-            playSounds: prefPlaySounds,
-            allowCriticalInDnd: prefAllowCriticalInDnd,
-            showWhenLocked: prefShowWhenLocked,
-            mutedApps: mutedList
-        });
+        for (const name of Config.notificationsMutedApps)
+            map[name] = true;
+        return map;
     }
 
     function setPrefShowBanners(v) {
-        prefShowBanners = !!v;
-        _persistPrefs();
+        Config.saveNotificationSettings({ showBanners: !!v });
     }
 
     function setPrefPlaySounds(v) {
-        prefPlaySounds = !!v;
-        _persistPrefs();
+        Config.saveNotificationSettings({ playSounds: !!v });
     }
 
     function setPrefAllowCriticalInDnd(v) {
-        prefAllowCriticalInDnd = !!v;
-        _persistPrefs();
+        Config.saveNotificationSettings({ allowCriticalInDnd: !!v });
     }
 
     function setPrefShowWhenLocked(v) {
-        prefShowWhenLocked = !!v;
-        _persistPrefs();
+        Config.saveNotificationSettings({ showWhenLocked: !!v });
     }
-
-    Connections {
-        target: Config
-        function onConfigRevisionChanged() {
-            root._syncPrefsFromConfig();
-        }
-    }
-
-    Component.onCompleted: _syncPrefsFromConfig()
 
     readonly property var knownApps: {
         const seen = {};
@@ -170,8 +132,7 @@ Singleton {
         const next = Object.assign({}, mutedApps);
         if (next[appName]) delete next[appName];
         else next[appName] = true;
-        mutedApps = next;
-        _persistPrefs();
+        Config.saveNotificationSettings({ mutedApps: Object.keys(next).sort() });
     }
 
     function setDndDuration(mode) {

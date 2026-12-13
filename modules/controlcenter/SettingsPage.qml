@@ -14,6 +14,50 @@ Column {
     property string feedbackText: ""
     property bool themeRefreshing: themeRefreshProc.running
 
+    property bool reloading: false
+    property var configResult: null
+    property var themeResult: null
+
+    function reloadSettings() {
+        feedbackTimer.stop();
+        feedbackText = "Reloading…";
+        configResult = null;
+        themeResult = null;
+        reloading = true;
+        Config.reload();
+        Theme.reload();
+    }
+
+    function finishReload() {
+        if (configResult === null || themeResult === null)
+            return;
+        reloading = false;
+        if (configResult && themeResult)
+            showFeedback("Configuration reloaded");
+        else if (!configResult && !themeResult)
+            showFeedback("Failed to load config and theme");
+        else
+            showFeedback(configResult ? "Failed to load theme.json" : "Failed to load config.json");
+    }
+
+    Connections {
+        target: Config
+        enabled: root.reloading
+        function onLoadFinished(success) {
+            root.configResult = success;
+            root.finishReload();
+        }
+    }
+
+    Connections {
+        target: Theme
+        enabled: root.reloading
+        function onLoadFinished(success) {
+            root.themeResult = success;
+            root.finishReload();
+        }
+    }
+
     function showFeedback(msg) {
         feedbackText = msg;
         feedbackTimer.restart();
@@ -202,11 +246,10 @@ Column {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
+                    enabled: !root.reloading
                     onClicked: {
-                        Config.reload();
-                        Theme.reload();
+                        root.reloadSettings();
                         WeatherService.refresh();
-                        root.showFeedback("Configuration reloaded");
                     }
                 }
             }
