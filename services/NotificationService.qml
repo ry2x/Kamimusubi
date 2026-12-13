@@ -14,10 +14,41 @@ import "../core"
 Singleton {
     id: root
 
-    // Stored entries: { id, notif, appName, appIcon, summary, body, image, urgency, actions, timestamp, unread, popupVisible }
+    // Stored persistent entries (shown in Notification Center & counted in unreadCount):
+    // { id, notif, appName, appIcon, summary, body, image, urgency, actions, timestamp, unread, popupVisible, transient }
     property var items: []
+    // Ephemeral banner-only entries for freedesktop `transient` notifications (e.g. `notify-send -e`);
+    // bypassed from Notification Center history & unreadCount and discarded once dismissed/expired.
+    property var transientPopups: []
     property int unreadCount: 0
     property int timeTick: 0
+
+    readonly property var activePopups: {
+        const merged = [];
+        for (let i = 0; i < items.length; i++) {
+            if (items[i].popupVisible)
+                merged.push(items[i]);
+        }
+        for (let i = 0; i < transientPopups.length; i++) {
+            if (transientPopups[i].popupVisible)
+                merged.push(transientPopups[i]);
+        }
+        merged.sort((a, b) => b.timestamp - a.timestamp);
+        return merged.slice(0, 3);
+    }
+    readonly property bool hasActivePopups: activePopups.length > 0
+
+    function findEntry(id) {
+        for (let i = 0; i < items.length; i++) {
+            if (items[i].id === id)
+                return items[i];
+        }
+        for (let i = 0; i < transientPopups.length; i++) {
+            if (transientPopups[i].id === id)
+                return transientPopups[i];
+        }
+        return null;
+    }
 
     // Internal non-reactive map for banner countdowns so ticking never recreates Repeater delegates:
     // { [id]: { remainingMs: number, hovered: boolean } }
@@ -220,9 +251,18 @@ Singleton {
     }
 
     function dismissPopup(id) {
-        // Penpot contract: closing a banner leaves history untouched & does not mark read
         delete _popupTimers[String(id)];
         _recomputeRunningPopups();
+        const tIdx = transientPopups.findIndex(it => it.id === id);
+        if (tIdx >= 0) {
+            const target = transientPopups[tIdx];
+            if (target && target.notif) {
+                try { target.notif.dismiss(); } catch (e) {}
+            }
+            transientPopups = transientPopups.filter(it => it.id !== id);
+            return;
+        }
+        // Penpot contract: closing a persistent banner leaves history untouched & does not mark read
         const next = items.map(it => it.id === id ? Object.assign({}, it, { popupVisible: false }) : it);
         items = next;
     }
@@ -289,7 +329,7 @@ Singleton {
     }
 
     function invokeAction(itemId, actionId) {
-        const target = items.find(it => it.id === itemId);
+        const target = findEntry(itemId);
         if (!target || !target.notif || !target.notif.actions)
             return;
         const acts = target.notif.actions;
@@ -299,7 +339,8 @@ Singleton {
                 break;
             }
         }
-        markRead(itemId);
+        if (!target.transient)
+            markRead(itemId);
         dismissPopup(itemId);
     }
 
@@ -359,7 +400,34 @@ Singleton {
                 const expSet = {};
                 for (let i = 0; i < expired.length; i++)
                     expSet[expired[i]] = true;
-                root.items = root.items.map(it => expSet[it.id] ? Object.assign({}, it, { popupVisible: false }) : it);
+
+                // Transient popups are discarded cleanly once their banner expires
+                let transientChanged = false;
+                const keptTransient = [];
+                for (let i = 0; i < root.transientPopups.length; i++) {
+                    const t = root.transientPopups[i];
+                    if (expSet[t.id]) {
+                        transientChanged = true;
+                        if (t.notif) {
+                            try { t.notif.dismiss(); } catch (e) {}
+                        }
+                    } else {
+                        keptTransient.push(t);
+                    }
+                }
+                if (transientChanged)
+                    root.transientPopups = keptTransient;
+
+                let itemsChanged = false;
+                const nextItems = root.items.map(it => {
+                    if (expSet[it.id] && it.popupVisible) {
+                        itemsChanged = true;
+                        return Object.assign({}, it, { popupVisible: false });
+                    }
+                    return it;
+                });
+                if (itemsChanged)
+                    root.items = nextItems;
             }
         }
     }
@@ -387,6 +455,19 @@ Singleton {
         imageSupported: true
 
         onNotification: notif => {
+            const isTransient = !!notif.transient;
+            const appName = notif.appName || "Notification";
+            const isCritical = notif.urgency === NotificationUrgency.Critical;
+            const dndAllows = !ShellState.dndEnabled || (isCritical && root.prefAllowCriticalInDnd);
+            const showBanner = root.prefShowBanners && dndAllows && !root.isAppMuted(appName) && !ShellState.isPanelOpen("notifications");
+
+            // Freedesktop spec: transient notifications bypass server persistence; if banner is suppressed, drop immediately.
+            if (isTransient && !showBanner) {
+                notif.tracked = false;
+                try { notif.dismiss(); } catch (e) {}
+                return;
+            }
+
             notif.tracked = true;
             const actionsCopy = [];
             if (notif.actions) {
@@ -397,11 +478,6 @@ Singleton {
                     });
                 }
             }
-
-            const appName = notif.appName || "Notification";
-            const isCritical = notif.urgency === NotificationUrgency.Critical;
-            const dndAllows = !ShellState.dndEnabled || (isCritical && root.prefAllowCriticalInDnd);
-            const showBanner = root.prefShowBanners && dndAllows && !root.isAppMuted(appName) && !ShellState.isPanelOpen("notifications");
 
             // Penpot GUIDE / Interaction & timing: 5s normal, 8s long text, persistent critical (-1)
             const bodyStr = notif.body || "";
@@ -431,8 +507,9 @@ Singleton {
                 urgency: notif.urgency,
                 actions: actionsCopy,
                 timestamp: Date.now(),
-                unread: true,
-                popupVisible: showBanner
+                unread: !isTransient,
+                popupVisible: showBanner,
+                transient: isTransient
             };
 
             if (showBanner && timeoutMs > 0) {
@@ -443,7 +520,31 @@ Singleton {
                 root._recomputeRunningPopups();
             }
 
+            if (isTransient) {
+                // Ensure no stale persistent entry shares this replaced ID
+                if (root.items.some(it => it.id === notif.id)) {
+                    root.items = root.items.filter(it => it.id !== notif.id);
+                    root._syncUnread();
+                }
+                const nextT = root.transientPopups.filter(it => it.id !== notif.id);
+                nextT.unshift(entry);
+                if (nextT.length > 10) {
+                    const dropped = nextT.splice(10);
+                    for (let i = 0; i < dropped.length; i++) {
+                        delete root._popupTimers[String(dropped[i].id)];
+                        if (dropped[i].notif) {
+                            try { dropped[i].notif.dismiss(); } catch (e) {}
+                        }
+                    }
+                    root._recomputeRunningPopups();
+                }
+                root.transientPopups = nextT;
+                return;
+            }
+
             // Same ID replacement (Penpot Data states: replaces_id does not inflate count)
+            if (root.transientPopups.some(it => it.id === notif.id))
+                root.transientPopups = root.transientPopups.filter(it => it.id !== notif.id);
             const existingIdx = root.items.findIndex(it => it.id === notif.id);
             const next = root.items.slice();
             if (existingIdx >= 0) {

@@ -9,15 +9,10 @@ import "../../services"
 PanelWindow {
     id: win
 
-    readonly property var activePopups: NotificationService.items.filter(it => it.popupVisible).slice(0, 3)
+    readonly property var activePopups: NotificationService.activePopups
 
     function findEntry(id) {
-        const list = NotificationService.items;
-        for (let i = 0; i < list.length; i++) {
-            if (list[i].id === id)
-                return list[i];
-        }
-        return null;
+        return NotificationService.findEntry(id);
     }
 
     function syncModel() {

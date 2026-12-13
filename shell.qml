@@ -30,7 +30,7 @@ ShellRoot {
 
     readonly property var tooltipScreen: screenByName(ShellState.tooltipScreenName || (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""))
 
-    readonly property bool hasActivePopups: NotificationService.items.some(it => it.popupVisible)
+    readonly property bool hasActivePopups: NotificationService.hasActivePopups
     property bool keepBannersAlive: false
 
     onHasActivePopupsChanged: {
