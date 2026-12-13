@@ -33,6 +33,14 @@ Item {
     }
 
     IpcHandler {
+        target: "launcher"
+
+        function record(desktopId: string): string {
+            return AppHistoryService.recordLaunch({ id: desktopId }) ? "queued" : "invalid desktop ID";
+        }
+    }
+
+    IpcHandler {
         target: "panel"
 
         function toggle(name: string): string {

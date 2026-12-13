@@ -100,6 +100,12 @@ With **Play sounds** enabled, Kamimusubi uses `canberra-gtk-play` to play the se
 
 Sounds work independently of banners. Reloading the shell does not replay old alerts. While a sound is playing, new notifications still appear without overlapping audio.
 
+### Launcher history
+
+External launchers can report a desktop ID once per application launch with `kamimusubi ipc launcher record kitty.desktop`. The call records usage only. The ID may omit the final `.desktop`. Both paths share `$XDG_STATE_HOME/kamimusubi/app-history.json` (default `~/.local/state/kamimusubi/app-history.json`).
+
+Each launch multiplies previous scores by 0.99, adds one to the chosen entry and keeps the top 100. The resident shell and the launcher apply new events to the latest history under a lock. An open launcher reloads changes automatically.
+
 ## CLI & IPC
 
 ```bash

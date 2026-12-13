@@ -10,12 +10,11 @@ Singleton {
     id: root
 
     readonly property int maxEntries: 100
-    readonly property real agingFactor: 0.99
 
     property int revision: 0
     property var _scores: ({})
-    property bool _savePending: false
-    readonly property bool saving: saveProc.running || _savePending
+    property var _pending: []
+    readonly property bool saving: saveProc.running || _pending.length > 0
 
     function normalizeKey(raw) {
         if (!raw)
@@ -53,43 +52,19 @@ Singleton {
     function recordLaunch(entry) {
         const key = keyForEntry(entry);
         if (!key)
-            return;
-
-        const next = {};
-        const prev = _scores || {};
-        const keys = Object.keys(prev);
-        for (let i = 0; i < keys.length; i++) {
-            const k = keys[i];
-            const v = prev[k];
-            if (typeof v === "number" && isFinite(v) && v > 0) {
-                next[k] = v * agingFactor;
-            }
-        }
-        next[key] = (next[key] || 0) + 1.0;
-
-        _scores = _trimScores(next);
-        revision += 1;
-        _scheduleSave();
+            return false;
+        _pending = _pending.concat([key]);
+        _flush();
+        return true;
     }
 
-    function _scheduleSave() {
-        if (saveProc.running) {
-            _savePending = true;
+    // Send only new launches. A different process may already have updated the file.
+    function _flush() {
+        if (saveProc.running || !_pending.length)
             return;
-        }
-        _savePending = false;
-        const payload = JSON.stringify({
-            version: 2,
-            scores: _scores
-        });
-        saveProc.command = [
-            "bash", "-c",
-            "mkdir -p \"$(dirname \"$1\")\" && tmp=\"$1.tmp.$$\" && printf '%s\\n' \"$2\" > \"$tmp\" && mv -f \"$tmp\" \"$1\"",
-            "--",
-            Config.appHistoryPath,
-            payload
-        ];
-        saveProc.running = true;
+        saveProc.exec(["python3", Quickshell.shellPath("scripts/app-history.py"),
+                       Config.appHistoryPath].concat(_pending));
+        _pending = [];
     }
 
     function _loadJson(raw) {
@@ -121,9 +96,10 @@ Singleton {
     FileView {
         id: historyFile
         path: Config.appHistoryPath
-        watchChanges: false
+        watchChanges: true
         printErrors: false
         onLoaded: root._loadJson(text())
+        onFileChanged: reload()
     }
 
     Process {
@@ -131,8 +107,7 @@ Singleton {
         onExited: (code, status) => {
             if (code !== 0)
                 console.warn("Kamimusubi AppHistoryService: failed to save history (exit " + code + ")");
-            if (root._savePending)
-                root._scheduleSave();
+            root._flush();
         }
     }
 }
