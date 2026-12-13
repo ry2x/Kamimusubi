@@ -114,6 +114,10 @@ Control Center and the lock screen share the chosen MPRIS service name in `$XDG_
 
 While locked, desktop notification banners are suppressed and only the notification count is shown on the lock screen (sender, title, body, images, and actions are never shown while locked); normal notifications received while locked remain in Notification Center history once unlocked.
 
+### Power menu
+
+Opening Power checks the availability of the session locker and Hyprland, then asks systemd-logind about suspend, restart and power off. Disabled actions show the reason. Actions requiring authorization remain selectable. Log out, Restart and Shut down require confirmation. A failed request displays the action name and “Failed” in the OSD.
+
 ### Notification sounds
 
 With **Play sounds** enabled, Kamimusubi uses `canberra-gtk-play` to play the sender’s local `sound-file` (absolute path) or themed `sound-name`. Notifications without a sound hint stay silent. A sender’s `suppress-sound` flag and per-app mute always take precedence. Do Not Disturb permits critical sounds only when **Allow critical alerts in DND** is on.

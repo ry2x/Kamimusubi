@@ -216,3 +216,118 @@ exec sleep 6
             with self.assertRaises(ProcessLookupError):
                 os.kill(int(pid), 0)
         self.assertEqual(list(temp.iterdir()), [])
+
+    def test_power_availability_confirmation_and_failure_feedback(self):
+        self.stub("busctl", """
+case "${!#}" in
+    CanSuspend) echo 's "na"' ;;
+    CanReboot) echo 's "challenge"' ;;
+    CanPowerOff) echo 's "no"' ;;
+    *) exit 1 ;;
+esac
+""")
+        self.stub("systemctl", 'echo "$*" >> "$HOME/actions"; exit 1')
+        self.run_qml("""
+    PowerPage { id: page; width: 320 }
+    Component.onCompleted: ShellState.standaloneModal = true
+    Timer {
+        interval: 50; running: true; repeat: true
+        property int step: 0
+        onTriggered: {
+            if (PowerService.checking) return;
+            const action = name => page.actions.find(a => a.id === name);
+            switch (step) {
+            case 0:
+                if (PowerService.canRun("lock") || PowerService.canRun("logout") ||
+                    PowerService.canRun("suspend") || PowerService.canRun("shutdown") ||
+                    !PowerService.canRun("reboot") ||
+                    PowerService.description("suspend", "") !== "Unsupported on this system" ||
+                    PowerService.description("shutdown", "") !== "Permission denied" ||
+                    PowerService.description("reboot", "") !== "Authentication required")
+                    return finish(false);
+                page.choose(action("suspend"));
+                page.choose(action("shutdown"));
+                if (page.pending) return finish(false);
+                page.choose(action("reboot"));
+                if (!page.pending || PowerService.busy) return finish(false);
+                page.pending = null;
+                page.confirmPending();
+                break;
+            case 1:
+                page.choose(action("reboot"));
+                page.confirmPending();
+                page.confirmPending();
+                break;
+            case 2:
+                if (PowerService.busy || !ShellState.osdVisible) return;
+                finish(!page.pending && ShellState.osdLabel === "Restart" && ShellState.osdText === "Failed");
+                return;
+            }
+            step++;
+        }
+    }
+""")
+        self.assertEqual((self.base / "actions").read_text().splitlines(), ["reboot"])
+
+    def test_power_probe_errors_inhibitors_and_suspend(self):
+        self.stub("busctl", """
+case "${!#}" in
+    CanSuspend) echo 's "yes"' ;;
+    CanReboot) echo 's "inhibitor-blocked"' ;;
+    *) exit 1 ;;
+esac
+""")
+        self.stub("systemctl", 'echo "$*" >> "$HOME/actions"')
+        self.run_qml("""
+    PowerPage { id: page; width: 320 }
+    Component.onCompleted: ShellState.standaloneModal = true
+    Timer {
+        interval: 50; running: true; repeat: true
+        property bool sent: false
+        onTriggered: {
+            if (PowerService.checking || PowerService.busy) return;
+            if (sent) return finish(!ShellState.osdVisible);
+            if (PowerService.canRun("reboot") || PowerService.canRun("shutdown") ||
+                PowerService.description("reboot", "") !== "Blocked by another app" ||
+                PowerService.description("shutdown", "") !== "Could not check availability")
+                return finish(false);
+            page.choose(page.actions.find(a => a.id === "suspend"));
+            sent = true;
+        }
+    }
+""")
+        self.assertEqual((self.base / "actions").read_text().splitlines(), ["suspend"])
+
+    def test_logout_and_shutdown_require_confirmation(self):
+        self.stub("busctl", """echo 's "yes"'""")
+        self.stub("systemctl", 'echo "$*" >> "$HOME/actions"')
+        self.stub("hyprctl", 'echo "$*" >> "$HOME/actions"; echo "Lua error"')
+        self.run_qml("""
+    PowerPage { id: page; width: 320 }
+    Component.onCompleted: ShellState.standaloneModal = true
+    Timer {
+        interval: 50; running: true; repeat: true
+        property int step: 0
+        onTriggered: {
+            if (PowerService.checking || PowerService.busy) return;
+            const action = name => page.actions.find(a => a.id === name);
+            switch (step++) {
+            case 0:
+                page.choose(action("logout"));
+                if (!page.pending || PowerService.busy) return finish(false);
+                page.confirmPending();
+                break;
+            case 1:
+                if (ShellState.osdLabel !== "Log out" || ShellState.osdText !== "Failed")
+                    return finish(false);
+                page.choose(action("shutdown"));
+                if (!page.pendingDanger || PowerService.busy) return finish(false);
+                page.confirmPending();
+                break;
+            case 2: finish(!page.pending); break;
+            }
+        }
+    }
+""", HYPRLAND_INSTANCE_SIGNATURE="test")
+        self.assertEqual((self.base / "actions").read_text().splitlines(),
+                         ["eval hl.dispatch(hl.dsp.exit())", "poweroff"])

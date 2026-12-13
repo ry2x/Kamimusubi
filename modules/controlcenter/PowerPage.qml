@@ -1,6 +1,7 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
-import Quickshell
-import Quickshell.Hyprland
+import "../../services"
 import "../../core"
 import "../common"
 
@@ -10,19 +11,43 @@ Column {
 
     signal back()
 
-    property string pendingAction: ""
-    property string pendingLabel: ""
-    property bool pendingDanger: false
+    readonly property var actions: [
+        { id: "lock", label: "Lock", desc: "Lock current session", icon: "lock", confirm: false, danger: false },
+        { id: "logout", label: "Log out", desc: "End session after confirmation", icon: "log-out", confirm: true, danger: false },
+        { id: "suspend", label: "Suspend", desc: "Keep state and enter sleep", icon: "moon", confirm: false, danger: false },
+        { id: "reboot", label: "Restart", desc: "Restart system after confirmation", icon: "rotate-ccw", confirm: true, danger: false },
+        { id: "shutdown", label: "Shut down", desc: "Power off after confirmation", icon: "power", confirm: true, danger: true }
+    ]
 
-    function runConfirmed(action) {
-        pendingAction = "";
-        ShellState.closePanels();
-        if (action === "logout")
-            Hyprland.dispatch("hl.dsp.exit()");
-        else if (action === "reboot")
-            Quickshell.execDetached(["systemctl", "reboot"]);
-        else if (action === "shutdown")
-            Quickshell.execDetached(["systemctl", "poweroff"]);
+    property var pending: null
+    readonly property string pendingLabel: pending ? pending.label : ""
+    readonly property bool pendingDanger: !!pending && pending.danger
+
+    Component.onCompleted: {
+        if (visible)
+            PowerService.refresh();
+    }
+    onVisibleChanged: {
+        pending = null;
+        if (visible)
+            PowerService.refresh();
+    }
+
+    function choose(action) {
+        if (!PowerService.canRun(action.id))
+            return;
+        if (action.confirm)
+            pending = action;
+        else
+            PowerService.run(action);
+    }
+
+    function confirmPending() {
+        if (pending && PowerService.canRun(pending.id)) {
+            const action = pending;
+            pending = null;
+            PowerService.run(action);
+        }
     }
 
     spacing: 10
@@ -35,8 +60,8 @@ Column {
         IconButton {
             iconName: "chevron-left"
             onClicked: {
-                if (root.pendingAction.length > 0)
-                    root.pendingAction = "";
+                if (root.pending)
+                    root.pending = null;
                 else
                     root.back();
             }
@@ -45,14 +70,14 @@ Column {
         Column {
             anchors.verticalCenter: parent.verticalCenter
             Text {
-                text: root.pendingAction.length > 0 ? root.pendingLabel : "Power"
+                text: root.pending ? root.pendingLabel : "Power"
                 font.family: Theme.fontJp
                 font.pixelSize: 19
                 font.weight: Font.DemiBold
                 color: Theme.fg
             }
             Text {
-                text: root.pendingAction.length > 0 ? "This will end your current session" : "Choose a power action"
+                text: root.pending ? "This will end your current session" : "Choose a power action"
                 font.family: Theme.fontJp
                 font.pixelSize: 12
                 color: Theme.fgMuted
@@ -62,7 +87,7 @@ Column {
 
     // Dedicated Confirmation View (Penpot 39 & Penpot 10 confirmSurface 82%)
     Rectangle {
-        visible: root.pendingAction.length > 0
+        visible: !!root.pending
         width: parent.width
         height: confirmCol.implicitHeight + 36
         radius: 16
@@ -121,7 +146,7 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.pendingAction = ""
+                        onClicked: root.pending = null
                     }
                 }
 
@@ -143,10 +168,11 @@ Column {
                     }
                     MouseArea {
                         id: confirmMa
+                        enabled: !!root.pending && PowerService.canRun(root.pending.id)
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.runConfirmed(root.pendingAction)
+                        onClicked: root.confirmPending()
                     }
                 }
             }
@@ -155,21 +181,18 @@ Column {
 
     // Power Action Tiles (Penpot 39 order: Lock, Logout, Sleep, Restart, Shutdown)
     Column {
-        visible: root.pendingAction.length === 0
+        visible: !root.pending
         width: parent.width
         spacing: 8
 
         Repeater {
-            model: [
-                { id: "lock", label: "Lock", desc: "Lock current session", icon: "lock", confirm: false, danger: false },
-                { id: "logout", label: "Log out", desc: "End session after confirmation", icon: "log-out", confirm: true, danger: false },
-                { id: "suspend", label: "Suspend", desc: "Keep state and enter sleep", icon: "moon", confirm: false, danger: false },
-                { id: "reboot", label: "Restart", desc: "Restart system after confirmation", icon: "rotate-ccw", confirm: true, danger: false },
-                { id: "shutdown", label: "Shut down", desc: "Power off after confirmation", icon: "power", confirm: true, danger: true }
-            ]
+            model: root.actions
 
             delegate: Rectangle {
+                id: tile
                 required property var modelData
+                enabled: PowerService.canRun(modelData.id)
+                opacity: enabled ? 1 : 0.62
                 width: root.width
                 height: 56
                 radius: 12
@@ -188,13 +211,13 @@ Column {
                         height: 34
                         radius: 10
                         anchors.verticalCenter: parent.verticalCenter
-                        color: modelData.danger ? Theme.withAlpha(Theme.danger, 0.24) : Theme.bgElevated
+                        color: tile.modelData.danger ? Theme.withAlpha(Theme.danger, 0.24) : Theme.bgElevated
 
                         LucideIcon {
                             anchors.centerIn: parent
-                            name: modelData.icon
+                            name: tile.modelData.icon
                             size: 16
-                            color: modelData.danger ? Theme.criticalFg : Theme.fg
+                            color: tile.modelData.danger ? Theme.criticalFg : Theme.fg
                         }
                     }
 
@@ -203,14 +226,16 @@ Column {
                         width: parent.width - 74
                         spacing: 1
                         Text {
-                            text: modelData.label
+                            text: tile.modelData.label
                             font.family: Theme.fontJp
                             font.pixelSize: 14
                             font.weight: Font.DemiBold
-                            color: modelData.danger ? Theme.criticalFg : Theme.fg
+                            color: tile.modelData.danger ? Theme.criticalFg : Theme.fg
                         }
                         Text {
-                            text: modelData.desc
+                            width: parent.width
+                            text: PowerService.description(tile.modelData.id, tile.modelData.desc)
+                            elide: Text.ElideRight
                             font.family: Theme.fontJp
                             font.pixelSize: 12
                             color: Theme.fgMuted
@@ -218,7 +243,7 @@ Column {
                     }
 
                     LucideIcon {
-                        visible: modelData.confirm
+                        visible: tile.modelData.confirm
                         anchors.verticalCenter: parent.verticalCenter
                         name: "chevron-right"
                         size: 15
@@ -231,18 +256,7 @@ Column {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (modelData.confirm) {
-                            root.pendingAction = modelData.id;
-                            root.pendingLabel = modelData.label;
-                            root.pendingDanger = modelData.danger;
-                        } else if (modelData.id === "lock") {
-                            ShellState.lockScreen();
-                        } else if (modelData.id === "suspend") {
-                            ShellState.closePanels();
-                            Quickshell.execDetached(["systemctl", "suspend"]);
-                        }
-                    }
+                    onClicked: root.choose(tile.modelData)
                 }
             }
         }
@@ -250,7 +264,8 @@ Column {
         Text {
             width: parent.width
             wrapMode: Text.WordWrap
-            text: "Unavailable actions are shown disabled with their reason."
+            visible: PowerService.busy
+            text: "Power request in progress…"
             font.family: Theme.fontJp
             font.pixelSize: 11
             color: Theme.fgMuted
