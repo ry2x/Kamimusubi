@@ -22,19 +22,23 @@ ShellRoot {
         return screens && screens.length > 0 ? screens[0] : null;
     }
 
-    // Tracks focused monitor (used for transient alerts: Banners & OSD)
-    readonly property var activeScreen: screenByName(Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "")
+    function focusedMonitorName() {
+        return Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "";
+    }
 
-    // Locked to the monitor where the panel was opened (does not follow mouse/focus to other monitors)
+    // Locked to the monitor where each overlay/alert opened (never follows cursor across monitors)
     readonly property var lockedPanelScreen: screenByName(ShellState.panelScreenName)
-
-    readonly property var tooltipScreen: screenByName(ShellState.tooltipScreenName || (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""))
+    readonly property var tooltipScreen: screenByName(ShellState.tooltipScreenName || focusedMonitorName())
 
     readonly property bool hasActivePopups: NotificationService.hasActivePopups
     property bool keepBannersAlive: false
+    property string bannerScreenName: ""
+    readonly property var lockedBannerScreen: screenByName(bannerScreenName)
 
     onHasActivePopupsChanged: {
         if (hasActivePopups) {
+            if (!keepBannersAlive || bannerScreenName.length === 0)
+                bannerScreenName = focusedMonitorName();
             bannerLingerTimer.stop();
             keepBannersAlive = true;
         } else {
@@ -46,15 +50,22 @@ ShellRoot {
         id: bannerLingerTimer
         interval: 260
         repeat: false
-        onTriggered: root.keepBannersAlive = false
+        onTriggered: {
+            root.keepBannersAlive = false;
+            root.bannerScreenName = "";
+        }
     }
 
     property bool keepOsdAlive: false
+    property string osdScreenName: ""
+    readonly property var lockedOsdScreen: screenByName(osdScreenName)
 
     Connections {
         target: ShellState
         function onOsdVisibleChanged() {
             if (ShellState.osdVisible) {
+                if (!root.keepOsdAlive || root.osdScreenName.length === 0)
+                    root.osdScreenName = root.focusedMonitorName();
                 osdLingerTimer.stop();
                 root.keepOsdAlive = true;
             } else {
@@ -67,7 +78,17 @@ ShellRoot {
         id: osdLingerTimer
         interval: 220
         repeat: false
-        onTriggered: root.keepOsdAlive = false
+        onTriggered: {
+            root.keepOsdAlive = false;
+            root.osdScreenName = "";
+        }
+    }
+
+    Component.onCompleted: {
+        if (hasActivePopups) {
+            bannerScreenName = focusedMonitorName();
+            keepBannersAlive = true;
+        }
     }
 
     Ipc {}
@@ -126,18 +147,18 @@ ShellRoot {
         }
     }
 
-    // Transient alerts follow active monitor (lingers 260ms on last exit so slide-out animation completes)
+    // Transient alerts lock to the focused monitor at arrival (lingers on exit so animations complete cleanly)
     LazyLoader {
-        active: (root.hasActivePopups || root.keepBannersAlive) && !ShellState.isPanelOpen("notifications") && !!root.activeScreen
+        active: (root.hasActivePopups || root.keepBannersAlive) && !ShellState.isPanelOpen("notifications") && !!root.lockedBannerScreen
         component: NotificationBanners {
-            screen: root.activeScreen
+            screen: root.lockedBannerScreen
         }
     }
 
     LazyLoader {
-        active: (ShellState.osdVisible || root.keepOsdAlive) && !!root.activeScreen
+        active: (ShellState.osdVisible || root.keepOsdAlive) && !!root.lockedOsdScreen
         component: Osd {
-            screen: root.activeScreen
+            screen: root.lockedOsdScreen
         }
     }
 }
