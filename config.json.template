@@ -13,7 +13,6 @@
         "showBanners": true,
         "playSounds": true,
         "allowCriticalInDnd": false,
-        "showWhenLocked": false,
         "mutedApps": []
     },
     "externalApps": {

@@ -231,6 +231,7 @@ WlSessionLockSurface {
         authFieldProg = isPasswordMode ? 1.0 : 0.0;
         authMetaProg = isPasswordMode ? 1.0 : 0.0;
         surfaceEnterAnim.restart();
+        controller.markSurfaceReady();
         if (controller.mode === "password")
             Qt.callLater(() => { passwordInput.forceActiveFocus(); });
         else

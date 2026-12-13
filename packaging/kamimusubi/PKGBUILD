@@ -2,7 +2,7 @@
 
 pkgname=kamimusubi
 pkgver=0.1.0
-pkgrel=5
+pkgrel=6
 pkgdesc='Wayland desktop shell built with Quickshell (Qt 6 / QML, Vulkan RHI) for Arch Linux and Hyprland'
 arch=('any')
 url='https://github.com/ry2x/Kamimusubi'
@@ -28,12 +28,15 @@ depends=(
     'gtk3'
     'playerctl'
     'pacman-contrib'
+    'pam'
+    'util-linux'
     'inter-font'
     'noto-fonts-cjk'
     'ttf-jetbrains-mono-nerd'
 )
 optdepends=(
     'skwd-paper-bin: GPU wallpaper transitions (33+ Studio/Sand/Shader effects)'
+    'hyprlock: fallback session lock screen if Kamimusubi lock cannot start'
     'awww: fallback wallpaper daemon'
     'skwd-deck-bin: opt-in AI Drawing wallpaper transition (with skwd-drawing-model)'
     'skwd-drawing-model: ONNX models for Drawing wallpaper transition'

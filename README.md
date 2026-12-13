@@ -11,6 +11,7 @@ A Wayland desktop shell built with [Quickshell](https://quickshell.org/) (Qt 6 /
   - **Application Launcher** (`modal-launcher.qml`): ImageMagick diagonal-cut wallpaper artwork, frecency history with per-launch aging (`0.99`), multi-keyword search, Google fallback row, and IME preedit handling.
   - **Clipboard History** (`modal-clipboard.qml`): `cliphist` + `wl-copy` integration, `vipsthumbnail` WebP list thumbnails, full text & image preview, type filters, verified deletion/clear recovery flows, and confirmation modal.
   - **Wallpaper Selector** (`modal-wallpaper.qml`): Animated 3D coverflow selector with pre-cached WebP thumbnails, mixed-monitor detection, search, folder picker, and searchable `skwd-paper-v2` transition & duration picker (persisted in tmpfs until reboot; opt-in `Drawing` / `Drawing (Rainbow)` when `skwd-deck-bin` + `skwd-drawing-model` are installed).
+  - **Session Lock Screen** (`modal-lock.qml`): Native Wayland `ext-session-lock-v1` (`WlSessionLock`) + PAM (`/etc/pam.d/login`) lock screen launched inside an independent `systemd --user` scope (`scripts/launch-lock.sh`) so restarting or crashing `kamimusubi.service` never tears down an active lock. Displays Matugen-themed contrast scrims over the active wallpaper, clock/date/weather, compact 40-band CAVA media player (or configurable bottom-left quote when idle), mic & volume controls with hover popovers, and notification count only.
 - **Live Matugen Theme & Config**: Watches `~/.cache/kamimusubi/theme.json` and `~/.config/kamimusubi/config.json` via `FileView` for instant live updates.
 - **On-Demand Remote Display**: Virtual `RMT-1` output stays dormant locally and activates only via `remote enter` / `remote release` IPC.
 
@@ -86,7 +87,7 @@ All fields are optional. Removing a key from a valid configuration restores its 
 - `brightness.backend`: `"auto"` | `"ddcutil"` | `"brightnessctl"`
 - `battery.show`: `"auto"` | `true` | `false`
 - `weather.location`: Location name for `wttr.in` (empty for IP auto-detect)
-- `notifications`: `maxCount`, `showBanners`, `playSounds`, `allowCriticalInDnd`, `showWhenLocked`, `mutedApps` (synced bidirectionally with the Notification Settings UI)
+- `notifications`: `maxCount`, `showBanners`, `playSounds`, `allowCriticalInDnd`, `mutedApps` (synced bidirectionally with the Notification Settings UI; notification content is always hidden while locked per Wayland `ext-session-lock-v1` privacy rules, while non-transient notifications remain in Notification Center history after unlock)
 - `externalApps`: `audioControl`, `bluetoothSettings`, `wifiSettings`, `updateManager`, `systemMonitor`, `configEditor`, `gtkSettings`, `qtSettings`
 - `worldClocks`: List of `{ "label": "...", "tz": "Area/City" }` IANA timezones
 - `recorder`: `savePath`, `filenameFormat`, `recordAudio`, `audioSource` (`"system"` | `"mic"`)
@@ -94,6 +95,18 @@ All fields are optional. Removing a key from a valid configuration restores its 
 - `wallpaper`: `directory`, `autoRandom`, `intervalMinutes`, `transition` (default `"random"`), `transitionDurationMs` (`0` = preset auto; interactive changes in the Wallpaper Selector persist in `$XDG_RUNTIME_DIR/kamimusubi/wallpaper-transition.json` until reboot)
 - `lock`: `quoteIcon` (Nerd Font glyph, default `󰙴`), `quoteTitle`, `quoteSubtitle` (shown bottom-left on the Lock Screen when no media player is active)
 - `remote.outputName`: Virtual output name (default `"RMT-1"`)
+
+### Session Lock Screen & Mikahayahi Integration
+
+`kamimusubi lock` launches `modal-lock.qml` via `scripts/launch-lock.sh` inside a transient `systemd --user` scope (`kamimusubi-lock-*.scope`) protected by `flock` to prevent duplicate instances and survive `kamimusubi.service` restarts. It authenticates against `/etc/pam.d/login` (`pambase` / `pam`) and falls back to `hyprlock` if startup fails.
+
+When switching from `hyprlock` in [Mikahayahi](https://github.com/ry2x/Mikahayahi), wire both keybinds and idle/sleep hooks to `mikahayahi lock` (which invokes `kamimusubi lock` with `hyprlock` fallback):
+
+- `base/.config/hypr/modules/keybinds/power.lua`: `Super + L` → `mikahayahi lock`
+- `base/.config/hypr/hypridle.conf`: `lock_cmd = mikahayahi lock`
+- Reload Hyprland (`hyprctl reload`) and restart `hypridle.service` (`systemctl --user restart hypridle.service`)
+
+While locked, desktop notification banners are suppressed and only the notification count is shown on the lock screen (sender, title, body, images, and actions are never shown while locked); normal notifications received while locked remain in Notification Center history once unlocked.
 
 ### Notification sounds
 

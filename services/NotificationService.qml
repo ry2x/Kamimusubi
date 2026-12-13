@@ -89,7 +89,6 @@ Singleton {
     readonly property bool prefShowBanners: Config.notificationsShowBanners
     readonly property bool prefPlaySounds: Config.notificationsPlaySounds
     readonly property bool prefAllowCriticalInDnd: Config.notificationsAllowCriticalInDnd
-    readonly property bool prefShowWhenLocked: Config.notificationsShowWhenLocked
     readonly property var mutedApps: {
         const map = {};
         for (const name of Config.notificationsMutedApps)
@@ -109,8 +108,12 @@ Singleton {
         Config.saveNotificationSettings({ allowCriticalInDnd: !!v });
     }
 
-    function setPrefShowWhenLocked(v) {
-        Config.saveNotificationSettings({ showWhenLocked: !!v });
+    Connections {
+        target: ShellState
+        function onLockedChanged() {
+            if (ShellState.locked)
+                root.dismissAllPopups();
+        }
     }
 
     Component.onCompleted: _publishNotificationCount()
@@ -274,6 +277,29 @@ Singleton {
         // Penpot contract: closing a persistent banner leaves history untouched & does not mark read
         const next = items.map(it => it.id === id ? Object.assign({}, it, { popupVisible: false }) : it);
         items = next;
+    }
+
+    function dismissAllPopups() {
+        _popupTimers = ({});
+        _hasRunningPopups = false;
+        if (transientPopups.length > 0) {
+            for (let i = 0; i < transientPopups.length; i++) {
+                if (transientPopups[i].notif) {
+                    try { transientPopups[i].notif.dismiss(); } catch (e) {}
+                }
+            }
+            transientPopups = [];
+        }
+        let changed = false;
+        const next = items.map(it => {
+            if (it.popupVisible) {
+                changed = true;
+                return Object.assign({}, it, { popupVisible: false });
+            }
+            return it;
+        });
+        if (changed)
+            items = next;
     }
 
     function removeItem(id) {
@@ -503,8 +529,7 @@ Singleton {
             const isCritical = notif.urgency === NotificationUrgency.Critical;
             const dndAllows = !ShellState.dndEnabled || (isCritical && root.prefAllowCriticalInDnd);
             const alertsAllowed = dndAllows && !root.isAppMuted(appName);
-            const lockAllowsBanner = !ShellState.locked || root.prefShowWhenLocked;
-            const showBanner = alertsAllowed && lockAllowsBanner && root.prefShowBanners && !ShellState.isPanelOpen("notifications");
+            const showBanner = alertsAllowed && !ShellState.locked && root.prefShowBanners && !ShellState.isPanelOpen("notifications");
             if (alertsAllowed)
                 root.playNotificationSound(notif);
 

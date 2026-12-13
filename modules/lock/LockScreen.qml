@@ -537,6 +537,19 @@ Item {
         }
     }
 
+    property bool _readySignaled: false
+
+    function markSurfaceReady() {
+        if (_readySignaled)
+            return;
+        _readySignaled = true;
+        Quickshell.execDetached([
+            "bash", "-c",
+            "mkdir -p \"$(dirname \"$1\")\" && : > \"$1\"",
+            "--", Config.lockReadyPath
+        ]);
+    }
+
     WlSessionLock {
         id: sessionLock
         locked: ShellState.locked

@@ -171,17 +171,17 @@ case "${1:-run}" in
         ;;
     lock)
         dir="$(resolve_active_dir)"
-        if /usr/bin/qs ipc -p "$dir" call lock lock >/dev/null 2>&1; then
-            exit 0
-        fi
-        if [[ -f "$dir/modal-lock.qml" ]]; then
-            mkdir -p "$RUNTIME_DIR"
-            exec flock -n "$RUNTIME_DIR/lock.flock" \
-                env QSG_RHI_BACKEND="${QSG_RHI_BACKEND:-vulkan}" \
-                MALLOC_CONF="${MALLOC_CONF:-narenas:2,dirty_decay_ms:500,muzzy_decay_ms:500}" \
-                /usr/bin/qs -p "$dir/modal-lock.qml"
+        if [[ -x "$dir/scripts/launch-lock.sh" ]]; then
+            if "$dir/scripts/launch-lock.sh" "$dir"; then
+                exit 0
+            fi
+        elif [[ -f "$dir/scripts/launch-lock.sh" ]]; then
+            if bash "$dir/scripts/launch-lock.sh" "$dir"; then
+                exit 0
+            fi
         fi
         if command -v hyprlock >/dev/null 2>&1; then
+            pidof hyprlock >/dev/null 2>&1 && exit 0
             exec hyprlock
         fi
         printf 'kamimusubi: lock failed and hyprlock is not installed\n' >&2

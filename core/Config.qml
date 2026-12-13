@@ -48,6 +48,8 @@ Singleton {
     readonly property string wallpaperTransitionStatePath: runtimeDir + "/wallpaper-transition.json"
     readonly property string notificationCountStatePath: runtimeDir + "/notifications-count"
     readonly property string weatherLockStatePath: runtimeDir + "/weather-lock.json"
+    readonly property string lockStatePath: runtimeDir + "/lock.state"
+    readonly property string lockReadyPath: runtimeDir + "/lock.ready"
 
     // Telemetry & weather intervals
     readonly property int metricsIntervalMs: 2500
@@ -75,7 +77,6 @@ Singleton {
     property bool notificationsShowBanners: _defaults.notificationsShowBanners
     property bool notificationsPlaySounds: _defaults.notificationsPlaySounds
     property bool notificationsAllowCriticalInDnd: _defaults.notificationsAllowCriticalInDnd
-    property bool notificationsShowWhenLocked: _defaults.notificationsShowWhenLocked
     property var notificationsMutedApps: _defaults.notificationsMutedApps
 
     property string appAudioControl: _defaults.appAudioControl
@@ -140,7 +141,6 @@ Singleton {
         notificationsShowBanners: true,
         notificationsPlaySounds: true,
         notificationsAllowCriticalInDnd: false,
-        notificationsShowWhenLocked: false,
         notificationsMutedApps: [],
         appAudioControl: "pavucontrol",
         appBluetoothSettings: "blueman-manager",
@@ -214,8 +214,6 @@ Singleton {
                     next.notificationsPlaySounds = nf.playSounds;
                 if (typeof nf.allowCriticalInDnd === "boolean")
                     next.notificationsAllowCriticalInDnd = nf.allowCriticalInDnd;
-                if (typeof nf.showWhenLocked === "boolean")
-                    next.notificationsShowWhenLocked = nf.showWhenLocked;
                 if (Array.isArray(nf.mutedApps)) {
                     const mlist = [];
                     const seen = {};
@@ -359,7 +357,7 @@ Singleton {
         if (!opts || typeof opts !== "object")
             return;
         const patch = {};
-        for (const key of ["showBanners", "playSounds", "allowCriticalInDnd", "showWhenLocked"]) {
+        for (const key of ["showBanners", "playSounds", "allowCriticalInDnd"]) {
             if (typeof opts[key] === "boolean") {
                 root["notifications" + key[0].toUpperCase() + key.slice(1)] = opts[key];
                 patch[key] = opts[key];

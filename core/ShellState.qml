@@ -23,24 +23,66 @@ Singleton {
             locked = true;
             return;
         }
-        if (lockProc.running)
+        // Launch modal-lock.qml inside an independent systemd user scope via scripts/launch-lock.sh
+        // so restarting or crashing kamimusubi.service never kills an active lock screen.
+        Quickshell.execDetached([
+            "bash",
+            Quickshell.shellPath("scripts/launch-lock.sh"),
+            Quickshell.shellPath("").replace(/\/+$/, "")
+        ]);
+    }
+
+    onLockedChanged: {
+        if (locked && !standaloneModal) {
+            closePanels();
+            hideTooltip();
+            osdVisible = false;
+        }
+    }
+
+    // Track lock state across process boundaries & resident shell restarts via $XDG_RUNTIME_DIR/kamimusubi/lock.state
+    function _syncLockStateFromSystem() {
+        if (standaloneModal || lockProbeProc.running)
             return;
-        locked = true;
-        lockProc.command = [
-            "env",
-            "QSG_RHI_BACKEND=vulkan",
-            "MALLOC_CONF=narenas:2,dirty_decay_ms:500,muzzy_decay_ms:500",
-            "/usr/bin/qs", "-p", Quickshell.shellPath("modal-lock.qml")
-        ];
-        lockProc.running = true;
+        lockProbeProc.running = true;
     }
 
     Process {
-        id: lockProc
+        id: lockProbeProc
+        command: [
+            "bash", "-c",
+            "p=\"$1\"; if [ -s \"$p\" ]; then pid=$(head -n 1 \"$p\" | tr -dc '0-9'); if [ -n \"$pid\" ] && kill -0 \"$pid\" 2>/dev/null; then echo 1; exit 0; fi; fi; echo 0",
+            "--", Config.lockStatePath
+        ]
         running: false
-        onExited: (code, status) => {
-            root.locked = false;
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!root.standaloneModal)
+                    root.locked = (this.text.trim() === "1");
+            }
         }
+    }
+
+    FileView {
+        id: lockStateFile
+        path: Config.lockStatePath
+        watchChanges: !root.standaloneModal
+        printErrors: false
+        onLoaded: root._syncLockStateFromSystem()
+        onLoadFailed: {
+            if (!root.standaloneModal)
+                root.locked = false;
+        }
+        onFileChanged: root._syncLockStateFromSystem()
+    }
+
+    // Lightweight fallback poll handles atomic create/unlink events in tmpfs & detects lock exit cleanly
+    Timer {
+        interval: root.locked ? 500 : 1500
+        running: !root.standaloneModal
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root._syncLockStateFromSystem()
     }
 
     readonly property var isolatedModalPanels: ["launcher", "clipboard", "wallpaper"]

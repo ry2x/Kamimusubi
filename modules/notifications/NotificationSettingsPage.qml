@@ -77,12 +77,51 @@ Column {
         onToggled: NotificationService.setPrefAllowCriticalInDnd(!NotificationService.prefAllowCriticalInDnd)
     }
 
-    PrefSwitchCard {
+    // Read-only privacy note (Penpot 11 / Wayland ext-session-lock-v1: lock screen shows count only)
+    Rectangle {
         width: parent.width
-        title: "Show content when locked"
-        desc: "Off hides sender, title, body, images, and actions"
-        checked: NotificationService.prefShowWhenLocked
-        onToggled: NotificationService.setPrefShowWhenLocked(!NotificationService.prefShowWhenLocked)
+        height: 54
+        radius: 12
+        color: Theme.cardSurface
+        border.width: 1
+        border.color: Theme.cardBorder
+
+        Row {
+            anchors.fill: parent
+            anchors.leftMargin: 12
+            anchors.rightMargin: 12
+            spacing: 10
+
+            LucideIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                name: "lock"
+                size: 16
+                color: Theme.accentSubtle
+            }
+
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 26
+                spacing: 1
+
+                Text {
+                    text: "Lock screen privacy"
+                    font.family: Theme.fontJp
+                    font.pixelSize: 13
+                    font.weight: Font.Medium
+                    color: Theme.fg
+                }
+
+                Text {
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: "Sender, title, body, images, and actions stay hidden while locked"
+                    font.family: Theme.fontJp
+                    font.pixelSize: 11
+                    color: Theme.fgMuted
+                }
+            }
+        }
     }
 
     Text {

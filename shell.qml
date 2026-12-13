@@ -151,7 +151,7 @@ ShellRoot {
     LazyLoader {
         active: (root.hasActivePopups || root.keepBannersAlive)
             && !ShellState.isPanelOpen("notifications")
-            && (!ShellState.locked || NotificationService.prefShowWhenLocked)
+            && !ShellState.locked
             && !!root.lockedBannerScreen
         component: NotificationBanners {
             screen: root.lockedBannerScreen
