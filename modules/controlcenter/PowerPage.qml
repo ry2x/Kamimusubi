@@ -237,8 +237,7 @@ Column {
                             root.pendingLabel = modelData.label;
                             root.pendingDanger = modelData.danger;
                         } else if (modelData.id === "lock") {
-                            ShellState.closePanels();
-                            Quickshell.execDetached(["hyprlock"]);
+                            ShellState.lockScreen();
                         } else if (modelData.id === "suspend") {
                             ShellState.closePanels();
                             Quickshell.execDetached(["systemctl", "suspend"]);

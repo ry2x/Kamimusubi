@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "../core"
 
 Singleton {
@@ -110,6 +111,7 @@ Singleton {
                 failed = false;
                 stale = false;
                 lastUpdatedMs = Date.now();
+                _publishLockSnapshot();
             } catch (err) {
                 failed = true;
                 if (!available)
@@ -125,6 +127,28 @@ Singleton {
         function onWeatherLocationChanged() {
             root.refresh();
         }
+    }
+
+    function _publishLockSnapshot() {
+        if (ShellState.standaloneModal)
+            return;
+        const payload = JSON.stringify({
+            available: available,
+            tempText: tempText,
+            iconName: iconName
+        });
+        weatherSnapProc.command = [
+            "bash", "-c",
+            "path=\"$1\"; body=\"$2\"; mkdir -p \"$(dirname \"$path\")\"; tmp=\"$path.tmp.$$\"; printf '%s\\n' \"$body\" > \"$tmp\" && mv -f \"$tmp\" \"$path\"",
+            "--", Config.weatherLockStatePath, payload
+        ];
+        if (!weatherSnapProc.running)
+            weatherSnapProc.running = true;
+    }
+
+    Process {
+        id: weatherSnapProc
+        running: false
     }
 
     Timer {

@@ -82,14 +82,14 @@ Rectangle {
     border.color: Theme.cardBorder
     clip: true
 
-    // Penpot 24: Real-time PipeWire 40-bar Audio Spectrum Background (sits cleanly above seekbar)
+    // Penpot 24 / 11: Real-time PipeWire 40-bar Audio Spectrum Background with top-to-bottom alpha/luminance gradient
     Item {
         visible: !!root.player
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
         height: root.compact ? 120 : 140
-        opacity: 0.22
+        opacity: 0.42
 
         Row {
             anchors.left: parent.left
@@ -118,7 +118,11 @@ Rectangle {
                         width: parent.width
                         height: parent.level > 0.01 ? Math.max(3, Math.round(parent.height * parent.level)) : 0
                         radius: Math.min(2.5, width / 2)
-                        color: Theme.accentSubtle
+
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Theme.withAlpha(Theme.blend(Theme.accentSubtle, Theme.fg, 0.28), 0.90) }
+                            GradientStop { position: 1.0; color: Theme.withAlpha(Theme.accent, 0.28) }
+                        }
 
                         Behavior on height {
                             NumberAnimation { duration: 45 }

@@ -16,7 +16,7 @@ Singleton {
     property bool hasCava: false
     property var bars: []
 
-    readonly property bool shouldRun: active && ShellState.isPanelOpen("control-center")
+    readonly property bool shouldRun: active && (ShellState.isPanelOpen("control-center") || ShellState.locked)
     readonly property string _defaultSinkName: Pipewire.defaultAudioSink ? (Pipewire.defaultAudioSink.name || "") : ""
     readonly property string _scriptPath: Quickshell.shellPath("scripts/audio-spectrum.py")
 

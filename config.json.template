@@ -50,6 +50,11 @@
         "transition": "random",
         "transitionDurationMs": 0
     },
+    "lock": {
+        "quoteIcon": "󰙴",
+        "quoteTitle": "The Only Neat Thing To Do",
+        "quoteSubtitle": "The Starry Rift"
+    },
     "remote": {
         "outputName": "RMT-1"
     }

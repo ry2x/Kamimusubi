@@ -13,6 +13,35 @@ Singleton {
     property string controlCenterSubpage: "home"
     property bool trayOpenFcitxMenu: false
     property bool standaloneModal: false
+    property bool locked: false
+
+    function lockScreen() {
+        closePanels();
+        hideTooltip();
+        osdVisible = false;
+        if (standaloneModal) {
+            locked = true;
+            return;
+        }
+        if (lockProc.running)
+            return;
+        locked = true;
+        lockProc.command = [
+            "env",
+            "QSG_RHI_BACKEND=vulkan",
+            "MALLOC_CONF=narenas:2,dirty_decay_ms:500,muzzy_decay_ms:500",
+            "/usr/bin/qs", "-p", Quickshell.shellPath("modal-lock.qml")
+        ];
+        lockProc.running = true;
+    }
+
+    Process {
+        id: lockProc
+        running: false
+        onExited: (code, status) => {
+            root.locked = false;
+        }
+    }
 
     readonly property var isolatedModalPanels: ["launcher", "clipboard", "wallpaper"]
     property var _pendingModal: null
@@ -374,6 +403,8 @@ Singleton {
     }
 
     function togglePanel(name, screenName) {
+        if (locked)
+            return;
         hideTooltip();
         const targetScreen = _resolveScreenName(screenName);
 

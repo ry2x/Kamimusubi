@@ -149,14 +149,17 @@ ShellRoot {
 
     // Transient alerts lock to the focused monitor at arrival (lingers on exit so animations complete cleanly)
     LazyLoader {
-        active: (root.hasActivePopups || root.keepBannersAlive) && !ShellState.isPanelOpen("notifications") && !!root.lockedBannerScreen
+        active: (root.hasActivePopups || root.keepBannersAlive)
+            && !ShellState.isPanelOpen("notifications")
+            && (!ShellState.locked || NotificationService.prefShowWhenLocked)
+            && !!root.lockedBannerScreen
         component: NotificationBanners {
             screen: root.lockedBannerScreen
         }
     }
 
     LazyLoader {
-        active: (ShellState.osdVisible || root.keepOsdAlive) && !!root.lockedOsdScreen
+        active: (ShellState.osdVisible || root.keepOsdAlive) && !ShellState.locked && !!root.lockedOsdScreen
         component: Osd {
             screen: root.lockedOsdScreen
         }

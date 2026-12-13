@@ -46,6 +46,8 @@ Singleton {
     readonly property string appHistoryPath: stateDir + "/app-history.json"
     readonly property string caffeineStatePath: runtimeDir + "/caffeine-mode"
     readonly property string wallpaperTransitionStatePath: runtimeDir + "/wallpaper-transition.json"
+    readonly property string notificationCountStatePath: runtimeDir + "/notifications-count"
+    readonly property string weatherLockStatePath: runtimeDir + "/weather-lock.json"
 
     // Telemetry & weather intervals
     readonly property int metricsIntervalMs: 2500
@@ -106,6 +108,9 @@ Singleton {
     property int _sessionWallpaperTransitionDurationMs: -1
     readonly property string wallpaperTransition: _sessionWallpaperTransition.length > 0 ? _sessionWallpaperTransition : _configWallpaperTransition
     readonly property int wallpaperTransitionDurationMs: _sessionWallpaperTransitionDurationMs >= 0 ? _sessionWallpaperTransitionDurationMs : _configWallpaperTransitionDurationMs
+    property string lockQuoteIcon: _defaults.lockQuoteIcon
+    property string lockQuoteTitle: _defaults.lockQuoteTitle
+    property string lockQuoteSubtitle: _defaults.lockQuoteSubtitle
     property string remoteOutputName: _defaults.remoteOutputName
 
     property int configRevision: 0
@@ -158,6 +163,9 @@ Singleton {
         wallpaperIntervalMinutes: 60,
         _configWallpaperTransition: "random",
         _configWallpaperTransitionDurationMs: 0,
+        lockQuoteIcon: "\u{F0674}",
+        lockQuoteTitle: "The Only Neat Thing To Do",
+        lockQuoteSubtitle: "The Starry Rift",
         remoteOutputName: "RMT-1"
     })
 
@@ -299,6 +307,17 @@ Singleton {
                 const dur = Number(wp.transitionDurationMs);
                 if (isFinite(dur) && dur >= 0)
                     next._configWallpaperTransitionDurationMs = Math.max(0, Math.min(20000, Math.round(dur)));
+            }
+
+            // lock
+            if (data.lock && typeof data.lock === "object") {
+                const lk = data.lock;
+                if (typeof lk.quoteIcon === "string")
+                    next.lockQuoteIcon = lk.quoteIcon;
+                if (typeof lk.quoteTitle === "string")
+                    next.lockQuoteTitle = lk.quoteTitle.trim();
+                if (typeof lk.quoteSubtitle === "string")
+                    next.lockQuoteSubtitle = lk.quoteSubtitle.trim();
             }
 
             // remote

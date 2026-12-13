@@ -113,6 +113,45 @@ Singleton {
         Config.saveNotificationSettings({ showWhenLocked: !!v });
     }
 
+    Component.onCompleted: _publishNotificationCount()
+    onItemsChanged: _publishNotificationCount()
+
+    property int _lastPublishedCount: -1
+    property int _queuedCount: -1
+
+    function _publishNotificationCount() {
+        if (ShellState.standaloneModal)
+            return;
+        const n = items ? items.length : 0;
+        if (n === _lastPublishedCount && !countPublishProc.running)
+            return;
+        _queuedCount = n;
+        _flushNotificationCount();
+    }
+
+    function _flushNotificationCount() {
+        if (countPublishProc.running || _queuedCount < 0)
+            return;
+        const n = _queuedCount;
+        _queuedCount = -1;
+        _lastPublishedCount = n;
+        countPublishProc.command = [
+            "bash", "-c",
+            "path=\"$1\"; val=\"$2\"; mkdir -p \"$(dirname \"$path\")\"; tmp=\"$path.tmp.$$\"; printf '%s\\n' \"$val\" > \"$tmp\" && mv -f \"$tmp\" \"$path\"",
+            "--", Config.notificationCountStatePath, String(n)
+        ];
+        countPublishProc.running = true;
+    }
+
+    Process {
+        id: countPublishProc
+        running: false
+        onExited: {
+            if (root._queuedCount >= 0)
+                root._flushNotificationCount();
+        }
+    }
+
     readonly property var knownApps: {
         const seen = {};
         const list = [];
@@ -464,7 +503,8 @@ Singleton {
             const isCritical = notif.urgency === NotificationUrgency.Critical;
             const dndAllows = !ShellState.dndEnabled || (isCritical && root.prefAllowCriticalInDnd);
             const alertsAllowed = dndAllows && !root.isAppMuted(appName);
-            const showBanner = alertsAllowed && root.prefShowBanners && !ShellState.isPanelOpen("notifications");
+            const lockAllowsBanner = !ShellState.locked || root.prefShowWhenLocked;
+            const showBanner = alertsAllowed && lockAllowsBanner && root.prefShowBanners && !ShellState.isPanelOpen("notifications");
             if (alertsAllowed)
                 root.playNotificationSound(notif);
 

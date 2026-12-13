@@ -21,6 +21,7 @@ Commands:
     dev [DIR]                  Switch kamimusubi.service to a local checkout (default: current directory)
     prod                       Switch kamimusubi.service back to the installed package (/usr/share/kamimusubi)
     status                     Show active mode (prod/dev), shell path, and systemd user service status
+    lock                       Lock the session via Kamimusubi (falls back to hyprlock if shell is down)
     restart                    Restart kamimusubi.service
     reload                     Hot-reload Kamimusubi config and theme via IPC
     init-config                Create config from template at $KAMIMUSUBI_CONFIG or the XDG config path
@@ -167,6 +168,24 @@ case "${1:-run}" in
         ;;
     status)
         cmd_status
+        ;;
+    lock)
+        dir="$(resolve_active_dir)"
+        if /usr/bin/qs ipc -p "$dir" call lock lock >/dev/null 2>&1; then
+            exit 0
+        fi
+        if [[ -f "$dir/modal-lock.qml" ]]; then
+            mkdir -p "$RUNTIME_DIR"
+            exec flock -n "$RUNTIME_DIR/lock.flock" \
+                env QSG_RHI_BACKEND="${QSG_RHI_BACKEND:-vulkan}" \
+                MALLOC_CONF="${MALLOC_CONF:-narenas:2,dirty_decay_ms:500,muzzy_decay_ms:500}" \
+                /usr/bin/qs -p "$dir/modal-lock.qml"
+        fi
+        if command -v hyprlock >/dev/null 2>&1; then
+            exec hyprlock
+        fi
+        printf 'kamimusubi: lock failed and hyprlock is not installed\n' >&2
+        exit 1
         ;;
     restart)
         exec systemctl --user restart kamimusubi.service

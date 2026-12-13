@@ -27,7 +27,8 @@ Item {
                 unreadNotifications: ShellState.unreadNotifications,
                 dndEnabled: ShellState.dndEnabled,
                 caffeineActive: ShellState.caffeineActive,
-                recordingActive: ShellState.recordingActive
+                recordingActive: ShellState.recordingActive,
+                locked: ShellState.locked
             });
         }
     }
@@ -37,6 +38,19 @@ Item {
 
         function record(desktopId: string): string {
             return AppHistoryService.recordLaunch({ id: desktopId }) ? "queued" : "invalid desktop ID";
+        }
+    }
+
+    IpcHandler {
+        target: "lock"
+
+        function lock(): string {
+            ShellState.lockScreen();
+            return "locked";
+        }
+
+        function status(): string {
+            return ShellState.locked ? "locked" : "unlocked";
         }
     }
 

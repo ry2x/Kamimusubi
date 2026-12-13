@@ -2,7 +2,7 @@
 
 pkgname=kamimusubi
 pkgver=0.1.0
-pkgrel=4
+pkgrel=5
 pkgdesc='Wayland desktop shell built with Quickshell (Qt 6 / QML, Vulkan RHI) for Arch Linux and Hyprland'
 arch=('any')
 url='https://github.com/ry2x/Kamimusubi'
@@ -59,6 +59,7 @@ package() {
     install -Dm644 "$_repo_dir/shell.qml" "$share/shell.qml"
     install -Dm644 "$_repo_dir/modal-clipboard.qml" "$share/modal-clipboard.qml"
     install -Dm644 "$_repo_dir/modal-launcher.qml" "$share/modal-launcher.qml"
+    install -Dm644 "$_repo_dir/modal-lock.qml" "$share/modal-lock.qml"
     install -Dm644 "$_repo_dir/modal-wallpaper.qml" "$share/modal-wallpaper.qml"
     install -Dm644 "$_repo_dir/config.json.template" "$share/config.json.template"
 

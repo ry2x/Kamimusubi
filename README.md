@@ -92,6 +92,7 @@ All fields are optional. Removing a key from a valid configuration restores its 
 - `recorder`: `savePath`, `filenameFormat`, `recordAudio`, `audioSource` (`"system"` | `"mic"`)
 - `profile`: `avatarPath` (default `"~/.face"`), `handle`, `os`
 - `wallpaper`: `directory`, `autoRandom`, `intervalMinutes`, `transition` (default `"random"`), `transitionDurationMs` (`0` = preset auto; interactive changes in the Wallpaper Selector persist in `$XDG_RUNTIME_DIR/kamimusubi/wallpaper-transition.json` until reboot)
+- `lock`: `quoteIcon` (Nerd Font glyph, default `󰙴`), `quoteTitle`, `quoteSubtitle` (shown bottom-left on the Lock Screen when no media player is active)
 - `remote.outputName`: Virtual output name (default `"RMT-1"`)
 
 ### Notification sounds
@@ -110,6 +111,7 @@ Each launch multiplies previous scores by 0.99, adds one to the chosen entry and
 
 ```bash
 kamimusubi status
+kamimusubi lock
 kamimusubi restart
 kamimusubi reload
 kamimusubi dev [DIR]
