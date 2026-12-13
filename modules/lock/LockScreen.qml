@@ -28,9 +28,12 @@ Item {
     property int failedAttempts: 0
     property int shakeNonce: 0
 
-    // Keyboard layout & Caps Lock state (polled only while locked)
-    property string kbLayout: "US"
-    property bool capsLock: false
+    readonly property alias keyboard: keyboardState
+
+    LockKeyboard {
+        id: keyboardState
+        active: ShellState.locked
+    }
 
     // Background wallpaper URL (resolved on lock)
     property string wallpaperSource: ""
@@ -549,55 +552,6 @@ Item {
         }
     }
 
-    function _formatKeymap(raw) {
-        const s = (raw || "").trim();
-        if (!s)
-            return "US";
-        const low = s.toLowerCase();
-        if (low.indexOf("japanese") >= 0 || low.indexOf("japan") >= 0)
-            return "JP";
-        if (low.indexOf("english (us") >= 0 || low === "us")
-            return "US";
-        if (low.indexOf("english (uk") >= 0 || low === "gb")
-            return "UK";
-        const paren = s.match(/\(([^)]+)\)/);
-        if (paren && paren[1].length <= 4)
-            return paren[1].toUpperCase();
-        return s.slice(0, 2).toUpperCase();
-    }
-
-    Process {
-        id: kbStateProc
-        command: ["bash", "-c",
-            "hyprctl devices -j 2>/dev/null | jq -r '(.keyboards | map(select(.main == true)) | .[0] // .keyboards[0]) | \"\\(.active_keymap // \"\")\\t\\(.capsLock // false)\"' 2>/dev/null || true"
-        ]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const line = (this.text || "").trim();
-                if (!line)
-                    return;
-                const parts = line.split("\t");
-                if (parts.length >= 1 && parts[0])
-                    root.kbLayout = root._formatKeymap(parts[0]);
-                if (parts.length >= 2)
-                    root.capsLock = (parts[1].trim() === "true");
-            }
-        }
-    }
-
-    Timer {
-        id: kbPollTimer
-        interval: 350
-        running: ShellState.locked
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            if (!kbStateProc.running)
-                kbStateProc.running = true;
-        }
-    }
-
     Connections {
         target: ShellState
         function onLockedChanged() {
@@ -616,8 +570,6 @@ Item {
                 root._pendingPassword = null;
                 root._syncMediaPosition();
                 root.refreshWallpaper();
-                if (!kbStateProc.running)
-                    kbStateProc.running = true;
             } else {
                 unlockFinishTimer.stop();
                 idleReturnTimer.stop();

@@ -1728,7 +1728,7 @@ WlSessionLockSurface {
                         return "Verifying…";
                     if (controller.errorMessage.length > 0)
                         return controller.errorMessage;
-                    return controller.kbLayout + "   ·   Caps Lock " + (controller.capsLock ? "on" : "off");
+                    return controller.keyboard.label;
                 }
                 font.family: Theme.fontUi
                 font.pixelSize: Math.round(15 * surface.uiScale)
@@ -1736,7 +1736,7 @@ WlSessionLockSurface {
                 color: {
                     if (controller.authenticating)
                         return Theme.accentSubtle;
-                    if (controller.errorMessage.length > 0 || controller.capsLock)
+                    if (controller.errorMessage.length > 0 || controller.keyboard.capsLock)
                         return Theme.danger;
                     return Theme.fgMuted;
                 }
