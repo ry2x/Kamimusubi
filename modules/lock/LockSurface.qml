@@ -102,7 +102,12 @@ WlSessionLockSurface {
         ? "moon"
         : controller.weatherIconName
 
-    readonly property bool isPasswordMode: controller.mode === "password"
+    readonly property string surfaceScreenName: surface.screen ? surface.screen.name : ""
+    readonly property bool isPasswordMode: controller.mode === "password" && (
+        controller.activePasswordScreen.length > 0
+            ? controller.activePasswordScreen === surfaceScreenName
+            : (Quickshell.screens.length > 0 && surface.screen === Quickshell.screens[0])
+    )
     readonly property bool isRetryState: controller.errorMessage.length > 0 && !controller.authenticating
 
     function fmtSec(s) {
@@ -177,10 +182,29 @@ WlSessionLockSurface {
         NumberAnimation { target: surface; property: "shakeOffset"; to: 0; duration: 55; easing.type: Easing.OutCubic }
     }
 
+    onIsPasswordModeChanged: {
+        authEnterAnim.stop();
+        authExitAnim.stop();
+        if (isPasswordMode) {
+            surface._lastPwLen = controller.password.length;
+            surface.typingArcAngle = controller.password.length * 38;
+            if (passwordInput.text !== controller.password)
+                passwordInput.text = controller.password;
+            authEnterAnim.start();
+            Qt.callLater(() => {
+                passwordInput.forceActiveFocus();
+                passwordInput.cursorPosition = passwordInput.text.length;
+            });
+        } else {
+            authExitAnim.start();
+            Qt.callLater(() => { rootContainer.forceActiveFocus(); });
+        }
+    }
+
     Connections {
         target: controller
         function onShakeNonceChanged() {
-            if (controller.shakeNonce > 0)
+            if (surface.isPasswordMode && controller.shakeNonce > 0)
                 shakeAnim.restart();
         }
         function onUnlockingChanged() {
@@ -189,24 +213,15 @@ WlSessionLockSurface {
                 surfaceExitAnim.restart();
             }
         }
-        function onModeChanged() {
-            authEnterAnim.stop();
-            authExitAnim.stop();
-            if (controller.mode === "password") {
-                authEnterAnim.start();
-                Qt.callLater(() => {
-                    passwordInput.forceActiveFocus();
-                    passwordInput.cursorPosition = passwordInput.text.length;
-                });
-            } else {
-                authExitAnim.start();
-                Qt.callLater(() => { rootContainer.forceActiveFocus(); });
-            }
-        }
         function onPasswordChanged() {
             const len = controller.password.length;
             const delta = len - surface._lastPwLen;
             surface._lastPwLen = len;
+            if (!surface.isPasswordMode) {
+                if (passwordInput.text !== controller.password)
+                    passwordInput.text = controller.password;
+                return;
+            }
             if (len === 0) {
                 surface.typingArcAngle = 0;
             } else if (delta !== 0) {
@@ -225,6 +240,7 @@ WlSessionLockSurface {
 
     Component.onCompleted: {
         passwordInput.text = controller.password;
+        surface._lastPwLen = controller.password.length;
         unlockPromptProg = isPasswordMode ? 0.0 : 1.0;
         authAvatarProg = isPasswordMode ? 1.0 : 0.0;
         authUserProg = isPasswordMode ? 1.0 : 0.0;
@@ -232,10 +248,14 @@ WlSessionLockSurface {
         authMetaProg = isPasswordMode ? 1.0 : 0.0;
         surfaceEnterAnim.restart();
         controller.markSurfaceReady();
-        if (controller.mode === "password")
+        if (isPasswordMode)
             Qt.callLater(() => { passwordInput.forceActiveFocus(); });
         else
             Qt.callLater(() => { rootContainer.forceActiveFocus(); });
+    }
+
+    Component.onDestruction: {
+        controller.handleSurfaceDestroyed(surface.surfaceScreenName);
     }
 
     Item {
@@ -243,12 +263,24 @@ WlSessionLockSurface {
         anchors.fill: parent
         focus: true
 
+        HoverHandler {
+            id: surfaceHover
+            onHoveredChanged: {
+                if (hovered && controller.pointerTrackingArmed && surface.surfaceScreenName.length > 0)
+                    controller.pointerMovedScreen = surface.surfaceScreenName;
+            }
+            onPointChanged: {
+                if (hovered && controller.pointerTrackingArmed && surface.surfaceScreenName.length > 0)
+                    controller.pointerMovedScreen = surface.surfaceScreenName;
+            }
+        }
+
         Keys.onPressed: event => {
             if (controller.authenticating || controller.unlocking) {
                 event.accepted = true;
                 return;
             }
-            if (!surface.isPasswordMode) {
+            if (controller.mode !== "password") {
                 // Ignore pure modifier presses so Shift/Ctrl/Super alone don't jump unexpectedly
                 if (event.key === Qt.Key_Shift || event.key === Qt.Key_Control ||
                     event.key === Qt.Key_Alt || event.key === Qt.Key_Meta ||
@@ -257,16 +289,50 @@ WlSessionLockSurface {
                     event.key === Qt.Key_Escape) {
                     return;
                 }
+                const target = controller.resolveTargetScreen(surface.surfaceScreenName);
                 if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                    controller.openPasswordMode("");
+                    controller.openPasswordMode("", target);
                     event.accepted = true;
                     return;
                 }
-                const ch = (event.text && event.text.length > 0 && event.text.charCodeAt(0) >= 32) ? event.text : "";
-                controller.openPasswordMode(ch);
+                const hasCtrlOrAlt = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) !== 0;
+                const ch = (!hasCtrlOrAlt && event.text && event.text.length > 0 && event.text.charCodeAt(0) >= 32) ? event.text : "";
+                controller.openPasswordMode(ch, target);
                 event.accepted = true;
-            } else if (event.key === Qt.Key_Escape) {
+                return;
+            }
+
+            // Password mode is already open (possibly on another monitor if pointer drifted here):
+            // keep the password screen anchored to its opened monitor and forward keystrokes cleanly.
+            if (surface.isPasswordMode && passwordInput.activeFocus)
+                return;
+
+            if (event.key === Qt.Key_Escape) {
                 controller.returnToAmbient();
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                controller.submitPassword();
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_Backspace) {
+                if (event.modifiers & Qt.ControlModifier)
+                    controller.updatePassword("");
+                else
+                    controller.backspacePassword();
+                event.accepted = true;
+                return;
+            }
+            if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_U) {
+                controller.updatePassword("");
+                event.accepted = true;
+                return;
+            }
+            const hasCtrlOrAlt = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) !== 0;
+            if (!hasCtrlOrAlt && event.text && event.text.length > 0 && event.text.charCodeAt(0) >= 32) {
+                controller.appendPasswordChar(event.text);
                 event.accepted = true;
             }
         }
@@ -351,15 +417,17 @@ WlSessionLockSurface {
             }
         }
 
-        // Click anywhere on empty background: open password in Ambient or re-focus password input
+        // Click anywhere on empty background: open/move password screen on this monitor or re-focus input
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton
             onClicked: {
-                if (surface.isPasswordMode)
+                if (surface.isPasswordMode) {
                     passwordInput.forceActiveFocus();
-                else
-                    controller.openPasswordMode("");
+                } else if (!controller.authenticating && !controller.unlocking) {
+                    controller.pointerMovedScreen = surface.surfaceScreenName;
+                    controller.openPasswordMode("", surface.surfaceScreenName);
+                }
             }
         }
 
@@ -889,6 +957,10 @@ WlSessionLockSurface {
             MouseArea {
                 anchors.fill: parent
                 // Consume clicks so tapping card background doesn't toggle ambient/password unexpectedly
+                onClicked: {
+                    if (surface.isPasswordMode)
+                        passwordInput.forceActiveFocus();
+                }
             }
 
             // Background layer: CAVA / 40 bands aligned flush with the bottom of the progress bar (Penpot 11 gradient)
@@ -1356,10 +1428,13 @@ WlSessionLockSurface {
                 MouseArea {
                     id: unlockMa
                     anchors.fill: parent
-                    enabled: !surface.isPasswordMode
+                    enabled: !surface.isPasswordMode && !controller.authenticating && !controller.unlocking
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: controller.openPasswordMode("")
+                    onClicked: {
+                        controller.pointerMovedScreen = surface.surfaceScreenName;
+                        controller.openPasswordMode("", surface.surfaceScreenName);
+                    }
                 }
             }
 
@@ -1448,7 +1523,7 @@ WlSessionLockSurface {
                         to: 360
                         duration: 950
                         loops: Animation.Infinite
-                        running: controller.authenticating
+                        running: surface.isPasswordMode && controller.authenticating
                         onRunningChanged: {
                             if (!running)
                                 arcCanvas.spinAngle = 0;
@@ -1625,7 +1700,7 @@ WlSessionLockSurface {
                                 to: 360
                                 duration: 850
                                 loops: Animation.Infinite
-                                running: verifySpinner.visible
+                                running: surface.isPasswordMode && verifySpinner.visible
                                 onRunningChanged: if (!running) verifySpinner.rotation = 0
                             }
                         }

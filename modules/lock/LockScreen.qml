@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Networking
 import Quickshell.Services.Mpris
@@ -15,6 +16,11 @@ Item {
 
     // Shared lock state synchronized across all locked monitor surfaces
     property string mode: "ambient" // "ambient" | "password"
+    // Monitor currently displaying password input (latched on open; never follows cursor while open)
+    property string activePasswordScreen: ""
+    // Last monitor that saw active pointer entry/motion while locked (armed after initial surface map)
+    property string pointerMovedScreen: ""
+    property bool pointerTrackingArmed: false
     property string password: ""
     property bool authenticating: false
     property bool unlocking: false
@@ -260,29 +266,111 @@ Item {
         value: !!root.player && root.mediaPlaying && !root.muted
     }
 
-    function openPasswordMode(initialChar) {
+    Timer {
+        id: pointerArmTimer
+        interval: 220
+        repeat: false
+        onTriggered: root.pointerTrackingArmed = true
+    }
+
+    function _hasScreen(name) {
+        if (!name || name.length === 0)
+            return false;
+        const screens = Quickshell.screens;
+        if (!screens)
+            return false;
+        for (let i = 0; i < screens.length; i++) {
+            if (screens[i] && screens[i].name === name)
+                return true;
+        }
+        return false;
+    }
+
+    function resolveTargetScreen(fallbackName) {
+        if (_hasScreen(pointerMovedScreen))
+            return pointerMovedScreen;
+        const hyprName = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "";
+        if (_hasScreen(hyprName))
+            return hyprName;
+        if (_hasScreen(fallbackName))
+            return fallbackName;
+        const screens = Quickshell.screens;
+        return (screens && screens.length > 0 && screens[0]) ? screens[0].name : "";
+    }
+
+    function openPasswordMode(initialChar, screenName) {
+        if (authenticating || unlocking)
+            return;
+        const target = (screenName && _hasScreen(screenName))
+            ? screenName
+            : resolveTargetScreen(screenName);
+        if (target.length > 0)
+            activePasswordScreen = target;
         if (mode !== "password") {
             mode = "password";
             errorMessage = "";
         }
-        if (initialChar && initialChar.length > 0 && !authenticating) {
+        if (initialChar && initialChar.length > 0) {
             password += initialChar;
             errorMessage = "";
         }
         idleReturnTimer.restart();
     }
 
+    function appendPasswordChar(ch) {
+        if (authenticating || unlocking || !ch || ch.length === 0)
+            return;
+        password += ch;
+        if (errorMessage.length > 0)
+            errorMessage = "";
+        idleReturnTimer.restart();
+    }
+
+    function backspacePassword() {
+        if (authenticating || unlocking)
+            return;
+        if (password.length > 0) {
+            password = password.slice(0, -1);
+            if (errorMessage.length > 0)
+                errorMessage = "";
+        }
+        idleReturnTimer.restart();
+    }
+
     function returnToAmbient() {
-        if (authenticating)
+        if (authenticating || unlocking)
             return;
         password = "";
         errorMessage = "";
         mode = "ambient";
+        activePasswordScreen = "";
         idleReturnTimer.stop();
     }
 
+    function handleSurfaceDestroyed(screenName) {
+        if (!screenName || screenName.length === 0)
+            return;
+        if (pointerMovedScreen === screenName)
+            pointerMovedScreen = "";
+        if (mode === "password" && activePasswordScreen === screenName) {
+            const hyprName = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "";
+            if (hyprName && hyprName !== screenName && _hasScreen(hyprName)) {
+                activePasswordScreen = hyprName;
+                return;
+            }
+            const screens = Quickshell.screens || [];
+            for (let i = 0; i < screens.length; i++) {
+                if (screens[i] && screens[i].name && screens[i].name !== screenName) {
+                    activePasswordScreen = screens[i].name;
+                    return;
+                }
+            }
+            activePasswordScreen = "";
+        }
+    }
+
     function updatePassword(nextText) {
-        if (authenticating)
+        if (authenticating || unlocking)
             return;
         password = nextText;
         if (nextText.length > 0 && errorMessage.length > 0)
@@ -353,6 +441,7 @@ Item {
         onTriggered: {
             root.unlocking = false;
             root.mode = "ambient";
+            root.activePasswordScreen = "";
             ShellState.locked = false;
         }
     }
@@ -439,6 +528,8 @@ Item {
         notifCountFile.reload();
         weatherSnapFile.reload();
         _syncMediaPosition();
+        if (ShellState.locked && !pointerTrackingArmed && !pointerArmTimer.running)
+            pointerArmTimer.restart();
     }
 
     Process {
@@ -514,6 +605,10 @@ Item {
                 unlockFinishTimer.stop();
                 root.unlocking = false;
                 root.mode = "ambient";
+                root.activePasswordScreen = "";
+                root.pointerMovedScreen = "";
+                root.pointerTrackingArmed = false;
+                pointerArmTimer.restart();
                 root.password = "";
                 root.errorMessage = "";
                 root.authenticating = false;
@@ -526,6 +621,10 @@ Item {
             } else {
                 unlockFinishTimer.stop();
                 idleReturnTimer.stop();
+                pointerArmTimer.stop();
+                root.pointerTrackingArmed = false;
+                root.activePasswordScreen = "";
+                root.pointerMovedScreen = "";
                 root.unlocking = false;
                 root.password = "";
                 root.errorMessage = "";
