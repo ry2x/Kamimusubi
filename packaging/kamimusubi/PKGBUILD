@@ -2,7 +2,7 @@
 
 pkgname=kamimusubi
 pkgver=0.1.0
-pkgrel=10
+pkgrel=11
 pkgdesc='Wayland desktop shell built with Quickshell (Qt 6 / QML, Vulkan RHI) for Arch Linux and Hyprland'
 arch=('any')
 url='https://github.com/ry2x/Kamimusubi'
@@ -12,7 +12,7 @@ depends=(
     'hyprland'
     'matugen'
     'python'
-    'python-numpy'
+    'cava'
     'jq'
     'imagemagick'
     'libvips'
@@ -46,7 +46,6 @@ optdepends=(
     'power-profiles-daemon: power profile switching in Control Center'
     'networkmanager: Wi-Fi management in Control Center'
     'bluez: Bluetooth management in Control Center'
-    'cava: alternative audio spectrum backend'
     'paru: AUR update count and upgrade support'
     'par_tui: default TUI package updater'
 )

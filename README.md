@@ -39,7 +39,7 @@ systemctl --user enable --now kamimusubi.service
 
 ### Optional Packages (AUR / Hardware-Specific)
 
-Core runtime dependencies (`quickshell`, `hyprland`, `matugen`, `python`, `python-numpy`, `jq`, `imagemagick`, `libvips`, `cliphist`, `wl-clipboard`, `wf-recorder`, `slurp`, `zenity`, `pipewire`, `wireplumber`, `libpulse`, `libcanberra`, `gtk3`, `playerctl`, `pacman-contrib`, `inter-font`, `noto-fonts-cjk`, `ttf-jetbrains-mono-nerd`) are declared in `PKGBUILD` `depends`.
+Core runtime dependencies (`quickshell`, `hyprland`, `matugen`, `python`, `cava`, `jq`, `imagemagick`, `libvips`, `cliphist`, `wl-clipboard`, `wf-recorder`, `slurp`, `zenity`, `pipewire`, `wireplumber`, `libpulse`, `libcanberra`, `gtk3`, `playerctl`, `pacman-contrib`, `pam`, `util-linux`, `inter-font`, `noto-fonts-cjk`, `ttf-jetbrains-mono-nerd`) are declared in `PKGBUILD` `depends`.
 
 Optional packages declared in `optdepends`:
 
@@ -47,7 +47,7 @@ Optional packages declared in `optdepends`:
 - AI Drawing transitions (opt-in): `skwd-deck-bin` + `skwd-drawing-model` (pre-generate caches with `mikahayahi theme bake-drawing`)
 - Screenshot capture: `hyprcrop`
 - Monitor brightness: `ddcutil` (desktop monitors; requires `i2c` group) and/or `brightnessctl` (laptop backlights)
-- System controls: `power-profiles-daemon`, `networkmanager`, `bluez`, `cava`, `paru`, `par_tui`
+- System controls: `power-profiles-daemon`, `networkmanager`, `bluez`, `paru`, `par_tui`
 
 ## Development Workflow (`dev` / `prod` Mode)
 
