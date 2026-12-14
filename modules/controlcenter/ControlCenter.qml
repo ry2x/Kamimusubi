@@ -25,6 +25,15 @@ PanelWindow {
     property string _lastAudioPopupMode: "output"
     property real popupAnchorY: 160
 
+    function togglePopup(name, anchorY) {
+        if (activePopup === name) {
+            activePopup = "";
+        } else {
+            popupAnchorY = anchorY;
+            activePopup = name;
+        }
+    }
+
     onActivePopupChanged: {
         if (activePopup === "audio-output")
             _lastAudioPopupMode = "output";
@@ -124,6 +133,13 @@ PanelWindow {
         const icon = next === PowerProfile.Performance ? "zap" : (next === PowerProfile.PowerSaver ? "leaf" : "gauge");
         const label = next === PowerProfile.Performance ? "Performance" : (next === PowerProfile.PowerSaver ? "Power Saver" : "Balanced");
         ShellState.showPowerProfileOsd(icon, label, next === PowerProfile.Performance);
+    }
+
+    // Both media cards share one spectrum binding for this panel's lifetime.
+    Binding {
+        target: CavaService
+        property: "active"
+        value: !!MediaService.player
     }
 
     PwObjectTracker {
@@ -354,14 +370,7 @@ PanelWindow {
                         compact: win.isCompact
                         sourcePopupOpen: win.activePopup === "media-source"
                         onOpenDetails: win.subpage = "media"
-                        onRequestSourcePopup: triggerBottomY => {
-                            if (win.activePopup === "media-source") {
-                                win.activePopup = "";
-                            } else {
-                                win.popupAnchorY = triggerBottomY;
-                                win.activePopup = "media-source";
-                            }
-                        }
+                        onRequestSourcePopup: y => win.togglePopup("media-source", y)
                     }
 
                     // Resources Summary (Penpot 20 / 25: 112px rings in Regular, 48px inline in Compact)
@@ -1032,101 +1041,13 @@ PanelWindow {
                 NumberAnimation { target: subpageColumn; property: "opacity"; from: 0.35; to: 1.0; duration: 180; easing.type: Easing.OutCubic }
             }
 
-            Column {
+            ControlCenterPages {
                 id: subpageColumn
                 width: parent.width
-                spacing: win.isCompact ? 8 : 10
-
-                WifiPage {
-                    visible: win.renderedSubpage === "wifi"
-                    width: parent.width
-                    onBack: win.subpage = "home"
-                }
-
-                BluetoothPage {
-                    visible: win.renderedSubpage === "bluetooth"
-                    width: parent.width
-                    onBack: win.subpage = "home"
-                }
-
-                PowerProfilePage {
-                    visible: win.renderedSubpage === "power-profile"
-                    width: parent.width
-                    onBack: win.subpage = "home"
-                }
-
-                CaffeinePage {
-                    visible: win.renderedSubpage === "caffeine"
-                    width: parent.width
-                    onBack: win.subpage = "home"
-                }
-
-                AudioPage {
-                    visible: win.renderedSubpage === "audio"
-                    width: parent.width
-                    openPopupMode: win.activePopup === "audio-output" ? "output" : (win.activePopup === "audio-input" ? "input" : "")
-                    onBack: win.subpage = "home"
-                    onRequestDevicePopup: (mode, triggerBottomY) => {
-                        const target = mode === "input" ? "audio-input" : "audio-output";
-                        if (win.activePopup === target) {
-                            win.activePopup = "";
-                        } else {
-                            win.popupAnchorY = triggerBottomY;
-                            win.activePopup = target;
-                        }
-                    }
-                }
-
-                DisplayPage {
-                    visible: win.renderedSubpage === "display"
-                    width: parent.width
-                    onBack: win.subpage = "home"
-                }
-
-                MediaPage {
-                    visible: win.renderedSubpage === "media"
-                    width: parent.width
-                    sourcePopupOpen: win.activePopup === "media-source"
-                    onBack: win.subpage = "home"
-                    onRequestSourcePopup: triggerBottomY => {
-                        if (win.activePopup === "media-source") {
-                            win.activePopup = "";
-                        } else {
-                            win.popupAnchorY = triggerBottomY;
-                            win.activePopup = "media-source";
-                        }
-                    }
-                }
-
-                ResourcesPage {
-                    visible: win.renderedSubpage === "resources"
-                    width: parent.width
-                    onBack: win.subpage = "home"
-                }
-
-                UpdatesPage {
-                    visible: win.renderedSubpage === "updates"
-                    width: parent.width
-                    onBack: win.subpage = "home"
-                }
-
-                BatteryPage {
-                    visible: win.renderedSubpage === "battery"
-                    width: parent.width
-                    onBack: win.subpage = "home"
-                }
-
-                PowerPage {
-                    visible: win.renderedSubpage === "power"
-                    width: parent.width
-                    onBack: win.subpage = "home"
-                }
-
-                SettingsPage {
-                    visible: win.renderedSubpage === "settings"
-                    width: parent.width
-                    onBack: win.subpage = "home"
-                }
+                page: win.renderedSubpage
+                activePopup: win.activePopup
+                onBack: win.subpage = "home"
+                onRequestPopup: (name, y) => win.togglePopup(name, y)
             }
         }
 

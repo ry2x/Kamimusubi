@@ -7,7 +7,7 @@ import "../../services"
 import "../common"
 
 // Penpot 07 / Notifications Dark (NC / dark / all, compact, DND duration, details, settings, Today context)
-// Same-app stacked groups inside Notification Center with smooth accordion unfold/fold & Column move transitions.
+// Virtualized history with expandable same-app groups.
 PanelWindow {
     id: win
 
@@ -15,7 +15,6 @@ PanelWindow {
     property string subview: "list"         // "list" | "settings" | "today"
     property int detailId: -1               // >= 0 when viewing expanded notification detail
     property bool dndPopupOpen: false
-    property var expandedGroups: ({})       // { "today:AppName": true }
 
     readonly property bool showContext: screen ? (screen.width >= 1150) : true
     readonly property int maxPanelHeight: screen ? Math.max(520, screen.height - 24) : 1000
@@ -28,53 +27,10 @@ PanelWindow {
         return all;
     }
 
-    function _groupByApp(sectionKey, list) {
-        const order = [];
-        const buckets = {};
-        for (let i = 0; i < list.length; i++) {
-            const it = list[i];
-            const app = it.appName || "Notification";
-            if (!buckets[app]) {
-                buckets[app] = [];
-                order.push(app);
-            }
-            buckets[app].push(it);
-        }
-        const groups = [];
-        for (let i = 0; i < order.length; i++) {
-            const app = order[i];
-            groups.push({
-                groupKey: sectionKey + ":" + app,
-                appName: app,
-                entries: buckets[app]
-            });
-        }
-        return groups;
-    }
-
-    readonly property var todayGroups: _groupByApp("today", filteredItems.filter(it => NotificationService.isToday(it.timestamp)))
-    readonly property var earlierGroups: _groupByApp("earlier", filteredItems.filter(it => !NotificationService.isToday(it.timestamp)))
-
     readonly property var detailEntry: {
         if (detailId < 0)
             return null;
         return NotificationService.items.find(it => it.id === detailId) || null;
-    }
-
-    function toggleGroup(groupKey) {
-        const next = Object.assign({}, expandedGroups);
-        next[groupKey] = !next[groupKey];
-        expandedGroups = next;
-    }
-
-    function isGroupExpanded(groupKey) {
-        return !!expandedGroups[groupKey];
-    }
-
-    function removeGroup(entries) {
-        if (!entries || entries.length === 0)
-            return;
-        NotificationService.removeItems(entries.map(e => e.id));
     }
 
     onDetailEntryChanged: {
@@ -521,6 +477,7 @@ PanelWindow {
                                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                                         onClicked: {
                                             win.filterMode = modelData.id;
+                                            history.positionViewAtBeginning();
                                             win.detailId = -1;
                                         }
                                     }
@@ -717,89 +674,18 @@ PanelWindow {
                         }
                     }
 
-                    // Grouped Scrollable History (zero-overlap Accordion Groups + smooth Column move transition)
-                    Flickable {
-                        id: historyFlick
+                    NotificationHistory {
+                        id: history
                         visible: opacity > 0.01
                         opacity: !win.detailEntry ? 1.0 : 0.0
                         anchors.fill: parent
-                        contentWidth: width
-                        contentHeight: historyCol.implicitHeight
-                        clip: true
-                        boundsBehavior: Flickable.StopAtBounds
+                        entries: win.filteredItems
+                        onOpenEntry: id => {
+                            NotificationService.markRead(id);
+                            win.detailId = id;
+                        }
 
                         Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-
-                        Column {
-                            id: historyCol
-                            width: historyFlick.width
-                            spacing: 10
-
-                            move: Transition {
-                                NumberAnimation {
-                                    properties: "y"
-                                    duration: 220
-                                    easing.type: Easing.OutCubic
-                                }
-                            }
-
-                            // TODAY section
-                            Text {
-                                visible: win.todayGroups.length > 0
-                                text: "TODAY"
-                                font.family: Theme.fontUi
-                                font.pixelSize: 11
-                                font.weight: Font.DemiBold
-                                color: Theme.fgMuted
-                            }
-
-                            Repeater {
-                                model: win.todayGroups
-                                delegate: NotificationGroup {
-                                    required property var modelData
-                                    width: historyCol.width
-                                    group: modelData
-                                    expanded: win.isGroupExpanded(modelData.groupKey)
-                                    onToggleExpand: win.toggleGroup(modelData.groupKey)
-                                    onClearGroup: win.removeGroup(modelData.entries)
-                                    onOpenEntry: id => {
-                                        NotificationService.markRead(id);
-                                        win.detailId = id;
-                                    }
-                                    onDismissEntry: id => NotificationService.removeItem(id)
-                                    onInvokeEntryAction: (id, actId) => NotificationService.invokeAction(id, actId)
-                                }
-                            }
-
-                            // EARLIER section
-                            Text {
-                                visible: win.earlierGroups.length > 0
-                                topPadding: win.todayGroups.length > 0 ? 6 : 0
-                                text: "EARLIER"
-                                font.family: Theme.fontUi
-                                font.pixelSize: 11
-                                font.weight: Font.DemiBold
-                                color: Theme.fgMuted
-                            }
-
-                            Repeater {
-                                model: win.earlierGroups
-                                delegate: NotificationGroup {
-                                    required property var modelData
-                                    width: historyCol.width
-                                    group: modelData
-                                    expanded: win.isGroupExpanded(modelData.groupKey)
-                                    onToggleExpand: win.toggleGroup(modelData.groupKey)
-                                    onClearGroup: win.removeGroup(modelData.entries)
-                                    onOpenEntry: id => {
-                                        NotificationService.markRead(id);
-                                        win.detailId = id;
-                                    }
-                                    onDismissEntry: id => NotificationService.removeItem(id)
-                                    onInvokeEntryAction: (id, actId) => NotificationService.invokeAction(id, actId)
-                                }
-                            }
-                        }
                     }
 
                     // Inline Expanded Detail View

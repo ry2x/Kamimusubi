@@ -22,12 +22,6 @@ Rectangle {
     readonly property bool isPlaying: !!(player && player.isPlaying)
     readonly property bool canSeek: !!(player && player.canSeek && player.length > 0)
 
-    Binding {
-        target: CavaService
-        property: "active"
-        value: !!root.player
-    }
-
     function fmtSec(s) {
         if (!s || isNaN(s) || s < 0)
             return "0:00";

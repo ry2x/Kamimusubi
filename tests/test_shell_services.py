@@ -35,6 +35,7 @@ import Quickshell.Io
 import "core"
 import "services"
 import "modules/controlcenter"
+import "modules/notifications"
 import "modules/lock"
 
 ShellRoot {
@@ -331,3 +332,163 @@ esac
 """, HYPRLAND_INSTANCE_SIGNATURE="test")
         self.assertEqual((self.base / "actions").read_text().splitlines(),
                          ["eval hl.dispatch(hl.dsp.exit())", "poweroff"])
+
+    def test_control_center_loads_pages_on_demand(self):
+        self.stub("nmcli", 'sleep 0.5; echo done > "$HOME/connected"')
+        self.stub("ddcutil", 'exit 1')
+        self.stub("brightnessctl", 'exit 1')
+        log = self.run_qml("""
+    FloatingWindow {
+        visible: true; implicitWidth: 420; implicitHeight: 800
+        ControlCenterPages {
+            id: pages
+            width: 388
+            page: ""
+            activePopup: ""
+            onBack: page = ""
+            onRequestPopup: (name, y) => activePopup = name
+        }
+    }
+    Timer {
+        interval: 100; running: true; repeat: true
+        property int step: 0
+        property var wifi: null
+        property var names: ["bluetooth", "power-profile", "caffeine", "audio", "display",
+                             "media", "resources", "updates", "battery", "power", "settings"]
+        function loaded() { return Array.from(pages.children).filter(loader => loader.item); }
+        onTriggered: {
+            const current = loaded();
+            if (step === 0) {
+                if (current.length) return finish(false);
+                pages.page = "wifi";
+            } else if (step === 1) {
+                if (current.length !== 1) return finish(false);
+                wifi = current[0].item;
+                wifi.passwordTargetSsid = "test";
+                wifi.passwordInput = "sample";
+                wifi.back();
+            } else if (step === 2) {
+                if (current.length !== 1 || !wifi || wifi.visible) return finish(false);
+                pages.page = "wifi";
+            } else if (step === 3) {
+                if (current[0].item !== wifi || wifi.passwordInput !== "sample") return finish(false);
+                wifi.submitPassword();
+                pages.page = "settings";
+            } else if (step === 4) {
+                if (current.length !== 2 || !wifi.connectingPassword) return finish(false);
+                pages.page = "";
+            } else if (step === 5) {
+                if (wifi) return;
+                if (current.length) return finish(false);
+                pages.page = names[0];
+            } else if (step < 6 + names.length) {
+                if (current.length !== 1 || current[0].item.width !== 388 || pages.implicitHeight <= 0)
+                    return finish(false);
+                const item = current[0].item;
+                if (pages.page === "audio") {
+                    item.requestDevicePopup("input", 42);
+                    if (item.openPopupMode !== "input") return finish(false);
+                } else if (pages.page === "media") {
+                    item.requestSourcePopup(42);
+                    if (!item.sourcePopupOpen) return finish(false);
+                } else if (pages.page === "settings") {
+                    item.showFeedback("Saved");
+                }
+                pages.page = names[step - 5] || "";
+            } else if (step === 6 + names.length) {
+                if (current.length !== 1 || current[0].visible || current[0].item.feedbackText !== "Saved")
+                    return finish(false);
+                current[0].item.feedbackText = "";
+            } else {
+                return finish(current.length === 0);
+            }
+            step++;
+        }
+    }
+""")
+        self.assertNotRegex(log, "Binding loop|TypeError|ReferenceError")
+        self.assertTrue((self.base / "connected").exists())
+
+    def test_history_virtualizes_groups_and_preserves_position(self):
+        log = self.run_qml("""
+    FloatingWindow {
+        visible: true; implicitWidth: 388; implicitHeight: 360
+        NotificationHistory {
+            id: history
+            anchors.fill: parent
+            entries: NotificationService.items
+        }
+    }
+    Timer {
+        interval: 120; running: true; repeat: true
+        property int step: 0
+        property var anchor: null
+        onTriggered: {
+            history.forceLayout();
+            const ns = NotificationService;
+            switch (step++) {
+            case 0:
+                const items = [];
+                for (let i = 0; i < 60; ++i) {
+                    items.push({id: i, appName: "App" + i, summary: "Message", body: "Body",
+                                image: "", appIcon: "", actions: [], unread: true,
+                                timestamp: Date.now(), urgency: 1});
+                }
+                items.push(Object.assign({}, items[30], {id: 60}));
+                items.push(Object.assign({}, items[30], {id: 61, timestamp: 1}));
+                ns.items = items;
+                break;
+            case 1:
+                if (history.count !== 61 || history.itemAtIndex(30) ||
+                    history.groups["today:App0"].heading !== "TODAY" ||
+                    history.groups["earlier:App30"].heading !== "EARLIER")
+                    return finish(false);
+                history.positionViewAtIndex(30, ListView.Beginning);
+                break;
+            case 2:
+                anchor = history.itemAtIndex(30);
+                if (!anchor) return finish(false);
+                history.toggleGroup(anchor.groupKey);
+                ns.markRead(30);
+                break;
+            case 3:
+                if (history.itemAtIndex(30) !== anchor || anchor.dataGroup.entries[0].unread)
+                    return finish(false);
+                ns.removeItem(0);
+                break;
+            case 4:
+                if (!anchor || history.itemAtIndex(29) !== anchor || history.atYBeginning)
+                    return finish(false);
+                history.positionViewAtBeginning();
+                break;
+            case 5:
+                if (history.itemAtIndex(29)) return finish(false);
+                history.positionViewAtIndex(29, ListView.Beginning);
+                break;
+            case 6:
+                const row = history.itemAtIndex(29);
+                const group = Array.from(row.children).find(child => child instanceof NotificationGroup);
+                if (!group || !group.expanded) return finish(false);
+                group.clearGroup();
+                break;
+            case 7:
+                if (history.groups["today:App30"] || ns.items.length !== 59 ||
+                    !history.groups["earlier:App30"]) return finish(false);
+                ns.clearAll();
+                break;
+            case 8:
+                if (history.count) return finish(false);
+                ns.undoClear();
+                break;
+            case 9:
+                if (history.count !== Config.notificationsMaxCount) return finish(false);
+                history.entries = ns.items.filter(entry => entry.id === 1);
+                break;
+            case 10:
+                finish(history.count === 1 && history.groups["today:App1"].heading === "TODAY");
+                break;
+            }
+        }
+    }
+""")
+        self.assertNotRegex(log, "Binding loop|TypeError|ReferenceError")
