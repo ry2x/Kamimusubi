@@ -44,6 +44,7 @@ Singleton {
     readonly property string themePath: cacheDir + "/theme.json"
     readonly property string launcherBgPath: cacheDir + "/launcher_bg.png"
     readonly property string appHistoryPath: stateDir + "/app-history.json"
+    readonly property string emojiRecentPath: stateDir + "/emoji-recent.json"
     readonly property string caffeineStatePath: runtimeDir + "/caffeine-mode"
     readonly property string wallpaperTransitionStatePath: runtimeDir + "/wallpaper-transition.json"
     readonly property string notificationCountStatePath: runtimeDir + "/notifications-count"

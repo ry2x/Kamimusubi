@@ -10,6 +10,7 @@ A Wayland desktop shell built with [Quickshell](https://quickshell.org/) (Qt 6 /
 - **Process-Isolated Modals**: Heavy overlays run as standalone one-shot `qs` processes that exit immediately on close, returning GPU/RAM allocations back to the OS:
   - **Application Launcher** (`modal-launcher.qml`): ImageMagick diagonal-cut wallpaper artwork, frecency history with per-launch aging (`0.99`), multi-keyword search, Google fallback row, and IME preedit handling.
   - **Clipboard History** (`modal-clipboard.qml`): `cliphist` + `wl-copy` integration, `vipsthumbnail` WebP list thumbnails, full text & image preview, type filters, verified deletion/clear recovery flows, and confirmation modal.
+  - **Emoji Picker** (`modal-emoji.qml`): Packaged Unicode CLDR catalog (English + Japanese search), 10-category icon strip (`Recent` + 9 Unicode groups), virtualized 10-column grid with keyboard navigation (`← ↑ ↓ →`, `Tab`, `Enter`, `Esc`), live Preview pane (glyph, name, Unicode, keywords, copy action), and atomic MRU recent history persisted to `~/.local/state/kamimusubi/emoji-recent.json`.
   - **Wallpaper Selector** (`modal-wallpaper.qml`): Animated 3D coverflow selector with pre-cached WebP thumbnails, mixed-monitor detection, search, folder picker, and searchable `skwd-paper-v2` transition & duration picker (persisted in tmpfs until reboot; opt-in `Drawing` / `Drawing (Rainbow)` when `skwd-deck-bin` + `skwd-drawing-model` are installed).
   - **Session Lock Screen** (`modal-lock.qml`): Native Wayland `ext-session-lock-v1` (`WlSessionLock`) + PAM (`/etc/pam.d/login`) lock screen launched inside an independent `systemd --user` scope (`scripts/launch-lock.sh`) so restarting or crashing `kamimusubi.service` never tears down an active lock. Displays Matugen-themed contrast scrims over the active wallpaper, clock/date/weather, compact 40-band CAVA media player (or configurable bottom-left quote when idle), mic & volume controls with hover popovers, and notification count only.
 - **Live Matugen Theme & Config**: Watches `~/.cache/kamimusubi/theme.json` and `~/.config/kamimusubi/config.json` via `FileView` for instant live updates.
@@ -39,7 +40,7 @@ systemctl --user enable --now kamimusubi.service
 
 ### Optional Packages (AUR / Hardware-Specific)
 
-Core runtime dependencies (`quickshell`, `hyprland`, `matugen`, `python`, `cava`, `jq`, `imagemagick`, `libvips`, `cliphist`, `wl-clipboard`, `wf-recorder`, `slurp`, `zenity`, `pipewire`, `wireplumber`, `libpulse`, `libcanberra`, `gtk3`, `playerctl`, `pacman-contrib`, `pam`, `util-linux`, `inter-font`, `noto-fonts-cjk`, `ttf-jetbrains-mono-nerd`) are declared in `PKGBUILD` `depends`.
+Core runtime dependencies (`quickshell`, `hyprland`, `matugen`, `python`, `cava`, `jq`, `imagemagick`, `libvips`, `cliphist`, `wl-clipboard`, `wf-recorder`, `slurp`, `zenity`, `pipewire`, `wireplumber`, `libpulse`, `libcanberra`, `gtk3`, `playerctl`, `pacman-contrib`, `pam`, `util-linux`, `inter-font`, `noto-fonts-cjk`, `noto-fonts-emoji`, `ttf-jetbrains-mono-nerd`) are declared in `PKGBUILD` `depends`.
 
 Optional packages declared in `optdepends`:
 

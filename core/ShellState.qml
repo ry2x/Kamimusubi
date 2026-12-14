@@ -8,7 +8,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    // Active overlay panel: "" | "launcher" | "control-center" | "notifications" | "wallpaper" | "clipboard" | "tray"
+    // Active overlay panel: "" | "launcher" | "control-center" | "notifications" | "wallpaper" | "clipboard" | "emoji" | "tray"
     property string activePanel: ""
     property string controlCenterSubpage: "home"
     property bool trayOpenFcitxMenu: false
@@ -96,7 +96,7 @@ Singleton {
         onTriggered: root._syncLockStateFromSystem()
     }
 
-    readonly property var isolatedModalPanels: ["launcher", "clipboard", "wallpaper"]
+    readonly property var isolatedModalPanels: ["launcher", "clipboard", "wallpaper", "emoji"]
     property var _pendingModal: null
 
     function isIsolatedModal(name) {

@@ -13,3 +13,4 @@ singleton CavaService 1.0 CavaService.qml
 singleton AppHistoryService 1.0 AppHistoryService.qml
 singleton MediaService 1.0 MediaService.qml
 singleton PowerService 1.0 PowerService.qml
+singleton EmojiService 1.0 EmojiService.qml

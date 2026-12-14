@@ -2,7 +2,7 @@
 
 pkgname=kamimusubi
 pkgver=0.1.0
-pkgrel=11
+pkgrel=12
 pkgdesc='Wayland desktop shell built with Quickshell (Qt 6 / QML, Vulkan RHI) for Arch Linux and Hyprland'
 arch=('any')
 url='https://github.com/ry2x/Kamimusubi'
@@ -32,6 +32,7 @@ depends=(
     'util-linux'
     'inter-font'
     'noto-fonts-cjk'
+    'noto-fonts-emoji'
     'ttf-jetbrains-mono-nerd'
 )
 optdepends=(
@@ -60,6 +61,7 @@ package() {
     # Root QML entrypoints and config template
     install -Dm644 "$_repo_dir/shell.qml" "$share/shell.qml"
     install -Dm644 "$_repo_dir/modal-clipboard.qml" "$share/modal-clipboard.qml"
+    install -Dm644 "$_repo_dir/modal-emoji.qml" "$share/modal-emoji.qml"
     install -Dm644 "$_repo_dir/modal-launcher.qml" "$share/modal-launcher.qml"
     install -Dm644 "$_repo_dir/modal-lock.qml" "$share/modal-lock.qml"
     install -Dm644 "$_repo_dir/modal-wallpaper.qml" "$share/modal-wallpaper.qml"
