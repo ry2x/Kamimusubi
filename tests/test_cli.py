@@ -34,16 +34,16 @@ class CliTest(unittest.TestCase):
         return result.stdout
 
     def test_run_records_path_and_executes_qs(self):
-        self.stub("mock-qs", """printf '%s\\n' "$@" "$KAMIMUSUBI_DIR" "$KAMIMUSUBI_CLI" "$QSG_RHI_BACKEND" "$MALLOC_CONF"
+        self.stub("mock-qs", """printf '%s\\n' "$@" "$KAMIMUSUBI_DIR" "$KAMIMUSUBI_CLI" "$QSG_RHI_BACKEND" "$QSG_RENDER_LOOP" "$MALLOC_CONF"
 exit 7""")
         result = self.invoke(binary=MOCK_CLI, code=7)
         self.assertEqual(result.splitlines(), ["-p", str(self.shell), str(self.shell), str(MOCK_CLI),
-                                              "vulkan", "narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:1000"])
+                                              "vulkan", "basic", "narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:1000"])
         (self.home / "shell.qml").touch()
         link = self.home / "link"
         link.symlink_to(self.home)
-        result = self.invoke("run", link, binary=MOCK_CLI, code=7, QSG_RHI_BACKEND="custom", MALLOC_CONF="user")
-        self.assertEqual(result.splitlines(), ["-p", str(self.home), str(self.home), str(MOCK_CLI), "custom", "user"])
+        result = self.invoke("run", link, binary=MOCK_CLI, code=7, QSG_RHI_BACKEND="custom", QSG_RENDER_LOOP="threaded", MALLOC_CONF="user")
+        self.assertEqual(result.splitlines(), ["-p", str(self.home), str(self.home), str(MOCK_CLI), "custom", "threaded", "user"])
         self.invoke("run", "absent", binary=MOCK_CLI, code=1)
         self.assertEqual((self.runtime / "shell-dir").read_text(), str(self.home) + "\n")
         self.assertEqual(self.invoke("path").strip(), str(self.home))

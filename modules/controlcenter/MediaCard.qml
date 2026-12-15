@@ -31,20 +31,29 @@ Rectangle {
         return m + ":" + String(rem).padStart(2, "0");
     }
 
+    // Resolve player icon directly from icon theme names to avoid loading DesktopEntries
+    // (and watching all .desktop files) into the resident shell process.
     function resolvePlayerIcon(p) {
         if (!p) return "";
         const cands = [];
-        if (p.desktopEntry) cands.push(p.desktopEntry);
+        function addCand(v) {
+            if (!v || cands.indexOf(v) >= 0) return;
+            cands.push(v);
+        }
+        if (p.desktopEntry) {
+            const de = String(p.desktopEntry).replace(/\.desktop$/i, "");
+            addCand(de);
+            addCand(de.toLowerCase());
+            const tail = de.split(".").pop();
+            addCand(tail);
+            addCand(tail.toLowerCase());
+        }
         if (p.identity) {
-            cands.push(p.identity.toLowerCase().replace(/\s+/g, "-"));
-            cands.push(p.identity.toLowerCase().split(/\s+/)[0]);
+            const lower = String(p.identity).toLowerCase().trim();
+            addCand(lower.replace(/\s+/g, "-"));
+            addCand(lower.split(/\s+/)[0]);
         }
         for (let i = 0; i < cands.length; i++) {
-            const de = DesktopEntries.byId(cands[i]);
-            if (de && de.icon) {
-                const resolved = Quickshell.iconPath(de.icon, true);
-                if (resolved) return resolved;
-            }
             const direct = Quickshell.iconPath(cands[i], true);
             if (direct) return direct;
         }
@@ -273,6 +282,7 @@ Rectangle {
                             visible: root.playerIconSource.length > 0 && status === Image.Ready
                             source: root.playerIconSource
                             sourceSize: Qt.size(32, 32)
+                            cache: false
                             fillMode: Image.PreserveAspectFit
                             smooth: true
                         }

@@ -101,6 +101,7 @@ Rectangle {
                     height: 20
                     source: root.resolvedIconUrl
                     sourceSize: Qt.size(40, 40)
+                    cache: false
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
                     smooth: true

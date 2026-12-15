@@ -90,13 +90,17 @@ PanelWindow {
             anchors.bottom: parent.bottom
             width: 280
             contentWidth: width
-            contentHeight: ctxCol.implicitHeight
+            contentHeight: ctxColLoader.item ? ctxColLoader.item.implicitHeight : 0
             clip: true
             boundsBehavior: Flickable.StopAtBounds
 
-            ContextColumn {
-                id: ctxCol
+            Loader {
+                id: ctxColLoader
+                active: win.showContext
                 width: parent.width
+                sourceComponent: ContextColumn {
+                    width: ctxColLoader.width
+                }
             }
         }
 
@@ -124,7 +128,7 @@ PanelWindow {
                 anchors.fill: parent
                 anchors.margins: 16
                 contentWidth: width
-                contentHeight: settingsPage.implicitHeight
+                contentHeight: settingsPageLoader.item ? settingsPageLoader.item.implicitHeight : 0
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
 
@@ -136,11 +140,15 @@ PanelWindow {
                 }
                 Behavior on opacity { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
 
-                NotificationSettingsPage {
-                    id: settingsPage
+                Loader {
+                    id: settingsPageLoader
+                    active: win.subview === "settings" || settingsFlick.opacity > 0.01
                     width: parent.width
-                    onBack: win.subview = "list"
-                    onClosePanel: ShellState.closePanels()
+                    sourceComponent: NotificationSettingsPage {
+                        width: settingsPageLoader.width
+                        onBack: win.subview = "list"
+                        onClosePanel: ShellState.closePanels()
+                    }
                 }
             }
 
@@ -148,6 +156,7 @@ PanelWindow {
             // SUBVIEW: COMPACT CONTEXT "TODAY"
             // ============================================================
             Item {
+                id: todayView
                 visible: opacity > 0.01
                 enabled: win.subview === "today"
                 opacity: win.subview === "today" ? 1.0 : 0.0
@@ -205,13 +214,15 @@ PanelWindow {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     contentWidth: width
-                    contentHeight: compactCtx.implicitHeight
+                    contentHeight: compactCtxLoader.item ? compactCtxLoader.item.implicitHeight : 0
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
 
-                    ContextColumn {
-                        id: compactCtx
+                    Loader {
+                        id: compactCtxLoader
+                        active: !win.showContext && (win.subview === "today" || todayView.opacity > 0.01)
                         anchors.horizontalCenter: parent.horizontalCenter
+                        sourceComponent: ContextColumn {}
                     }
                 }
             }
@@ -829,8 +840,9 @@ PanelWindow {
                     onClicked: win.dndPopupOpen = false
                 }
 
-                DndDurationPopup {
+                Loader {
                     id: dndPop
+                    active: win.dndPopupOpen || opacity > 0.01
                     visible: opacity > 0.01
                     enabled: win.dndPopupOpen
                     anchors.right: parent.right
@@ -839,7 +851,10 @@ PanelWindow {
                     opacity: win.dndPopupOpen ? 1.0 : 0.0
                     scale: win.dndPopupOpen ? 1.0 : 0.94
                     transformOrigin: Item.TopRight
-                    onDismissed: win.dndPopupOpen = false
+
+                    sourceComponent: DndDurationPopup {
+                        onDismissed: win.dndPopupOpen = false
+                    }
 
                     transform: Translate {
                         y: win.dndPopupOpen ? 0 : -10

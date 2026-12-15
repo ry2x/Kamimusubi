@@ -1073,9 +1073,10 @@ PanelWindow {
             }
 
             // Penpot 04-23: Media Source Dropdown Popup (220px wide, right-aligned under trigger)
-            MediaSourcePopup {
+            Loader {
                 id: mediaSrcPop
                 readonly property bool isOpen: win.activePopup === "media-source"
+                active: isOpen || opacity > 0.01
                 visible: opacity > 0.01
                 enabled: isOpen
                 anchors.right: parent.right
@@ -1084,7 +1085,10 @@ PanelWindow {
                 opacity: isOpen ? 1.0 : 0.0
                 scale: isOpen ? 1.0 : 0.94
                 transformOrigin: Item.TopRight
-                onDismissed: win.activePopup = ""
+
+                sourceComponent: MediaSourcePopup {
+                    onDismissed: win.activePopup = ""
+                }
 
                 transform: Translate {
                     y: mediaSrcPop.isOpen ? 0 : -10
@@ -1095,18 +1099,22 @@ PanelWindow {
             }
 
             // Penpot 04-47: Output / Input Audio Device Popup (388x356, searchable + scrollable)
-            AudioDevicePopup {
+            Loader {
                 id: audioDevPop
                 readonly property bool isOpen: win.activePopup === "audio-output" || win.activePopup === "audio-input"
+                active: isOpen || opacity > 0.01
                 visible: opacity > 0.01
                 enabled: isOpen
                 anchors.horizontalCenter: parent.horizontalCenter
-                mode: win._lastAudioPopupMode
                 y: Math.max(64, Math.min(panel.height - height - 16, win.popupAnchorY))
                 opacity: isOpen ? 1.0 : 0.0
                 scale: isOpen ? 1.0 : 0.95
                 transformOrigin: Item.Top
-                onDismissed: win.activePopup = ""
+
+                sourceComponent: AudioDevicePopup {
+                    mode: win._lastAudioPopupMode
+                    onDismissed: win.activePopup = ""
+                }
 
                 transform: Translate {
                     y: audioDevPop.isOpen ? 0 : -10

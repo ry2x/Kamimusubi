@@ -21,7 +21,7 @@ class ShellServicesTest(unittest.TestCase):
             shutil.copytree(ROOT / folder, self.base / folder)
         self.runtime = self.base / "kamimusubi"
         self.runtime.mkdir()
-        for command in ("systemctl", "busctl", "hyprctl", "cava"):
+        for command in ("systemctl", "busctl", "hyprctl", "cava", "curl"):
             self.stub(command, "exit 1")
 
     def stub(self, name, body):
@@ -93,21 +93,24 @@ ShellRoot {
         # Drive the real response handler without contacting a weather endpoint.
         service = self.base / "services/WeatherService.qml"
         source = service.read_text()
-        self.assertIn("new XMLHttpRequest()", source)
-        service.write_text(source.replace("new XMLHttpRequest()", "root.fakeRequest()")
-                           .replace("    id: root", """    id: root
-    property var requests: []
-    function fakeRequest() {
-        const request = {open: () => {}, send: () => {}, readyState: XMLHttpRequest.DONE};
-        requests.push(request);
-        return request;
+        self.assertNotIn("XMLHttpRequest", source)
+        self.assertIn("function _startFetch(requestId, url)", source)
+        service.write_text(source.replace(
+            """    function _startFetch(requestId, url) {
+        _activeRequestId = requestId;
+        _responseBuffer = "";
+        weatherFetchProc.command = ["curl", "-fsSL", "--max-time", "15", url];
+        weatherFetchProc.running = true;
+    }""",
+            """    property var requests: []
+    function _startFetch(requestId, url) {
+        requests.push({id: requestId, url: url});
     }
     function reply(index, status, temp) {
         const request = requests[index];
-        request.status = status;
-        request.responseText = JSON.stringify({current_condition: [{temp_C: temp, weatherCode: 113}]});
-        request.onreadystatechange();
-    }"""))
+        _handleResponse(request.id, status === 200, JSON.stringify({current_condition: [{temp_C: temp, weatherCode: 113}]}));
+    }""",
+        ))
         self.run_qml("""
     LockWeather { id: weather }
     property var service: WeatherService
@@ -514,6 +517,54 @@ esac
                 finish(history.count === 1 && history.groups["today:App1"].heading === "TODAY");
                 break;
             }
+        }
+    }
+""")
+        self.assertNotRegex(log, "Binding loop|TypeError|ReferenceError")
+
+    def test_weather_curl_process_fetch_and_error_recovery(self):
+        self.stub("curl", """
+if [[ "${!#}" == *"Tokyo"* ]]; then
+    printf '%s' '{"current_condition":[{"temp_C":"21","weatherCode":"113","weatherDesc":[{"value":"Sunny"}],"windspeedKmph":"10","humidity":"50"}],"nearest_area":[{"areaName":[{"value":"Tokyo"}]}]}'
+    exit 0
+fi
+exit 22
+""")
+        log = self.run_qml("""
+    property var service: WeatherService
+    Timer {
+        interval: 80; running: true; repeat: true
+        property int stage: 0
+        onTriggered: {
+            if (stage === 0) {
+                if (!service.failed) return;
+                Config.weatherLocation = "Tokyo";
+                stage = 1;
+            } else if (stage === 1) {
+                if (!service.available) return;
+                finish(service.tempText === "21°" && service.region === "Tokyo" && service.iconName === "sun" && !service.failed);
+            }
+        }
+    }
+""")
+        self.assertNotRegex(log, "Binding loop|TypeError|ReferenceError")
+
+    def test_control_center_and_notification_center_components_instantiate_cleanly(self):
+        log = self.run_qml("""
+    FloatingWindow {
+        visible: true; implicitWidth: 420; implicitHeight: 800
+        Column {
+            width: 388
+            ResourceRingsCard { id: rings; width: parent.width; compact: false }
+            MediaCard { id: media; width: parent.width; compact: false }
+        }
+    }
+    Timer {
+        interval: 150; running: true
+        onTriggered: {
+            rings.compact = true;
+            rings.compact = false;
+            finish(rings.implicitHeight >= 0 && media.resolvePlayerIcon({desktopEntry: "missing-app", identity: "Missing"}) === "");
         }
     }
 """)

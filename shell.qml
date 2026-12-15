@@ -116,9 +116,23 @@ ShellRoot {
         }
     }
 
+    // Debounced GC after transient overlays unload so JS/QML wrappers are reclaimed
+    // and jemalloc can decay freed pages back to the OS promptly.
+    Timer {
+        id: overlayGcTimer
+        interval: 400
+        repeat: false
+        onTriggered: gc()
+    }
+
+    function scheduleOverlayGc() {
+        overlayGcTimer.restart();
+    }
+
     // Bar Hover Tooltip (Penpot 31 / 33: 350ms delay, suppressed while any panel is open)
     LazyLoader {
         active: ShellState.tooltipVisible && ShellState.activePanel.length === 0 && !!root.tooltipScreen
+        onActiveChanged: if (!active) root.scheduleOverlayGc()
         component: BarTooltip {
             screen: root.tooltipScreen
         }
@@ -127,6 +141,7 @@ ShellRoot {
     // System Tray Popover (locked to opened monitor)
     LazyLoader {
         active: ShellState.isPanelOpen("tray") && !!root.lockedPanelScreen
+        onActiveChanged: if (!active) root.scheduleOverlayGc()
         component: TrayPopover {
             screen: root.lockedPanelScreen
         }
@@ -135,6 +150,7 @@ ShellRoot {
     // Dynamic Overlays (locked to opened monitor, closed on outside click via HyprlandFocusGrab)
     LazyLoader {
         active: ShellState.isPanelOpen("control-center") && !!root.lockedPanelScreen
+        onActiveChanged: if (!active) root.scheduleOverlayGc()
         component: ControlCenter {
             screen: root.lockedPanelScreen
         }
@@ -142,6 +158,7 @@ ShellRoot {
 
     LazyLoader {
         active: ShellState.isPanelOpen("notifications") && !!root.lockedPanelScreen
+        onActiveChanged: if (!active) root.scheduleOverlayGc()
         component: NotificationCenter {
             screen: root.lockedPanelScreen
         }
@@ -153,6 +170,7 @@ ShellRoot {
             && !ShellState.isPanelOpen("notifications")
             && !ShellState.locked
             && !!root.lockedBannerScreen
+        onActiveChanged: if (!active) root.scheduleOverlayGc()
         component: NotificationBanners {
             screen: root.lockedBannerScreen
         }
@@ -160,6 +178,7 @@ ShellRoot {
 
     LazyLoader {
         active: (ShellState.osdVisible || root.keepOsdAlive) && !ShellState.locked && !!root.lockedOsdScreen
+        onActiveChanged: if (!active) root.scheduleOverlayGc()
         component: Osd {
             screen: root.lockedOsdScreen
         }

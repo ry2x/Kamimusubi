@@ -128,45 +128,44 @@ Rectangle {
         width: 112
         height: 112
 
-        Canvas {
-            id: arcCanvas
+        // Lightweight SVG ring avoids three QQuickContext2D Canvas backing buffers in Control Center.
+        Image {
+            id: arcImg
             anchors.fill: parent
-            antialiasing: true
+            sourceSize: Qt.size(224, 224)
+            cache: false
+            smooth: true
+            mipmap: false
 
-            property real frac: Math.max(0, Math.min(1, ring.fraction))
-            property color trackCol: Theme.track
-            property color fillCol: ring.critical ? Theme.danger : Theme.accent
+            readonly property real frac: Math.max(0, Math.min(1, ring.fraction))
+            readonly property color trackCol: Theme.track
+            readonly property color fillCol: ring.critical ? Theme.danger : Theme.accent
 
-            onFracChanged: requestPaint()
-            onTrackColChanged: requestPaint()
-            onFillColChanged: requestPaint()
-            Component.onCompleted: requestPaint()
+            function _hex(c) {
+                const r = Math.round(c.r * 255).toString(16).padStart(2, "0");
+                const g = Math.round(c.g * 255).toString(16).padStart(2, "0");
+                const b = Math.round(c.b * 255).toString(16).padStart(2, "0");
+                return "#" + r + g + b;
+            }
 
-            onPaint: {
-                const ctx = getContext("2d");
-                ctx.reset();
-                const cx = width / 2;
-                const cy = height / 2;
-                const radius = Math.min(cx, cy) - 6;
-                const lineW = 6;
-                const start = -Math.PI / 2;
-
-                ctx.lineWidth = lineW;
-                ctx.lineCap = "round";
-
-                // Background ring track
-                ctx.beginPath();
-                ctx.strokeStyle = trackCol;
-                ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-                ctx.stroke();
-
-                // Active progress arc
+            source: {
+                if (root.compact || !ring.visible)
+                    return "";
+                const r = 50;
+                const circ = 2 * Math.PI * r;
+                const track = _hex(trackCol);
+                let arc = "";
                 if (frac > 0.005) {
-                    ctx.beginPath();
-                    ctx.strokeStyle = fillCol;
-                    ctx.arc(cx, cy, radius, start, start + Math.PI * 2 * frac);
-                    ctx.stroke();
+                    const fill = _hex(fillCol);
+                    const dash = (circ * frac).toFixed(2);
+                    arc = '<circle cx="56" cy="56" r="' + r + '" fill="none" stroke="' + fill
+                        + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + dash + ' '
+                        + circ.toFixed(2) + '" transform="rotate(-90 56 56)"/>';
                 }
+                const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112">'
+                    + '<circle cx="56" cy="56" r="' + r + '" fill="none" stroke="' + track + '" stroke-width="6"/>'
+                    + arc + '</svg>';
+                return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
             }
         }
 

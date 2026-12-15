@@ -33,7 +33,8 @@ Singleton {
     readonly property real searchOpacity: 0.92
 
     // Typography (Penpot 02 / Statusbar & Tray, 08 / Launcher)
-    readonly property string fontUi: "Inter"
+    // Prefer the compact variable Inter font (~860KB) over the 13MB Inter.ttc collection when available.
+    readonly property string fontUi: Qt.fontFamilies().indexOf("Inter Variable") >= 0 ? "Inter Variable" : "Inter"
     readonly property string fontJp: "Noto Sans JP"
     readonly property string fontMono: "JetBrainsMono Nerd Font"
 

@@ -28,6 +28,7 @@ func Command(dir string, lock bool) (*exec.Cmd, error) {
 	c := exec.Command(QS, "-p", file)
 	c.Env = append(os.Environ(), "KAMIMUSUBI_CLI="+cli, "KAMIMUSUBI_DIR="+dir,
 		"QSG_RHI_BACKEND="+paths.Env("QSG_RHI_BACKEND", "vulkan"),
+		"QSG_RENDER_LOOP="+paths.Env("QSG_RENDER_LOOP", "basic"),
 		"MALLOC_CONF="+paths.Env("MALLOC_CONF", malloc))
 	return c, nil
 }

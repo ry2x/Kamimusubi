@@ -106,7 +106,8 @@ Singleton {
         modalProc.modalName = name;
         modalProc.command = [
             "env",
-            "QSG_RHI_BACKEND=vulkan",
+            "QSG_RHI_BACKEND=" + (Quickshell.env("QSG_RHI_BACKEND") || "vulkan"),
+            "QSG_RENDER_LOOP=" + (Quickshell.env("QSG_RENDER_LOOP") || "basic"),
             "MALLOC_CONF=narenas:2,dirty_decay_ms:500,muzzy_decay_ms:500",
             "KAMIMUSUBI_MONITOR=" + (screenName || ""),
             "/usr/bin/qs", "-p", Quickshell.shellPath("modal-" + name + ".qml")
