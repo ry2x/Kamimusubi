@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 import unittest
 
+from cli_bin import CLI
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -47,7 +49,7 @@ ShellRoot {
 """ + body + "\n}\n")
         result = subprocess.run(
             ["dbus-run-session", "--", "qs", "--no-color", "-p", str(self.base)],
-            env=dict(HOME=str(self.base), XDG_RUNTIME_DIR=str(self.base), QT_QPA_PLATFORM="offscreen",
+            env=dict(KAMIMUSUBI_CLI=str(CLI), HOME=str(self.base), XDG_RUNTIME_DIR=str(self.base), QT_QPA_PLATFORM="offscreen",
                      DBUS_SYSTEM_BUS_ADDRESS="unix:path=/nonexistent", LANG="C.UTF-8",
                      PATH=str(self.base) + os.pathsep + os.defpath) | env,
             cwd=self.base, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=8,
@@ -217,6 +219,30 @@ exec sleep 6
             with self.assertRaises(ProcessLookupError):
                 os.kill(int(pid), 0)
         self.assertEqual(list(temp.iterdir()), [])
+
+    def test_lock_and_power_use_loaded_shell_even_with_stale_environment(self):
+        self.stub("record-cli", """
+case "$1" in
+    __power) echo "$*" >> "$HOME/actions"; echo 'lock yes' ;;
+    __lock) echo "$*" >> "$HOME/actions" ;;
+    __lock-status) echo unlocked ;;
+esac
+""")
+        self.run_qml("""
+    Component.onCompleted: {
+        PowerService.refresh();
+        ShellState.lockScreen();
+    }
+    Timer {
+        interval: 50; running: true; repeat: true
+        onTriggered: {
+            if (PowerService.canRun("lock") && !ShellState.locked)
+                finish(true);
+        }
+    }
+""", KAMIMUSUBI_CLI=str(self.base / "record-cli"), KAMIMUSUBI_DIR=str(self.base / "stale"))
+        self.assertCountEqual((self.base / "actions").read_text().splitlines(),
+                              [f"__power check {self.base}", f"__lock {self.base}"])
 
     def test_power_availability_confirmation_and_failure_feedback(self):
         self.stub("busctl", """

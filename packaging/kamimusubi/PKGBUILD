@@ -1,14 +1,17 @@
 # Maintainer: Ry2X
 
 pkgname=kamimusubi
-pkgver=0.1.0
-pkgrel=13
+pkgver=0.2.1
+pkgrel=1
 pkgdesc='Wayland desktop shell built with Quickshell (Qt 6 / QML, Vulkan RHI) for Arch Linux and Hyprland'
-arch=('any')
+arch=('x86_64')
 url='https://github.com/ry2x/Kamimusubi'
 license=('GPL-3.0-or-later')
 depends=(
     'quickshell'
+    'systemd'
+    'procps-ng'
+    'bash'
     'hyprland'
     'matugen'
     'python'
@@ -35,7 +38,10 @@ depends=(
     'noto-fonts-emoji'
     'ttf-jetbrains-mono-nerd'
 )
+makedepends=('go>=1.23')
+checkdepends=('zsh' 'dbus')
 optdepends=(
+    'zsh: shell completion'
     'skwd-paper-bin: GPU wallpaper transitions (33+ Studio/Sand/Shader effects)'
     'hyprlock: fallback session lock screen if Kamimusubi lock cannot start'
     'awww: fallback wallpaper daemon'
@@ -50,9 +56,26 @@ optdepends=(
     'paru: AUR update count and upgrade support'
     'par_tui: default TUI package updater'
 )
+options=('!lto')
 install=kamimusubi.install
 
 _repo_dir="$startdir/../.."
+
+build() {
+    cd "$_repo_dir/lib/kamimusubi-cli"
+    CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=false -o "$srcdir/kamimusubi" .
+    "$srcdir/kamimusubi" completion zsh > "$srcdir/_kamimusubi"
+}
+
+check() {
+    cd "$_repo_dir/lib/kamimusubi-cli"
+    go test -mod=readonly ./...
+    go vet -mod=readonly ./...
+    zsh -n "$srcdir/_kamimusubi"
+
+    cd "$_repo_dir"
+    KAMIMUSUBI_TEST_CLI="$srcdir/kamimusubi" python -B -m unittest discover -s tests
+}
 
 package() {
     local share="$pkgdir/usr/share/kamimusubi"
@@ -85,10 +108,15 @@ package() {
         fi
     done < <(find "$_repo_dir/scripts" -type f ! -path '*/__pycache__/*' ! -name '*.pyc' -print0)
 
-    # CLI wrapper & systemd user unit
-    install -Dm755 "$startdir/kamimusubi" "$pkgdir/usr/bin/kamimusubi"
+    # Go CLI, zsh completion and systemd user unit
+    install -Dm755 "$srcdir/kamimusubi" "$pkgdir/usr/bin/kamimusubi"
+    install -Dm644 "$srcdir/_kamimusubi" "$pkgdir/usr/share/zsh/site-functions/_kamimusubi"
     install -Dm644 "$startdir/kamimusubi.service" "$pkgdir/usr/lib/systemd/user/kamimusubi.service"
 
     # Docs
-    install -Dm644 "$_repo_dir/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
+    install -Dm644 "$_repo_dir/lib/kamimusubi-cli/README.md" "$pkgdir/usr/share/doc/$pkgname/CLI.md"
+    local readme="$pkgdir/usr/share/doc/$pkgname/README.md"
+    install -Dm644 "$_repo_dir/README.md" "$readme"
+    sed -i 's|(lib/kamimusubi-cli/README.md)|(CLI.md)|g' "$readme"
+    grep -Fq '(CLI.md)' "$readme"
 }

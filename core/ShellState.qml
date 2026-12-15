@@ -36,8 +36,7 @@ Singleton {
 
     Process {
         id: lockRequest
-        command: ["bash", Quickshell.shellPath("scripts/launch-lock.sh"),
-                  Quickshell.shellPath("").replace(/\/+$/, "")]
+        command: [Config.cli, "__lock", Config.loadedShellDir]
         onExited: (code, status) => {
             if (code !== 0 || status !== 0) {
                 root._lockError = code === 2 ? "timeout" : "failed";
@@ -64,7 +63,7 @@ Singleton {
 
     Process {
         id: lockProbeProc
-        command: ["bash", Quickshell.shellPath("scripts/launch-lock.sh"), "--status"]
+        command: [Config.cli, "__lock-status"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const state = this.text.trim();

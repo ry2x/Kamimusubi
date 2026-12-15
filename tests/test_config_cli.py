@@ -4,9 +4,10 @@ import subprocess
 import tempfile
 import unittest
 
+from cli_bin import CLI
+
 
 REPO = Path(__file__).resolve().parents[1]
-CLI = REPO / "packaging" / "kamimusubi" / "kamimusubi"
 TEMPLATE = REPO / "config.json.template"
 
 

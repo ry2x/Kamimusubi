@@ -23,7 +23,8 @@ Singleton {
 
     // Paths
     readonly property string homeDir: Quickshell.env("HOME") || ""
-    readonly property string shellDir: Quickshell.env("KAMIMUSUBI_DIR") || Quickshell.shellPath("").replace(/\/+$/, "")
+    readonly property string loadedShellDir: Quickshell.shellPath("").replace(/\/+$/, "")
+    readonly property string shellDir: Quickshell.env("KAMIMUSUBI_DIR") || loadedShellDir
     readonly property string configDir: {
         const cfgHome = Quickshell.env("XDG_CONFIG_HOME");
         const base = cfgHome && cfgHome.length > 0 ? cfgHome : (homeDir + "/.config");
@@ -50,7 +51,7 @@ Singleton {
     readonly property string notificationCountStatePath: runtimeDir + "/notifications-count"
     readonly property string weatherLockStatePath: runtimeDir + "/weather-lock.json"
     readonly property string lockStatePath: runtimeDir + "/lock.state"
-    readonly property string lockReadyPath: runtimeDir + "/lock.ready"
+    readonly property string cli: Quickshell.env("KAMIMUSUBI_CLI") || "kamimusubi"
 
     // Telemetry & weather intervals
     readonly property int metricsIntervalMs: 2500

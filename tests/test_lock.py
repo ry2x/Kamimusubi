@@ -1,4 +1,5 @@
 """Exercise the real runner with an isolated runtime and no Wayland session."""
+import fcntl
 import os
 from pathlib import Path
 import shutil
@@ -7,8 +8,9 @@ import tempfile
 import time
 import unittest
 
+from cli_bin import MOCK_CLI as CLI
+
 ROOT = Path(__file__).resolve().parents[1]
-CLI = ROOT / "packaging/kamimusubi/kamimusubi"
 
 
 class LockTest(unittest.TestCase):
@@ -18,14 +20,10 @@ class LockTest(unittest.TestCase):
         self.base = Path(tmp.name)
         self.runtime = self.base / "kamimusubi"
         self.env = dict(HOME=tmp.name, XDG_RUNTIME_DIR=tmp.name, KAMIMUSUBI_DIR=tmp.name,
+                        KAMIMUSUBI_CLI=str(CLI),
                         PATH=tmp.name + os.pathsep + os.defpath)
-        self.script = self.base / "scripts/launch-lock.sh"
-        self.script.parent.mkdir()
         for name in ("modal-lock.qml", "shell.qml"):
             (self.base / name).touch()
-        source = (ROOT / "scripts/launch-lock.sh").read_text()
-        self.assertIn("/usr/bin/qs -p", source)
-        self.script.write_text(source.replace("/usr/bin/qs -p", "mock-qs -p"))
         self.stub("systemctl", "exit 1")
         self.stub("pidof", "exit 1")
         self.stub("hyprlock", 'echo fallback >> "$HOME/calls"; exit 1')
@@ -34,7 +32,7 @@ echo primary >> "$HOME/calls"
 case "$MODE" in
     fail) exit 1 ;;
     stale) echo 1 > "$HOME/kamimusubi/lock.ready" ;;
-    *) sleep 0.15; echo "$KAMIMUSUBI_LOCK_PID" > "$HOME/kamimusubi/lock.ready" ;;
+    *) sleep 0.15; "$KAMIMUSUBI_CLI" __lock-ready || exit 1 ;;
 esac
 for i in {1..100}; do
     [[ -e "$HOME/stop" ]] && exit 0
@@ -79,6 +77,66 @@ done
             self.assertEqual(request.wait(timeout=5), 2)
         self.assertEqual(self.calls(), ["primary"])
 
+    def test_slow_probe_and_scope_failure_survive_request_timeout(self):
+        self.stub("systemctl", "sleep 2.25; exit 0")
+        self.stub("systemd-run", 'echo scope >> "$HOME/calls"; exit 1')
+        self.assertEqual(self.start().wait(timeout=4), 2)
+        for _ in range(150):
+            if (self.runtime / "lock.ready").exists():
+                break
+            time.sleep(0.02)
+        self.assertTrue((self.runtime / "lock.ready").exists())
+        self.assertEqual(self.calls(), ["scope", "primary"])
+
+    def test_guard_outlives_runner_for_both_lockers(self):
+        for name in ("mock-qs", "hyprlock"):
+            with self.subTest(locker=name):
+                if name == "hyprlock":
+                    (self.base / "modal-lock.qml").unlink()
+                self.stub(name, """
+echo "$0" >> "$HOME/calls"
+touch "$HOME/running"
+for i in {1..150}; do
+    [[ -e "$HOME/stop" ]] && break
+    sleep 0.05
+done
+""")
+                guard = self.runtime / "lock.flock"
+                with subprocess.Popen([CLI, "__lock-run", self.base], env=self.env) as runner:
+                    try:
+                        for _ in range(100):
+                            if (self.base / "running").exists():
+                                break
+                            time.sleep(0.02)
+                        self.assertTrue((self.base / "running").exists())
+                        runner.kill()
+                        runner.wait(timeout=2)
+                        with guard.open() as fd, self.assertRaises(BlockingIOError):
+                            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        self.assertEqual(self.start().wait(timeout=4), 2)
+                        self.assertEqual(self.calls(), [str(self.base / name)])
+                    finally:
+                        (self.base / "stop").touch()
+                        if runner.poll() is None:
+                            runner.kill()
+                with guard.open() as fd:
+                    for _ in range(100):
+                        try:
+                            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                            break
+                        except BlockingIOError:
+                            time.sleep(0.02)
+                    else:
+                        self.fail("guard was not released by the locker")
+                for marker in ("stop", "running", "calls", "kamimusubi/lock.state"):
+                    (self.base / marker).unlink()
+
+    def test_external_hyprlock_is_not_started_twice(self):
+        (self.base / "modal-lock.qml").unlink()
+        self.stub("pidof", '[[ "$1" == hyprlock ]]')
+        self.assertEqual(self.start().wait(timeout=4), 2)
+        self.assertFalse((self.base / "calls").exists())
+
     def test_scope_failure_uses_detached_runner(self):
         self.stub("systemctl", "exit 0")
         self.stub("systemd-run", "exit 1")
@@ -91,6 +149,16 @@ done
         self.assertEqual(self.start("fail").wait(timeout=4), 1)
         self.assertEqual(self.calls(), ["primary", "fallback"])
 
+    def test_confirmed_locker_exit_does_not_relock(self):
+        self.stub("mock-qs", """
+echo primary >> "$HOME/calls"
+"$KAMIMUSUBI_CLI" __lock-ready || exit 1
+exit 9
+""")
+        self.assertEqual(self.start().wait(timeout=4), 0)
+        self.stop_runner()
+        self.assertEqual(self.calls(), ["primary"])
+
     def test_immediate_failure_is_not_success(self):
         self.assertNotEqual(self.start("fail").wait(timeout=5), 0)
         self.assertEqual(self.calls(), ["primary", "fallback"])
@@ -99,7 +167,7 @@ done
         self.stub("hyprlock", 'echo fallback >> "$HOME/calls"; sleep 0.6')
         request = self.start("fail")
         for _ in range(100):
-            status = subprocess.check_output(["bash", self.script, "--status"], env=self.env,
+            status = subprocess.check_output([CLI, "__lock-status"], env=self.env,
                                              text=True).strip()
             if status == "fallback":
                 break
@@ -130,7 +198,7 @@ ShellRoot {
         self.stub("mock-qs", """
 echo primary >> "$HOME/calls"
 [[ -e "$HOME/retry" ]] || exit 1
-echo "$KAMIMUSUBI_LOCK_PID" > "$HOME/kamimusubi/lock.ready"
+"$KAMIMUSUBI_CLI" __lock-ready || exit 1
 for i in {1..100}; do
     [[ -e "$HOME/stop" ]] && exit 0
     sleep 0.05

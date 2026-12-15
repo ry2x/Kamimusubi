@@ -12,7 +12,7 @@ A Wayland desktop shell built with [Quickshell](https://quickshell.org/) (Qt 6 /
   - **Clipboard History** (`modal-clipboard.qml`): `cliphist` + `wl-copy` integration, `vipsthumbnail` WebP list thumbnails, full text & image preview, type filters, verified deletion/clear recovery flows, and confirmation modal.
   - **Emoji Picker** (`modal-emoji.qml`): Packaged Unicode CLDR catalog (English + Japanese search), 10-category icon strip (`Recent` + 9 Unicode groups), virtualized 10-column grid with keyboard navigation (`← ↑ ↓ →`, `Tab`, `Enter`, `Esc`), live Preview pane (glyph, name, Unicode, keywords, copy action), and atomic MRU recent history persisted to `~/.local/state/kamimusubi/emoji-recent.json`.
   - **Wallpaper Selector** (`modal-wallpaper.qml`): Animated 3D coverflow selector with pre-cached WebP thumbnails, mixed-monitor detection, search, folder picker, and searchable `skwd-paper-v2` transition & duration picker (persisted in tmpfs until reboot; opt-in `Drawing` / `Drawing (Rainbow)` when `skwd-deck-bin` + `skwd-drawing-model` are installed).
-  - **Session Lock Screen** (`modal-lock.qml`): Native Wayland `ext-session-lock-v1` (`WlSessionLock`) + PAM (`/etc/pam.d/login`) lock screen launched inside an independent `systemd --user` scope (`scripts/launch-lock.sh`) so restarting or crashing `kamimusubi.service` never tears down an active lock. Displays Matugen-themed contrast scrims over the active wallpaper, clock/date/weather, compact 40-band CAVA media player (or configurable bottom-left quote when idle), mic & volume controls with hover popovers, and notification count only.
+  - **Session Lock Screen** (`modal-lock.qml`): Native Wayland `ext-session-lock-v1` (`WlSessionLock`) + PAM (`/etc/pam.d/login`) lock screen launched inside an independent `systemd --user` scope (`kamimusubi lock`) so restarting or crashing `kamimusubi.service` never tears down an active lock. Displays Matugen-themed contrast scrims over the active wallpaper, clock/date/weather, compact 40-band CAVA media player (or configurable bottom-left quote when idle), mic & volume controls with hover popovers, and notification count only.
 - **Live Matugen Theme & Config**: Watches `~/.cache/kamimusubi/theme.json` and `~/.config/kamimusubi/config.json` via `FileView` for instant live updates.
 - **On-Demand Remote Display**: Virtual `RMT-1` output stays dormant locally and activates only via `remote enter` / `remote release` IPC.
 
@@ -21,7 +21,8 @@ A Wayland desktop shell built with [Quickshell](https://quickshell.org/) (Qt 6 /
 Kamimusubi is packaged as an Arch Linux package (`packaging/kamimusubi/PKGBUILD`) that installs:
 
 - `/usr/share/kamimusubi/` — QML shell, modals, helper scripts, and `config.json.template`
-- `/usr/bin/kamimusubi` — CLI wrapper for running, IPC, and switching between installed (`prod`) and local checkout (`dev`) modes
+- `/usr/bin/kamimusubi` — Go + Cobra CLI for running the shell, IPC, locking and switching between `prod` and `dev` modes
+- `/usr/share/zsh/site-functions/_kamimusubi` — zsh completion for commands, paths, IPC handlers and panel names
 - `/usr/lib/systemd/user/kamimusubi.service` — `systemd --user` service unit
 
 ```bash
@@ -29,6 +30,8 @@ git clone https://github.com/ry2x/Kamimusubi.git
 cd Kamimusubi/packaging/kamimusubi
 makepkg -si
 ```
+
+Go 1.23 or later is needed only at build time. The package checks run the Go and Python test suites and validate zsh completion. See the [CLI README](lib/kamimusubi-cli/README.md) for local builds and checks.
 
 Initialize your personal config (outside any repo/Stow directory) and enable the service:
 
@@ -40,7 +43,7 @@ systemctl --user enable --now kamimusubi.service
 
 ### Optional Packages (AUR / Hardware-Specific)
 
-Core runtime dependencies (`quickshell`, `hyprland`, `matugen`, `python`, `cava`, `jq`, `imagemagick`, `libvips`, `cliphist`, `wl-clipboard`, `wf-recorder`, `slurp`, `zenity`, `pipewire`, `wireplumber`, `libpulse`, `libcanberra`, `gtk3`, `playerctl`, `pacman-contrib`, `pam`, `util-linux`, `inter-font`, `noto-fonts-cjk`, `noto-fonts-emoji`, `ttf-jetbrains-mono-nerd`) are declared in `PKGBUILD` `depends`.
+Core runtime dependencies (`quickshell`, `systemd`, `procps-ng`, `bash`, `hyprland`, `matugen`, `python`, `cava`, `jq`, `imagemagick`, `libvips`, `cliphist`, `wl-clipboard`, `wf-recorder`, `slurp`, `zenity`, `pipewire`, `wireplumber`, `libpulse`, `libcanberra`, `gtk3`, `playerctl`, `pacman-contrib`, `pam`, `util-linux`, `inter-font`, `noto-fonts-cjk`, `noto-fonts-emoji`, `ttf-jetbrains-mono-nerd`) are declared in `PKGBUILD` `depends`.
 
 Optional packages declared in `optdepends`:
 
@@ -67,12 +70,13 @@ kamimusubi prod
 
 `kamimusubi run` records the active shell path in `$XDG_RUNTIME_DIR/kamimusubi/shell-dir`, so `kamimusubi ipc ...` (and Hyprland keybinds via `mikahayahi ipc ...`) automatically target whichever instance (`prod` or `dev`) is currently running.
 
-After committing changes, rebuild and upgrade the installed package:
+The service always runs the installed CLI. Rebuild and upgrade the package after changing Go code or updating from the Bash CLI. Restart the service to reload QML and preserve the selected mode.
 
 ```bash
 cd /path/to/Kamimusubi/packaging/kamimusubi
 makepkg -sif
-kamimusubi prod
+systemctl --user daemon-reload
+kamimusubi restart
 ```
 
 ## Configuration
@@ -99,7 +103,7 @@ All fields are optional. Removing a key from a valid configuration restores its 
 
 ### Session Lock Screen & Mikahayahi Integration
 
-`kamimusubi lock` launches `modal-lock.qml` via `scripts/launch-lock.sh` inside a transient `systemd --user` scope (`kamimusubi-lock-*.scope`) protected by `flock` to prevent duplicate instances and survive `kamimusubi.service` restarts. It authenticates against `/etc/pam.d/login` (`pambase` / `pam`) and falls back to `hyprlock` if startup fails.
+`kamimusubi lock` launches `modal-lock.qml` inside a transient `systemd --user` scope (`kamimusubi-lock-*.scope`) protected by `flock` to prevent duplicate instances and survive `kamimusubi.service` restarts. It authenticates against `/etc/pam.d/login` (`pambase` / `pam`) and falls back to `hyprlock` if startup fails.
 
 The Power menu, `kamimusubi ipc lock lock` and `kamimusubi lock` share one launcher. IPC returns `starting` on acceptance. Poll `kamimusubi ipc lock status` for `starting`, `locked` (compositor confirmation), `fallback` (hyprlock running), `failed`, `timeout` or `unlocked`. The shell suppresses banners during startup and fallback.
 
@@ -133,7 +137,10 @@ Each launch multiplies previous scores by 0.99, adds one to the chosen entry and
 
 ## CLI & IPC
 
+Running `kamimusubi` without arguments is equivalent to `kamimusubi run`. Use `kamimusubi --help` for the command list. In zsh, run `compinit` as usual. Completion uses local IPC definitions and works while the shell is offline. Unknown IPC targets and arguments pass through to Quickshell.
+
 ```bash
+kamimusubi path
 kamimusubi status
 kamimusubi lock
 kamimusubi restart

@@ -542,8 +542,7 @@ Item {
     // acknowledgement to this runner so a stale marker cannot satisfy a retry.
     Process {
         id: publishReady
-        command: ["bash", "-c", '[[ -n "$1" ]] && printf "%s\\n" "$1" > "$2"',
-                  "--", Quickshell.env("KAMIMUSUBI_LOCK_PID") || "", Config.lockReadyPath]
+        command: [Config.cli, "__lock-ready"]
     }
 
     WlSessionLock {

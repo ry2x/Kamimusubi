@@ -8,7 +8,6 @@ import "../core"
 Singleton {
     id: root
 
-    readonly property string _script: Quickshell.shellPath("scripts/power-actions.sh")
     property var _capabilities: ({})
     readonly property bool checking: probe.running
     readonly property bool busy: actionProc.running
@@ -52,13 +51,13 @@ Singleton {
             return;
         }
         _label = action.label;
-        actionProc.exec(["bash", _script, action.id]);
+        actionProc.exec([Config.cli, "__power", action.id]);
         ShellState.closePanels();
     }
 
     Process {
         id: probe
-        command: ["bash", root._script, "check"]
+        command: [Config.cli, "__power", "check", Config.loadedShellDir]
         stdout: StdioCollector {
             onStreamFinished: {
                 const next = {};
