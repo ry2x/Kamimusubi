@@ -1,0 +1,61 @@
+# Development
+
+[Home](../README.md) · [Commands](Commands.md) · [Troubleshooting](Troubleshooting.md)
+
+Start with a working [Mikahayahi installation](../README.md#installation). The installer builds Kamimusubi from a temporary clone. Keep a separate checkout for development.
+
+## Work on QML
+
+Clone Kamimusubi into a permanent development directory. From the repository root, switch the user service to your checkout and verify the active directory.
+
+```bash
+git clone https://github.com/ry2x/Kamimusubi.git
+cd Kamimusubi
+kamimusubi dev "$PWD"
+kamimusubi status
+```
+
+Development mode points the service at your local QML through a systemd user drop-in. Quickshell reloads edits from the checkout. The installed files in `/usr/share/kamimusubi` stay intact. Run `kamimusubi prod` to return to them before moving or deleting your checkout.
+
+Both modes run the installed CLI. It records the active QML directory in `$XDG_RUNTIME_DIR/kamimusubi/shell-dir`. Both `kamimusubi ipc` and Mikahayahi's keybindings use this path to reach the active shell.
+
+## Rebuild the package
+
+For Go CLI changes, rebuild the package from the repository root. The build requires Go 1.23 or later. To test without installing, use the [CLI development checks](https://github.com/ry2x/Kamimusubi/blob/main/lib/kamimusubi-cli/README.md#development-checks).
+
+```bash
+(cd packaging/kamimusubi && makepkg -sif)
+systemctl --user daemon-reload
+kamimusubi restart
+```
+
+The restart preserves the selected mode. Package checks run Go tests, `go vet`, zsh completion validation and the Python test suite. The [PKGBUILD](https://github.com/ry2x/Kamimusubi/blob/main/packaging/kamimusubi/PKGBUILD) lists build, runtime and optional dependencies.
+
+| Installed path | Contents |
+| --- | --- |
+| `/usr/share/kamimusubi/` | QML entry points, modules, services, scripts and configuration template |
+| `/usr/bin/kamimusubi` | Go and Cobra CLI |
+| `/usr/lib/systemd/user/kamimusubi.service` | User service for the resident shell |
+| `/usr/share/zsh/site-functions/_kamimusubi` | Command, path, IPC and panel completion |
+| `/usr/share/doc/kamimusubi/` | README, guides and CLI development notes |
+
+## Shell processes
+
+The resident shell starts from `shell.qml`. Its Qt 6 renderer defaults to Vulkan and the basic render loop. The launcher, clipboard, emoji picker and wallpaper selector run in separate Quickshell processes. Their `modal-*.qml` processes exit when the overlay closes, releasing their graphics and memory allocations.
+
+The lock screen runs `modal-lock.qml` in a transient `kamimusubi-lock-*.scope` under the user service manager. The independent scope keeps the lock alive across restarts of `kamimusubi.service`. A file lock prevents duplicate launchers. The locker uses Wayland's `ext-session-lock-v1` through `WlSessionLock` and PAM's `/etc/pam.d/login` configuration. See [lock confirmation](Commands.md#lock-confirmation) before integrating with idle or sleep hooks.
+
+## Desktop dependencies
+
+Mikahayahi supplies the desktop integrations. Check these packages when investigating a missing feature.
+
+| Feature | Packages |
+| --- | --- |
+| Wallpaper transitions | `skwd-paper-bin`, optional `awww` fallback |
+| Drawing transitions | `skwd-deck-bin` and `skwd-drawing-model` |
+| Screenshots and recording | `hyprcrop` and `wf-recorder` |
+| Clipboard previews | `cliphist`, `wl-clipboard`, `libvips` for `vipsthumbnail` |
+| Display brightness | `ddcutil` with access to the `i2c` group, or `brightnessctl` |
+| Wi-Fi and Bluetooth | `networkmanager`, `nm-connection-editor`, `bluez` and `blueman` |
+| Power profiles and fallback locker | `power-profiles-daemon` and `hyprlock` |
+| Package updates | `paru` and `par_tui` |

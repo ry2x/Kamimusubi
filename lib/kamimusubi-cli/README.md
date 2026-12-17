@@ -2,9 +2,9 @@
 
 Go and Cobra CLI for the Kamimusubi shell, IPC, service management and session locking. The Arch package includes the QML shell and zsh completion.
 
-## Build & Install
+## Rebuild the installed CLI
 
-Run from the repository root.
+For desktop setup, use [Mikahayahi](https://github.com/ry2x/Mikahayahi#installation). To update an existing installation after changing the Go code, run these commands from the Kamimusubi repository root.
 
 ```bash
 (cd packaging/kamimusubi && makepkg -sif)
