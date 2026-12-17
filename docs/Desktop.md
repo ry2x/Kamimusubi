@@ -2,19 +2,7 @@
 
 [Home](../README.md) · [Configuration](Configuration.md) · [Commands](Commands.md) · [Troubleshooting](Troubleshooting.md)
 
-## Mikahayahi shortcuts
-
-| Shortcut | Open | What to try |
-| --- | --- | --- |
-| Super + R | Application launcher | Search with several terms or use the Google fallback |
-| Super + Shift + N | Control Center | Change Wi-Fi, Bluetooth, power, volume and display settings |
-| Super + N | Notification Center | Review alerts, set Do Not Disturb or check world clocks |
-| Super + V | Clipboard history | Filter by type and preview text or images |
-| Super + Semicolon | Emoji picker | Search in English or Japanese |
-| Super + Q | Wallpaper selector | Search images, choose a folder or preview transition options |
-| Super + L | Lock screen | Lock the current session |
-
-The [Mikahayahi keybindings](https://github.com/ry2x/Mikahayahi/tree/main/base/.config/hypr/modules/keybinds) define these shortcuts. You can also [open panels over IPC](Commands.md#panels).
+Open panels with [Mikahayahi’s Hyprland shortcuts](https://github.com/ry2x/Mikahayahi/blob/main/docs/Desktop.md#shortcuts) or [IPC commands](Commands.md#panels).
 
 ## Sidebar and Control Center
 
@@ -44,11 +32,11 @@ Sounds are independent of banners. New alerts can appear while a sound plays wit
 
 ## Launcher, clipboard and emoji
 
-The launcher supports IME composition and ranks apps using [launch history](Commands.md#launcher-history). Its diagonal wallpaper artwork comes from Mikahayahi's ImageMagick theme hook.
+The launcher supports multi-word searches, IME composition and a Google search fallback. It ranks apps using [launch history](Commands.md#launcher-history). Its diagonal wallpaper artwork comes from Mikahayahi's ImageMagick theme hook.
 
-Clipboard history uses `cliphist` and `wl-copy`. It shows WebP thumbnails with full-size previews and asks for confirmation before clearing the history.
+Clipboard history uses `cliphist` and `wl-copy`. Filter entries by type and preview text or images. The panel shows WebP thumbnails with full-size previews and asks for confirmation before clearing the history.
 
-The emoji picker groups recent entries and nine Unicode categories in a ten-column grid. Use the arrow keys to navigate, Tab to change focus, Enter to select and Esc to close. Preview the glyph, name, Unicode and search keywords before copying. Recent selections are saved in `~/.local/state/kamimusubi/emoji-recent.json` by default.
+Search for emoji in English or Japanese. The picker groups recent entries and nine Unicode categories in a ten-column grid. Use the arrow keys to navigate, Tab to change focus, Enter to select and Esc to close. Preview the glyph, name, Unicode and search keywords before copying. Recent selections are saved in `~/.local/state/kamimusubi/emoji-recent.json` by default.
 
 ## Wallpapers
 

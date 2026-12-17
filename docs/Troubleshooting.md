@@ -46,4 +46,4 @@ If a Bluetooth passkey prompt is missing, inspect `systemctl --user status bluem
 
 Run `kamimusubi ipc lock status`. A response of `starting` or a CLI exit code of `2` does not confirm a lock. Avoid launching a second locker. See [lock confirmation](Commands.md#lock-confirmation) for the status values and fallback behavior.
 
-Mikahayahi routes **Super + L** and idle locking through `mikahayahi lock`. When investigating custom bindings, check both the Hyprland power keybindings and the hypridle lock command.
+Mikahayahi routes the [lock shortcut](https://github.com/ry2x/Mikahayahi/blob/main/docs/Desktop.md#shortcuts) and idle locking through `mikahayahi lock`. When investigating custom bindings, check both the Hyprland power keybindings and the hypridle lock command.

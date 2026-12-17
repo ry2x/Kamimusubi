@@ -28,7 +28,7 @@ To preview package choices, services and potential file conflicts, replace the l
 
 ## First session
 
-Check [Mikahayahi's display settings](https://github.com/ry2x/Mikahayahi/blob/main/docs/Desktop.md#before-starting-hyprland) before starting Hyprland. The installer enables Kamimusubi for the next session. Once signed in, press **Super + R** to launch an app, **Super + Shift + N** for Control Center or **Super + Q** to choose a wallpaper.
+Check [Mikahayahi's display settings](https://github.com/ry2x/Mikahayahi/blob/main/docs/Desktop.md#before-starting-hyprland) before starting Hyprland. The installer enables Kamimusubi for the next session. Use [Mikahayahi’s keyboard shortcuts](https://github.com/ry2x/Mikahayahi/blob/main/docs/Desktop.md#shortcuts) to open the launcher, Control Center and wallpaper selector.
 
 Open **Control Center → Settings** to find your configuration file. Its default location is `~/.config/kamimusubi/config.json`.
 
@@ -36,7 +36,7 @@ Open **Control Center → Settings** to find your configuration file. Its defaul
 
 | Guide | What you can do |
 | --- | --- |
-| [Desktop](docs/Desktop.md) | Learn shortcuts, manage devices, control media and use the lock screen |
+| [Desktop](docs/Desktop.md) | Explore the sidebar, manage devices, control media and use the lock screen |
 | [Configuration](docs/Configuration.md) | Set up weather, notifications, wallpapers and external apps |
 | [Commands](docs/Commands.md) | Control panels, check lock status and script the shell over IPC |
 | [Troubleshooting](docs/Troubleshooting.md) | Diagnose startup, configuration and connectivity problems |
