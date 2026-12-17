@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
-import Quickshell.Bluetooth
 import Quickshell.Hyprland
 import Quickshell.Networking
 import Quickshell.Services.Pipewire
@@ -71,27 +70,22 @@ PanelWindow {
     readonly property real volume: (hasSink && !isNaN(sink.audio.volume)) ? sink.audio.volume : 0
 
     readonly property string wifiSubtitle: {
+        if (ConnectivityService.wifiUnavailable)
+            return ConnectivityService.wifiUnavailable;
         if (!Networking.wifiEnabled)
             return "Off";
-        const devs = Networking.devices.values;
-        for (let i = 0; i < devs.length; i++) {
-            if (devs[i].type === DeviceType.Wifi && devs[i].connected) {
-                const nets = devs[i].networks ? devs[i].networks.values : [];
-                for (let j = 0; j < nets.length; j++) {
-                    if (nets[j].connected)
-                        return nets[j].name;
-                }
-                return "Connected";
-            }
-        }
-        return "Disconnected";
+        const device = ConnectivityService.wifiDevice;
+        if (!device.connected)
+            return "Disconnected";
+        const net = device.networks.values.find(n => n.connected);
+        return net ? net.name : "Connected";
     }
 
-    readonly property bool btEnabled: !!(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled)
+    readonly property bool btEnabled: ConnectivityService.btEnabled
     readonly property string btSubtitle: {
         if (!btEnabled)
-            return "Off";
-        const devs = Bluetooth.devices.values;
+            return ConnectivityService.btUnavailable || "Off";
+        const devs = ConnectivityService.devices;
         let connectedCount = 0;
         let firstName = "";
         for (let i = 0; i < devs.length; i++) {
@@ -273,10 +267,15 @@ PanelWindow {
                             width: (parent.width - 12) / 2
                             title: "Wi-Fi"
                             subtitle: win.wifiSubtitle
-                            iconName: Networking.wifiEnabled ? "wifi" : "wifi-off"
-                            active: Networking.wifiEnabled
+                            iconName: ConnectivityService.wifiEnabled ? "wifi" : "wifi-off"
+                            active: ConnectivityService.wifiEnabled
                             hasSubpage: true
-                            onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
+                            onToggled: {
+                                if (ConnectivityService.wifiUnavailable)
+                                    win.subpage = "wifi";
+                                else
+                                    Networking.wifiEnabled = !Networking.wifiEnabled;
+                            }
                             onOpenSubpage: win.subpage = "wifi"
                         }
 
@@ -287,7 +286,12 @@ PanelWindow {
                             iconName: win.btEnabled ? "bluetooth" : "bluetooth-off"
                             active: win.btEnabled
                             hasSubpage: true
-                            onToggled: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled
+                            onToggled: {
+                                if (ConnectivityService.btUnavailable)
+                                    win.subpage = "bluetooth";
+                                else
+                                    ConnectivityService.adapter.enabled = !win.btEnabled;
+                            }
                             onOpenSubpage: win.subpage = "bluetooth"
                         }
 

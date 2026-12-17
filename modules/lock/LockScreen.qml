@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
-import Quickshell.Networking
 import Quickshell.Services.Pam
 import Quickshell.Services.Pipewire
 import Quickshell.Wayland
@@ -113,14 +112,7 @@ Item {
     }
 
     // Wi-Fi state (privacy: never expose SSID while locked)
-    readonly property var wifiDevice: {
-        const devs = Networking.devices.values;
-        for (let i = 0; i < devs.length; i++) {
-            if (devs[i].type === DeviceType.Wifi)
-                return devs[i];
-        }
-        return null;
-    }
+    readonly property var wifiDevice: ConnectivityService.primaryWifi
     readonly property var connectedWifiNet: {
         if (!wifiDevice || !wifiDevice.connected || !wifiDevice.networks)
             return null;

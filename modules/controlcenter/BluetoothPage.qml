@@ -1,7 +1,6 @@
 import QtQuick
-import Quickshell
-import Quickshell.Bluetooth
 import "../../core"
+import "../../services"
 import "../common"
 
 // Penpot 38 / 40 Bluetooth Subpage
@@ -10,27 +9,34 @@ Column {
 
     signal back()
 
-    readonly property var adapter: Bluetooth.defaultAdapter
-    readonly property bool btEnabled: !!(adapter && adapter.enabled)
+    readonly property var adapter: ConnectivityService.adapter
+    readonly property bool btEnabled: ConnectivityService.btEnabled
 
     readonly property var connectedDevices: {
-        const raw = Bluetooth.devices.values;
+        const raw = ConnectivityService.devices;
         return raw.filter(d => d && d.connected);
     }
 
     readonly property var pairedDevices: {
-        const raw = Bluetooth.devices.values;
+        const raw = ConnectivityService.devices;
         return raw.filter(d => d && d.paired && !d.connected);
     }
 
     readonly property var discoveredDevices: {
         if (!adapter || !adapter.discovering)
             return [];
-        const raw = Bluetooth.devices.values;
+        const raw = ConnectivityService.devices;
         return raw.filter(d => d && !d.paired && !d.connected && (d.name || d.deviceName));
     }
 
     spacing: 10
+
+    DeviceScan {
+        id: scan
+        device: root.adapter
+        scanProperty: "discovering"
+        available: root.visible && root.btEnabled
+    }
 
     // Header
     Row {
@@ -39,11 +45,7 @@ Column {
 
         IconButton {
             iconName: "chevron-left"
-            onClicked: {
-                if (root.adapter && root.adapter.discovering)
-                    root.adapter.discovering = false;
-                root.back();
-            }
+            onClicked: root.back()
         }
 
         Column {
@@ -56,12 +58,18 @@ Column {
                 color: Theme.fg
             }
             Text {
-                text: "Connected & available devices"
+                text: ConnectivityService.btUnavailable || (root.btEnabled ? "Connected & available devices" : "Off")
                 font.family: Theme.fontJp
                 font.pixelSize: 12
                 color: Theme.fgMuted
             }
         }
+    }
+
+    AdapterPicker {
+        labels: ConnectivityService.adapters.map(a => a.adapterId + " · " + a.name)
+        selectedIndex: ConnectivityService.adapters.indexOf(root.adapter)
+        onSelected: index => ConnectivityService.adapterId = ConnectivityService.adapters[index].adapterId
     }
 
     // Enable Toggle Row
@@ -110,6 +118,7 @@ Column {
 
         MouseArea {
             id: btTogMa
+            enabled: !ConnectivityService.btUnavailable
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
@@ -345,7 +354,7 @@ Column {
             spacing: 8
 
             LucideIcon {
-                visible: !(root.adapter && root.adapter.discovering)
+                visible: !scan.scanning
                 anchors.verticalCenter: parent.verticalCenter
                 name: "search"
                 size: 15
@@ -354,7 +363,7 @@ Column {
 
             LucideIcon {
                 id: btScanLoader
-                visible: !!(root.adapter && root.adapter.discovering)
+                visible: !!scan.scanning
                 anchors.verticalCenter: parent.verticalCenter
                 name: "loader"
                 size: 15
@@ -372,7 +381,7 @@ Column {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: (root.adapter && root.adapter.discovering) ? "Stop scan" : "Scan for devices"
+                text: scan.owner ? "Stop scan" : scan.scanning ? "Scanning…" : "Scan for devices"
                 font.family: Theme.fontJp
                 font.pixelSize: 12
                 color: Theme.fg
@@ -384,7 +393,8 @@ Column {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: if (root.adapter) root.adapter.discovering = !root.adapter.discovering
+            enabled: !scan.scanning || !!scan.owner
+            onClicked: scan.toggle()
         }
     }
 

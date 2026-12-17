@@ -53,6 +53,12 @@ Optional packages declared in `optdepends`:
 - Monitor brightness: `ddcutil` (desktop monitors; requires `i2c` group) and/or `brightnessctl` (laptop backlights)
 - System controls: `power-profiles-daemon`, `networkmanager`, `bluez`, `paru`, `par_tui`
 
+### Wi-Fi and Bluetooth
+
+Mikahayahi supplies NetworkManager, BlueZ, `nm-connection-editor` and Blueman. Control Center uses Quickshell's native Wi-Fi connection API and asks for a personal network password only when required. Configure new enterprise networks in advanced settings. Bluetooth passkey confirmation uses the BlueZ agent provided by `blueman-applet`.
+
+When more than one adapter is available, select one at the top of the corresponding page. Wi-Fi power affects all radios managed by NetworkManager. Bluetooth power, scanning and device lists follow the selected adapter. Closing a page releases its scans and clears Wi-Fi credentials from the form.
+
 ## Development Workflow (`dev` / `prod` Mode)
 
 You can keep the `kamimusubi` package installed for normal use and switch `kamimusubi.service` to a local git checkout whenever developing — without modifying `/usr/share/kamimusubi`:

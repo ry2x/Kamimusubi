@@ -17,14 +17,7 @@ PanelWindow {
         return "regular";
     }
 
-    readonly property var wifiDevice: {
-        const devs = Networking.devices.values;
-        for (let i = 0; i < devs.length; i++) {
-            if (devs[i].type === DeviceType.Wifi)
-                return devs[i];
-        }
-        return null;
-    }
+    readonly property var wifiDevice: ConnectivityService.primaryWifi
 
     readonly property bool hasWired: {
         const devs = Networking.devices.values;
@@ -296,6 +289,8 @@ PanelWindow {
                             tooltipBody: {
                                 if (win.hasWired)
                                     return "Connected to wired network";
+                                if (!win.hasWifi && ConnectivityService.wifiUnavailable)
+                                    return ConnectivityService.wifiUnavailable;
                                 if (!Networking.wifiEnabled)
                                     return "Wi-Fi is off";
                                 if (win.connectedWifiNet)

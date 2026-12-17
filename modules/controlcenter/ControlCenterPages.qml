@@ -26,7 +26,6 @@ Column {
 
     PageLoader {
         visible: pages.page === "wifi"
-        keepAlive: !!item && (item.connectingPassword || item.passwordTargetSsid.length > 0)
         sourceComponent: WifiPage { onBack: pages.back() }
     }
 

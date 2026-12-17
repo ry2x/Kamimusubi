@@ -34,6 +34,7 @@ class ShellServicesTest(unittest.TestCase):
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Networking
 import "core"
 import "services"
 import "modules/controlcenter"
@@ -363,7 +364,6 @@ esac
                          ["eval hl.dispatch(hl.dsp.exit())", "poweroff"])
 
     def test_control_center_loads_pages_on_demand(self):
-        self.stub("nmcli", 'sleep 0.5; echo done > "$HOME/connected"')
         self.stub("ddcutil", 'exit 1')
         self.stub("brightnessctl", 'exit 1')
         log = self.run_qml("""
@@ -393,24 +393,16 @@ esac
             } else if (step === 1) {
                 if (current.length !== 1) return finish(false);
                 wifi = current[0].item;
-                wifi.passwordTargetSsid = "test";
                 wifi.passwordInput = "sample";
+                wifi.showPassword = true;
                 wifi.back();
             } else if (step === 2) {
-                if (current.length !== 1 || !wifi || wifi.visible) return finish(false);
+                if (current.length || wifi) return finish(false);
                 pages.page = "wifi";
             } else if (step === 3) {
-                if (current[0].item !== wifi || wifi.passwordInput !== "sample") return finish(false);
-                wifi.submitPassword();
-                pages.page = "settings";
-            } else if (step === 4) {
-                if (current.length !== 2 || !wifi.connectingPassword) return finish(false);
-                pages.page = "";
-            } else if (step === 5) {
-                if (wifi) return;
-                if (current.length) return finish(false);
+                if (current[0].item.passwordInput || current[0].item.showPassword) return finish(false);
                 pages.page = names[0];
-            } else if (step < 6 + names.length) {
+            } else if (step < 4 + names.length) {
                 if (current.length !== 1 || current[0].item.width !== 388 || pages.implicitHeight <= 0)
                     return finish(false);
                 const item = current[0].item;
@@ -423,8 +415,8 @@ esac
                 } else if (pages.page === "settings") {
                     item.showFeedback("Saved");
                 }
-                pages.page = names[step - 5] || "";
-            } else if (step === 6 + names.length) {
+                pages.page = names[step - 3] || "";
+            } else if (step === 4 + names.length) {
                 if (current.length !== 1 || current[0].visible || current[0].item.feedbackText !== "Saved")
                     return finish(false);
                 current[0].item.feedbackText = "";
@@ -436,7 +428,152 @@ esac
     }
 """)
         self.assertNotRegex(log, "Binding loop|TypeError|ReferenceError")
-        self.assertTrue((self.base / "connected").exists())
+
+
+    def test_wifi_native_credentials_and_retry(self):
+        self.stub("nmcli", 'touch "$HOME/nmcli-called"; exit 1')
+        log = self.run_qml("""
+    QtObject {
+        id: net
+        property string name: "test"
+        property int security: WifiSecurityType.Wpa2Psk
+        property bool known: true
+        property bool connected: false
+        property bool received: false
+        signal connectionFailed(int reason)
+        function connect() { connectionFailed(ConnectionFailReason.NoSecrets); }
+        function connectWithPsk(psk) { received = psk === "sample"; }
+    }
+    FloatingWindow {
+        visible: true
+        implicitWidth: 420; implicitHeight: 800
+        WifiPage { id: wifi; width: 388 }
+    }
+    Timer {
+        interval: 100; running: true
+        onTriggered: {
+            wifi.connectNetwork(net);
+            if (wifi.passwordTargetSsid !== "test") return finish(false);
+            wifi.passwordInput = "sample";
+            wifi.showPassword = true;
+            wifi.submitPassword();
+            if (!net.received || !wifi.connectingPassword || wifi.passwordInput || wifi.showPassword)
+                return finish(false);
+            net.connectionFailed(ConnectionFailReason.NoSecrets);
+            if (!wifi.connectError || wifi.connectingPassword || !wifi.passwordPrompt) return finish(false);
+            wifi.passwordInput = "retry";
+            wifi.submitPassword();
+            net.connected = true;
+            if (wifi.targetNetwork || wifi.passwordInput || wifi.passwordPrompt) return finish(false);
+            net.connected = false;
+            wifi.connectNetwork(net);
+            wifi.passwordInput = "discard";
+            wifi.showPassword = true;
+            wifi.visible = false;
+            if (wifi.passwordInput || wifi.showPassword || wifi.targetNetwork) return finish(false);
+            net.security = WifiSecurityType.Wpa2Eap;
+            wifi.visible = true;
+            wifi.connectNetwork(net);
+            finish(!wifi.passwordPrompt && !!wifi.connectError);
+        }
+    }
+""")
+        self.assertNotRegex(log, "Binding loop|TypeError|ReferenceError")
+        self.assertFalse((self.base / "nmcli-called").exists())
+
+    def test_connectivity_multiple_adapters_and_service_state(self):
+        # Replace only the hardware inputs in the isolated service copy.
+        service = self.base / "services/ConnectivityService.qml"
+        source = service.read_text().replace("Networking.", "network.").replace("Bluetooth.", "radio.")
+        service.write_text(source.replace("    id: root", """
+    id: root
+    property QtObject network: QtObject {
+        property int backend: NetworkBackendType.NetworkManager
+        property bool wifiHardwareEnabled: true
+        property bool wifiEnabled: true
+        property var devices: ({values: [
+            {type: DeviceType.Wifi, name: "wlan0", connected: false, nmManaged: true},
+            {type: DeviceType.Wifi, name: "wlan1", connected: true, nmManaged: true}
+        ]})
+    }
+    property QtObject radio: QtObject {
+        property var defaultAdapter: null
+        property var adapters: ({values: [
+            {adapterId: "hci0", name: "USB", enabled: true, devices: {values: [{name: "Keyboard", paired: true, connected: false}]}},
+            {adapterId: "hci1", name: "PCI", enabled: false, devices: {values: []}}
+        ]})
+    }
+"""))
+        self.stub("busctl", """echo 'as 2 "org.bluez" "org.freedesktop.NetworkManager"'""")
+        log = self.run_qml("""
+    FloatingWindow {
+        visible: true; implicitWidth: 420; implicitHeight: 800
+        BluetoothPage { id: bt; width: 388 }
+        WifiPage { id: wifi; width: 388 }
+    }
+    Timer {
+        interval: 100; running: true; repeat: true
+        property int step: 0
+        onTriggered: {
+            const svc = ConnectivityService;
+            if (step++ === 0) {
+                if (wifi.wifiDevice.name !== "wlan1" || bt.pairedDevices.length !== 1) return finish(false);
+                svc.wifiName = "wlan0";
+                svc.adapterId = "hci1";
+                if (wifi.wifiDevice.name !== "wlan0" || svc.primaryWifi.name !== "wlan1" ||
+                    bt.adapter.adapterId !== "hci1" || bt.pairedDevices.length || bt.btEnabled) return finish(false);
+                svc.network.wifiHardwareEnabled = false;
+                if (svc.wifiUnavailable !== "Hardware blocked") return finish(false);
+                svc.network.devices = {values: []};
+                svc.radio.adapters = {values: []};
+                svc.nmPresent = false;
+                if (svc.wifiUnavailable !== "Service unavailable" || svc.btUnavailable !== "Service unavailable")
+                    return finish(false);
+                ShellState.activePanel = "control-center";
+            } else if (svc.bluezPresent) {
+                finish(svc.wifiUnavailable === "No Wi-Fi adapter" && svc.btUnavailable === "No Bluetooth adapter");
+            }
+        }
+    }
+""")
+        self.assertNotRegex(log, "Binding loop|TypeError|ReferenceError|Unable to assign")
+
+    def test_scans_release_only_owned_devices(self):
+        log = self.run_qml("""
+    QtObject { id: first; property bool discovering: false }
+    QtObject { id: second; property bool discovering: true }
+    Loader {
+        id: loader
+        sourceComponent: DeviceScan {
+            device: first
+            available: true
+            scanProperty: "discovering"
+        }
+    }
+    Timer {
+        interval: 100; running: true; repeat: true
+        onTriggered: {
+            if (!loader.active) return finish(!first.discovering && second.discovering);
+            const scan = loader.item;
+            scan.toggle();
+            if (!first.discovering) return finish(false);
+            scan.device = second;
+            if (first.discovering) return finish(false);
+            scan.toggle();
+            scan.available = false;
+            if (!second.discovering) return finish(false);
+            scan.device = first;
+            scan.available = true;
+            scan.toggle();
+            scan.available = false;
+            if (first.discovering) return finish(false);
+            scan.available = true;
+            scan.toggle();
+            loader.active = false;
+        }
+    }
+""")
+        self.assertNotRegex(log, "Binding loop|TypeError|ReferenceError")
 
     def test_history_virtualizes_groups_and_preserves_position(self):
         log = self.run_qml("""

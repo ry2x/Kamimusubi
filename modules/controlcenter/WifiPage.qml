@@ -1,8 +1,7 @@
 import QtQuick
-import Quickshell
-import Quickshell.Io
 import Quickshell.Networking
 import "../../core"
+import "../../services"
 import "../common"
 
 // Penpot 38 / 40 Wi-Fi Subpage + Inline Password Entry
@@ -11,19 +10,25 @@ Column {
 
     signal back()
 
-    property string passwordTargetSsid: ""
-    property string passwordInput: ""
+    property var targetNetwork: null
+    property bool passwordPrompt: false
+    readonly property string passwordTargetSsid: passwordPrompt && targetNetwork ? targetNetwork.name : ""
+    property alias passwordInput: pwField.text
     property bool showPassword: false
     property bool connectingPassword: false
     property string connectError: ""
 
-    readonly property var wifiDevice: {
-        const devs = Networking.devices.values;
-        for (let i = 0; i < devs.length; i++) {
-            if (devs[i].type === DeviceType.Wifi)
-                return devs[i];
-        }
-        return null;
+    readonly property var wifiDevice: ConnectivityService.wifiDevice
+    readonly property bool wifiEnabled: ConnectivityService.wifiEnabled
+    onWifiDeviceChanged: resetConnection()
+    onWifiEnabledChanged: if (!wifiEnabled) resetConnection()
+    onVisibleChanged: if (!visible) resetConnection()
+
+    DeviceScan {
+        id: scan
+        device: root.wifiDevice
+        scanProperty: "scannerEnabled"
+        available: root.visible && root.wifiEnabled && !root.passwordPrompt
     }
 
     readonly property var networkList: {
@@ -49,29 +54,84 @@ Column {
 
     readonly property var availableNets: networkList.filter(n => !n.connected)
 
+    function supportsPsk(network) {
+        return network.security === WifiSecurityType.WpaPsk
+            || network.security === WifiSecurityType.Wpa2Psk
+            || network.security === WifiSecurityType.Sae;
+    }
+
+    function resetConnection() {
+        timeout.stop();
+        showPassword = false;
+        passwordInput = "";
+        passwordPrompt = false;
+        connectingPassword = false;
+        connectError = "";
+        targetNetwork = null;
+    }
+
+    function openSettings() {
+        Config.launchCommand(Config.appWifiSettings);
+        ShellState.closePanels();
+    }
+
+    function connectNetwork(network) {
+        resetConnection();
+        if (!network.known && !supportsPsk(network) && network.security !== WifiSecurityType.Open
+                && network.security !== WifiSecurityType.Owe) {
+            openSettings();
+            return;
+        }
+        targetNetwork = network;
+        timeout.restart();
+        network.connect();
+    }
+
     function submitPassword() {
-        if (!passwordTargetSsid || passwordInput.length === 0 || nmConnectProc.running)
+        if (!targetNetwork || !passwordPrompt || !supportsPsk(targetNetwork) || !passwordInput.length || connectingPassword)
             return;
         connectingPassword = true;
         connectError = "";
-        nmConnectProc.command = ["nmcli", "dev", "wifi", "connect", passwordTargetSsid, "password", passwordInput];
-        nmConnectProc.running = true;
+        showPassword = false;
+        timeout.restart();
+        targetNetwork.connectWithPsk(passwordInput);
+        passwordInput = "";
     }
 
-    Process {
-        id: nmConnectProc
-        running: false
-        onExited: code => {
-            root.connectingPassword = false;
-            if (code === 0) {
-                root.passwordTargetSsid = "";
-                root.passwordInput = "";
-                root.connectError = "";
-            } else {
-                root.connectError = "Authentication failed";
-            }
+    function connectionFailed(reason) {
+        timeout.stop();
+        if (targetNetwork && reason === ConnectionFailReason.NoSecrets && supportsPsk(targetNetwork)) {
+            connectError = connectingPassword ? "Password rejected. Try again." : "";
+            connectingPassword = false;
+            passwordPrompt = true;
+            pwField.forceActiveFocus();
+            return;
+        }
+        resetConnection();
+        connectError = reason === ConnectionFailReason.WifiNetworkLost ? "Network no longer available."
+            : reason === ConnectionFailReason.WifiAuthTimeout ? "Authentication timed out."
+            : reason === ConnectionFailReason.NoSecrets ? "Credentials required. Open advanced Wi-Fi settings."
+            : "Connection failed. Check advanced Wi-Fi settings.";
+    }
+
+    // The backend owns the request. Stop observing it when the page closes.
+    Connections {
+        target: root.targetNetwork
+        function onConnectionFailed(reason) { root.connectionFailed(reason); }
+        function onConnectedChanged() {
+            if (root.targetNetwork && root.targetNetwork.connected)
+                root.resetConnection();
         }
     }
+    Timer {
+        id: timeout
+        interval: 45000
+        onTriggered: {
+            root.resetConnection();
+            root.connectError = "Connection timed out.";
+        }
+    }
+    onTargetNetworkChanged: if (!targetNetwork && (passwordPrompt || timeout.running)) resetConnection()
 
     spacing: 10
 
@@ -84,9 +144,7 @@ Column {
             iconName: "chevron-left"
             onClicked: {
                 if (root.passwordTargetSsid.length > 0) {
-                    root.passwordTargetSsid = "";
-                    root.passwordInput = "";
-                    root.connectError = "";
+                    root.resetConnection();
                 } else {
                     root.back();
                 }
@@ -108,8 +166,8 @@ Column {
                 elide: Text.ElideRight
                 text: root.passwordTargetSsid.length > 0
                     ? root.passwordTargetSsid
-                    : (!Networking.wifiEnabled
-                        ? "Off"
+                    : (!root.wifiEnabled
+                        ? (ConnectivityService.wifiUnavailable || "Off")
                         : (root.connectedNet ? ("Connected to " + root.connectedNet.name) : "Not connected"))
                 font.family: Theme.fontJp
                 font.pixelSize: 12
@@ -193,8 +251,8 @@ Column {
                     id: pwField
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 34
-                    text: root.passwordInput
-                    onTextChanged: root.passwordInput = text
+                    enabled: !root.connectingPassword
+                    inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
                     echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
                     font.family: Theme.fontUi
                     font.pixelSize: 14
@@ -257,9 +315,7 @@ Column {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        root.passwordTargetSsid = "";
-                        root.passwordInput = "";
-                        root.connectError = "";
+                        root.resetConnection();
                     }
                 }
             }
@@ -299,6 +355,22 @@ Column {
         width: parent.width
         spacing: 10
 
+        Text {
+            visible: text.length > 0
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: root.connectError || (root.targetNetwork ? "Connecting…" : "")
+            font.family: Theme.fontJp
+            font.pixelSize: 12
+            color: root.connectError ? Theme.criticalFg : Theme.fgMuted
+        }
+
+        AdapterPicker {
+            labels: ConnectivityService.wifiDevices.map(d => d.name)
+            selectedIndex: ConnectivityService.wifiDevices.indexOf(root.wifiDevice)
+            onSelected: index => ConnectivityService.wifiName = ConnectivityService.wifiDevices[index].name
+        }
+
         // Wi-Fi Enable Switch Row
         Rectangle {
             width: parent.width
@@ -316,7 +388,7 @@ Column {
                 Text {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Enable Wi-Fi"
+                    text: ConnectivityService.wifiDevices.length > 1 ? "Enable Wi-Fi (all adapters)" : "Enable Wi-Fi"
                     font.family: Theme.fontJp
                     font.pixelSize: 14
                     font.weight: Font.Medium
@@ -329,10 +401,10 @@ Column {
                     width: 42
                     height: 24
                     radius: 12
-                    color: Networking.wifiEnabled ? Theme.accent : Theme.track
+                    color: root.wifiEnabled ? Theme.accent : Theme.track
 
                     Rectangle {
-                        x: Networking.wifiEnabled ? 20 : 2
+                        x: root.wifiEnabled ? 20 : 2
                         anchors.verticalCenter: parent.verticalCenter
                         width: 20
                         height: 20
@@ -345,6 +417,7 @@ Column {
 
             MouseArea {
                 id: toggleMa
+                enabled: !ConnectivityService.wifiUnavailable
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
@@ -354,7 +427,7 @@ Column {
 
         // Penpot 40: Wi-Fi Off state
         Rectangle {
-            visible: !Networking.wifiEnabled
+            visible: !Networking.wifiEnabled && !ConnectivityService.wifiUnavailable
             width: parent.width
             height: 88
             radius: 12
@@ -404,7 +477,7 @@ Column {
 
         // Connected Network Card
         Rectangle {
-            visible: Networking.wifiEnabled && !!root.connectedNet
+            visible: root.wifiEnabled && !!root.connectedNet
             width: parent.width
             height: 54
             radius: 12
@@ -480,7 +553,7 @@ Column {
 
         // Available Networks Header + Scan button (matched to BluetoothPage)
         Text {
-            visible: Networking.wifiEnabled
+            visible: root.wifiEnabled
             text: "Available networks"
             font.family: Theme.fontJp
             font.pixelSize: 13
@@ -489,7 +562,7 @@ Column {
         }
 
         Rectangle {
-            visible: Networking.wifiEnabled && !!root.wifiDevice
+            visible: root.wifiEnabled && !!root.wifiDevice
             width: parent.width
             height: 38
             radius: 10
@@ -502,7 +575,7 @@ Column {
                 spacing: 8
 
                 LucideIcon {
-                    visible: !(root.wifiDevice && root.wifiDevice.scannerEnabled)
+                    visible: !scan.scanning
                     anchors.verticalCenter: parent.verticalCenter
                     name: "search"
                     size: 15
@@ -511,7 +584,7 @@ Column {
 
                 LucideIcon {
                     id: wifiScanLoader
-                    visible: !!(root.wifiDevice && root.wifiDevice.scannerEnabled)
+                    visible: !!scan.scanning
                     anchors.verticalCenter: parent.verticalCenter
                     name: "loader"
                     size: 15
@@ -529,7 +602,7 @@ Column {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: (root.wifiDevice && root.wifiDevice.scannerEnabled) ? "Stop scan" : "Scan for networks"
+                    text: scan.owner ? "Stop scan" : scan.scanning ? "Scanning…" : "Scan for networks"
                     font.family: Theme.fontJp
                     font.pixelSize: 12
                     color: Theme.fg
@@ -541,16 +614,14 @@ Column {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (root.wifiDevice)
-                        root.wifiDevice.scannerEnabled = !root.wifiDevice.scannerEnabled;
-                }
+                enabled: !scan.scanning || !!scan.owner
+                onClicked: scan.toggle()
             }
         }
 
         // Empty / No adapter states (Penpot 40)
         Rectangle {
-            visible: Networking.wifiEnabled && root.availableNets.length === 0 && !root.connectedNet
+            visible: root.wifiEnabled && root.availableNets.length === 0 && !root.connectedNet
             width: parent.width
             height: 76
             radius: 12
@@ -581,11 +652,11 @@ Column {
         }
 
         Repeater {
-            model: Networking.wifiEnabled ? root.availableNets : []
+            model: root.wifiEnabled ? root.availableNets : []
 
             delegate: Rectangle {
                 required property var modelData
-                readonly property bool secured: modelData.security !== WifiSecurityType.Open
+                readonly property bool secured: modelData.security !== WifiSecurityType.Open && modelData.security !== WifiSecurityType.Owe
 
                 width: root.width
                 height: 52
@@ -627,7 +698,11 @@ Column {
                                 const sig = Math.round((modelData.signalStrength || 0) * 100) + "%";
                                 if (modelData.known)
                                     return "Saved · " + sig;
-                                return (secured ? "Password required" : "Open") + " · " + sig;
+                                if (root.supportsPsk(modelData))
+                                    return "Password required · " + sig;
+                                if (secured)
+                                    return "Advanced settings · " + sig;
+                                return (modelData.security === WifiSecurityType.Owe ? "Enhanced Open" : "Open") + " · " + sig;
                             }
                             font.family: Theme.fontJp
                             font.pixelSize: 11
@@ -646,7 +721,7 @@ Column {
                         Text {
                             id: wifiConnLbl
                             anchors.centerIn: parent
-                            text: "Connect"
+                            text: secured && !modelData.known && !root.supportsPsk(modelData) ? "Settings" : "Connect"
                             font.family: Theme.fontJp
                             font.pixelSize: 12
                             color: Theme.fg
@@ -657,15 +732,8 @@ Column {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (!modelData.known && secured) {
-                                    root.passwordTargetSsid = modelData.name;
-                                    root.passwordInput = "";
-                                    root.connectError = "";
-                                } else {
-                                    modelData.connect();
-                                }
-                            }
+                            enabled: !root.targetNetwork
+                            onClicked: root.connectNetwork(modelData)
                         }
                     }
                 }
@@ -738,10 +806,7 @@ Column {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    ShellState.closePanels();
-                    Config.launchCommand(Config.appWifiSettings);
-                }
+                onClicked: root.openSettings()
             }
         }
     }

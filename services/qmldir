@@ -14,3 +14,4 @@ singleton AppHistoryService 1.0 AppHistoryService.qml
 singleton MediaService 1.0 MediaService.qml
 singleton PowerService 1.0 PowerService.qml
 singleton EmojiService 1.0 EmojiService.qml
+singleton ConnectivityService 1.0 ConnectivityService.qml
