@@ -19,17 +19,22 @@ PanelWindow {
     property bool animateFlow: false
     property real _lastWheelMs: 0
 
-    property string _selectedPath: ""
-    property string _preSearchPath: ""
+    property string _selectedId: ""
+    property string _preSearchId: ""
     property int _preSearchIndex: 0
     property bool _reloadingPreview: false
     property bool _userNavigated: false
     property bool _syncedToApplied: false
+    property string _confirmRemoveId: ""
     property bool transitionPopupOpen: false
     property string transitionQuery: ""
+    property bool addPopupOpen: false
 
     onTransitionPopupOpenChanged: {
         if (transitionPopupOpen) {
+            _confirmRemoveId = "";
+            if (addPopupOpen)
+                addPopupOpen = false;
             transitionQuery = "";
             transSearchInput.text = "";
             transOptFlick.contentY = 0;
@@ -37,7 +42,19 @@ PanelWindow {
         } else {
             transitionQuery = "";
             transSearchInput.text = "";
-            panelRoot.forceActiveFocus();
+            if (!addPopupOpen)
+                panelRoot.forceActiveFocus();
+        }
+    }
+
+    onAddPopupOpenChanged: {
+        if (addPopupOpen) {
+            _confirmRemoveId = "";
+            if (transitionPopupOpen)
+                transitionPopupOpen = false;
+        } else {
+            if (!transitionPopupOpen)
+                panelRoot.forceActiveFocus();
         }
     }
 
@@ -119,7 +136,14 @@ PanelWindow {
         const q = query.trim().toLowerCase();
         if (q.length === 0)
             return WallpaperService.items;
-        return WallpaperService.items.filter(it => it.searchKey.indexOf(q) >= 0);
+        const tokens = q.split(/\s+/);
+        return WallpaperService.items.filter(it => {
+            for (let i = 0; i < tokens.length; i++) {
+                if (it.searchKey.indexOf(tokens[i]) < 0)
+                    return false;
+            }
+            return true;
+        });
     }
 
     readonly property int itemCount: filteredItems.length
@@ -131,9 +155,12 @@ PanelWindow {
         ? filteredItems[selectedIndex]
         : null
 
-    readonly property bool isCurrentApplied: !!(currentItem && !WallpaperService.mixedMonitors && WallpaperService.currentWallpaper === currentItem.path)
-    readonly property bool isCurrentApplying: !!(currentItem && WallpaperService.applying && WallpaperService.applyingPath === currentItem.path)
-    readonly property bool isCurrentApplyError: !!(currentItem && WallpaperService.applyError && WallpaperService.applyErrorPath === currentItem.path)
+    readonly property bool isCurrentApplied: WallpaperService.isItemApplied(currentItem)
+    readonly property bool isCurrentApplying: !!(currentItem && WallpaperService.applying && WallpaperService.applyingId === currentItem.id)
+    readonly property bool isCurrentApplyError: !!(currentItem && WallpaperService.applyError && WallpaperService.applyErrorId === currentItem.id)
+    readonly property bool isCurrentUpdatingWorkshop: !!(currentItem && currentItem.isWorkshop && WallpaperService.importing && WallpaperService.updatingWorkshopId === currentItem.id)
+    readonly property bool isCurrentRemovingWorkshop: !!(currentItem && currentItem.isWorkshop && WallpaperService.importing && WallpaperService.removingWorkshopId === currentItem.id)
+    readonly property bool isConfirmingRemoveCurrent: !!(currentItem && currentItem.isWorkshop && _confirmRemoveId.length > 0 && _confirmRemoveId === currentItem.id)
 
     // Resolved stage state (Penpot 30 States 04..09)
     readonly property string stageState: {
@@ -175,39 +202,64 @@ PanelWindow {
         return stops[lo] + (stops[hi] - stops[lo]) * (clamped - lo);
     }
 
-    function _syncSelectedPath() {
-        _selectedPath = filteredItems[selectedIndex]?.path ?? "";
+    function _syncSelectedId() {
+        const list = filteredItems;
+        const count = list.length;
+        const idx = count > 0 ? ((virtualIndex % count) + count) % count : 0;
+        const cur = list[idx];
+        _selectedId = (cur && cur.id) ? cur.id : "";
+        if (_confirmRemoveId.length > 0 && _confirmRemoveId !== _selectedId)
+            _confirmRemoveId = "";
     }
 
     function snapToIndex(idx) {
-        const clamped = itemCount > 0 ? Math.max(0, Math.min(itemCount - 1, idx)) : 0;
+        const count = filteredItems.length;
+        const clamped = count > 0 ? Math.max(0, Math.min(count - 1, idx)) : 0;
         animateFlow = false;
         virtualIndex = clamped;
         flowPos = clamped;
         animateFlow = true;
-        _syncSelectedPath();
+        _syncSelectedId();
+        scheduleVisibleThumbnails();
     }
 
-    function _appliedWallpaperPath() {
-        if (WallpaperService.currentWallpaper.length > 0)
-            return WallpaperService.currentWallpaper;
-        if (WallpaperService.mixedMonitors && screen && screen.name) {
-            const list = WallpaperService.monitorWallpapers || [];
-            for (let i = 0; i < list.length; i++) {
-                if (list[i].monitor === screen.name && list[i].path)
-                    return list[i].path;
+    function _findAppliedIndex() {
+        const list = filteredItems;
+        if (list.length === 0)
+            return -1;
+        if (!WallpaperService.mixedMonitors) {
+            if (WallpaperService.currentWallpaperId.length > 0) {
+                const byId = list.findIndex(it => it.id === WallpaperService.currentWallpaperId);
+                if (byId >= 0)
+                    return byId;
+            }
+            if (WallpaperService.currentWallpaperSource.length > 0) {
+                const bySrc = list.findIndex(it => it.source === WallpaperService.currentWallpaperSource);
+                if (bySrc >= 0)
+                    return bySrc;
+            }
+            return -1;
+        }
+        if (screen && screen.name) {
+            const monitors = WallpaperService.monitorWallpapers || [];
+            for (let i = 0; i < monitors.length; i++) {
+                if (monitors[i].monitor === screen.name) {
+                    const targetId = monitors[i].id || "";
+                    const targetPath = monitors[i].path || "";
+                    const idx = list.findIndex(it =>
+                        (targetId.length > 0 && it.id === targetId)
+                        || (targetPath.length > 0 && it.source === targetPath)
+                    );
+                    if (idx >= 0)
+                        return idx;
+                }
             }
         }
-        return "";
+        return -1;
     }
 
     function _snapToAppliedWallpaper() {
-        if (itemCount === 0)
-            return false;
-        const target = _appliedWallpaperPath();
-        if (!target)
-            return false;
-        const appliedIdx = filteredItems.findIndex(it => it.path === target);
+        const appliedIdx = _findAppliedIndex();
         if (appliedIdx < 0)
             return false;
         _syncedToApplied = true;
@@ -215,8 +267,32 @@ PanelWindow {
         return true;
     }
 
+    function _applyPendingHighlight() {
+        const pendingId = WallpaperService.pendingHighlightId;
+        if (!pendingId || pendingId.length === 0)
+            return false;
+        const existsInAll = WallpaperService.items.some(it => it.id === pendingId);
+        if (!existsInAll)
+            return false;
+        WallpaperService.consumePendingHighlight();
+        if (query.trim().length > 0 && !filteredItems.some(it => it.id === pendingId)) {
+            searchInput.clear();
+            query = "";
+        }
+        const idx = filteredItems.findIndex(it => it.id === pendingId);
+        if (idx >= 0) {
+            _userNavigated = true;
+            _selectedId = pendingId;
+            snapToIndex(idx);
+            return true;
+        }
+        return false;
+    }
+
     function selectInitial() {
-        if (itemCount === 0) {
+        if (_applyPendingHighlight())
+            return;
+        if (filteredItems.length === 0) {
             snapToIndex(0);
             return;
         }
@@ -224,8 +300,8 @@ PanelWindow {
             if (_snapToAppliedWallpaper())
                 return;
         }
-        if (_selectedPath.length > 0) {
-            const keepIdx = filteredItems.findIndex(it => it.path === _selectedPath);
+        if (_selectedId.length > 0) {
+            const keepIdx = filteredItems.findIndex(it => it.id === _selectedId);
             if (keepIdx >= 0) {
                 snapToIndex(keepIdx);
                 return;
@@ -236,14 +312,15 @@ PanelWindow {
     }
 
     function step(delta) {
-        if (itemCount <= 1 || delta === 0)
+        if (filteredItems.length <= 1 || delta === 0)
             return;
         _userNavigated = true;
         animateFlow = true;
         virtualIndex += delta;
         flowPos = virtualIndex;
-        _syncSelectedPath();
+        _syncSelectedId();
         hideHoverTip();
+        scheduleVisibleThumbnails();
     }
 
     function stepWheel(delta) {
@@ -255,16 +332,17 @@ PanelWindow {
     }
 
     function jumpToIndex(targetIdx) {
-        if (itemCount === 0)
+        const count = filteredItems.length;
+        if (count === 0)
             return;
         _userNavigated = true;
-        const clamped = Math.max(0, Math.min(itemCount - 1, targetIdx));
+        const clamped = Math.max(0, Math.min(count - 1, targetIdx));
         let delta = clamped - selectedIndex;
         // Take shortest modular direction if circular
-        if (delta > itemCount / 2)
-            delta -= itemCount;
-        else if (delta < -itemCount / 2)
-            delta += itemCount;
+        if (delta > count / 2)
+            delta -= count;
+        else if (delta < -count / 2)
+            delta += count;
 
         if (Math.abs(delta) <= visibleRadius + 2) {
             step(delta);
@@ -274,11 +352,50 @@ PanelWindow {
         }
     }
 
-    function applyAndClose(path) {
-        if (!path)
+    function applyAndClose(id) {
+        if (!id)
             return;
-        WallpaperService.applyWallpaper(path);
+        _confirmRemoveId = "";
+        WallpaperService.applyWallpaper(id);
         ShellState.closePanels();
+    }
+
+    function requestVisibleThumbnails() {
+        if (!WallpaperService.wallpaperCliSupported || stageState !== "ready" || itemCount === 0)
+            return;
+        const n = itemCount;
+        const center = selectedIndex;
+        const radius = Math.min(visibleRadius + 1, Math.floor(n / 2));
+        const ordered = [];
+        const seen = {};
+        const addIdx = idx => {
+            const wrapped = ((idx % n) + n) % n;
+            const entry = filteredItems[wrapped];
+            if (!entry || !entry.id || seen[entry.id])
+                return;
+            seen[entry.id] = true;
+            ordered.push(entry.id);
+        };
+        addIdx(center);
+        for (let d = 1; d <= radius; d++) {
+            addIdx(center + d);
+            addIdx(center - d);
+        }
+        WallpaperService.requestThumbnails(ordered);
+    }
+
+    function scheduleVisibleThumbnails() {
+        if (!WallpaperService.wallpaperCliSupported)
+            return;
+        thumbRequestTimer.restart();
+    }
+
+    function kindIconName(kind) {
+        if (kind === "video")
+            return "video";
+        if (kind === "we")
+            return "layers";
+        return "image";
     }
 
     function clearSearch() {
@@ -313,24 +430,34 @@ PanelWindow {
         onTriggered: win._reloadingPreview = false
     }
 
+    Timer {
+        id: thumbRequestTimer
+        interval: 80
+        repeat: false
+        onTriggered: win.requestVisibleThumbnails()
+    }
+
     function updateSearch(text) {
         _userNavigated = true;
+        _confirmRemoveId = "";
         const wasSearching = query.trim().length > 0;
         const searching = text.trim().length > 0;
         // Changing query immediately rebinds the filtered list and its current item.
         if (searching && !wasSearching) {
-            _preSearchPath = currentItem ? currentItem.path : "";
+            _preSearchId = currentItem ? currentItem.id : "";
             _preSearchIndex = selectedIndex;
         }
         hideHoverTip();
         query = text;
         if (wasSearching && !searching) {
-            const idx = filteredItems.findIndex(it => it.path === _preSearchPath);
+            const idx = filteredItems.findIndex(it => it.id === _preSearchId);
             snapToIndex(idx >= 0 ? idx : _preSearchIndex);
         } else {
             snapToIndex(0);
         }
     }
+
+    onVisibleRadiusChanged: scheduleVisibleThumbnails()
 
     Connections {
         target: WallpaperService
@@ -346,10 +473,16 @@ PanelWindow {
             if (!win._userNavigated && !win._syncedToApplied && win.query.trim().length === 0 && win.itemCount > 0)
                 win._snapToAppliedWallpaper();
         }
+        function onCliModeChanged() {
+            if (WallpaperService.wallpaperCliSupported)
+                win.scheduleVisibleThumbnails();
+        }
     }
 
     onFilteredItemsChanged: {
-        if (itemCount === 0) {
+        if (_applyPendingHighlight())
+            return;
+        if (filteredItems.length === 0) {
             snapToIndex(0);
             return;
         }
@@ -357,12 +490,14 @@ PanelWindow {
             if (_snapToAppliedWallpaper())
                 return;
         }
-        // Preserve viewed wallpaper smoothly across background thumbnail refreshes
-        if (_selectedPath.length > 0) {
-            const idx = filteredItems.findIndex(it => it.path === _selectedPath);
+        // Preserve viewed wallpaper smoothly by ID across incremental thumbnail updates
+        if (_selectedId.length > 0) {
+            const idx = filteredItems.findIndex(it => it.id === _selectedId);
             if (idx >= 0) {
                 if (idx !== selectedIndex)
                     snapToIndex(idx);
+                else
+                    scheduleVisibleThumbnails();
                 return;
             }
         }
@@ -370,7 +505,8 @@ PanelWindow {
     }
 
     Component.onCompleted: {
-        WallpaperService.refresh();
+        if (!WallpaperService.importing && !WallpaperService.hasPendingPickImport)
+            WallpaperService.refresh();
         selectInitial();
         entranceAnim.restart();
         panelRoot.forceActiveFocus();
@@ -378,13 +514,13 @@ PanelWindow {
 
     WlrLayershell.namespace: "kamimusubi-wallpaper"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WallpaperService.pickingFolder ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: WallpaperService.pickingAny ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
 
     HyprlandFocusGrab {
-        active: !WallpaperService.pickingFolder
+        active: !WallpaperService.pickingAny
         windows: ShellState.focusGrabWindows([win])
         onCleared: {
-            if (!WallpaperService.pickingFolder)
+            if (!WallpaperService.pickingAny)
                 ShellState.closePanels();
         }
     }
@@ -430,15 +566,19 @@ PanelWindow {
             }
         }
         Keys.onReturnPressed: {
-            if (win.stageState === "ready" && win.currentItem)
-                win.applyAndClose(win.currentItem.path);
+            if (!win.addPopupOpen && !win.transitionPopupOpen && win.stageState === "ready" && win.currentItem)
+                win.applyAndClose(win.currentItem.id);
         }
         Keys.onEnterPressed: {
-            if (win.stageState === "ready" && win.currentItem)
-                win.applyAndClose(win.currentItem.path);
+            if (!win.addPopupOpen && !win.transitionPopupOpen && win.stageState === "ready" && win.currentItem)
+                win.applyAndClose(win.currentItem.id);
         }
         Keys.onEscapePressed: {
-            if (win.transitionPopupOpen)
+            if (win._confirmRemoveId.length > 0)
+                win._confirmRemoveId = "";
+            else if (win.addPopupOpen)
+                win.addPopupOpen = false;
+            else if (win.transitionPopupOpen)
                 win.transitionPopupOpen = false;
             else
                 ShellState.closePanels();
@@ -458,12 +598,17 @@ PanelWindow {
             height: 70
 
             Column {
+                id: headerTitleCol
                 anchors.left: parent.left
+                anchors.right: headerRightCol.left
+                anchors.rightMargin: 12
                 anchors.top: parent.top
                 spacing: 2
 
                 Text {
+                    width: parent.width
                     text: "Wallpaper"
+                    elide: Text.ElideRight
                     font.family: Theme.fontJp
                     font.pixelSize: 22
                     font.weight: Font.Bold
@@ -471,9 +616,12 @@ PanelWindow {
                 }
 
                 Text {
-                    visible: !Config.saveFailed
-                    text: Config.wallpaperDirOverride ? "Folder set by MIKAHAYAHI_WALLPAPER_DIR"
-                                                      : "All monitors · select to apply and close"
+                    visible: !Config.saveFailed && parent.width >= 120
+                    width: parent.width
+                    text: Config.wallpaperDirOverride
+                        ? (parent.width < 220 ? "Folder override active" : "Folder set by MIKAHAYAHI_WALLPAPER_DIR")
+                        : (parent.width < 220 ? "All monitors" : "All monitors · select to apply and close")
+                    elide: Text.ElideRight
                     font.family: Theme.fontJp
                     font.pixelSize: 12
                     color: Theme.fgMuted
@@ -483,6 +631,7 @@ PanelWindow {
             }
 
             Column {
+                id: headerRightCol
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.topMargin: 6
@@ -490,13 +639,15 @@ PanelWindow {
 
                 Row {
                     id: headerControls
-                    spacing: 10
+                    spacing: win.isCompact ? 6 : 8
 
                     // Skwd-paper GPU transition effect picker (persisted to config.json)
                     Rectangle {
                         id: transitionPill
                         height: 36
-                        width: Math.min(win.isCompact ? 132 : 164, Math.max(106, transPillRow.implicitWidth + 22))
+                        width: win.isCompact
+                            ? Math.min(110, Math.max(92, transPillRow.implicitWidth + 18))
+                            : Math.min(156, Math.max(102, transPillRow.implicitWidth + 22))
                         radius: 10
                         color: (win.transitionPopupOpen || transPillMa.containsMouse) ? Theme.hoverSurface : Theme.cardSurface
                         border.width: 1
@@ -593,7 +744,7 @@ PanelWindow {
                             // Left: Auto-random ON/OFF toggle
                             Item {
                                 id: autoToggleArea
-                                width: win.isCompact ? 68 : 76
+                                width: win.isCompact ? 62 : 76
                                 height: parent.height
 
                                 Row {
@@ -635,7 +786,7 @@ PanelWindow {
                             // Right: Interval cycler (15m / 30m / 1h / 2h / 6h)
                             Item {
                                 id: autoIntervalArea
-                                width: 46
+                                width: win.isCompact ? 40 : 46
                                 height: parent.height
 
                                 Text {
@@ -662,7 +813,7 @@ PanelWindow {
                     // Folder / Change source
                     Rectangle {
                         id: folderBtn
-                        width: win.isCompact ? 128 : 168
+                        width: win.isCompact ? 108 : 156
                         height: 36
                         radius: 10
                         color: folderMa.pressed
@@ -703,7 +854,70 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: WallpaperService.chooseFolder()
+                            onClicked: {
+                                win.transitionPopupOpen = false;
+                                win.addPopupOpen = false;
+                                WallpaperService.chooseFolder();
+                            }
+                        }
+                    }
+
+                    // Add local media / link project / fetch Steam Workshop
+                    Rectangle {
+                        id: addBtn
+                        visible: WallpaperService.wallpaperCliSupported
+                        width: win.isCompact ? 36 : Math.max(76, addBtnRow.implicitWidth + 20)
+                        height: 36
+                        radius: 10
+                        color: (win.addPopupOpen || WallpaperService.importing)
+                            ? Theme.activeSurface
+                            : (addBtnMa.pressed ? Theme.pressedSurface
+                                : (addBtnMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface))
+                        border.width: 1
+                        border.color: (win.addPopupOpen || WallpaperService.importing) ? Theme.focusRing : Theme.border
+
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        Row {
+                            id: addBtnRow
+                            anchors.centerIn: parent
+                            spacing: 6
+
+                            LucideIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                name: WallpaperService.importing ? "loader" : "plus"
+                                size: 16
+                                color: (win.addPopupOpen || WallpaperService.importing) ? Theme.accentSubtle : Theme.fgMuted
+
+                                RotationAnimator on rotation {
+                                    from: 0
+                                    to: 360
+                                    duration: 900
+                                    loops: Animation.Infinite
+                                    running: WallpaperService.importing
+                                }
+                            }
+
+                            Text {
+                                visible: !win.isCompact
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: WallpaperService.importing ? "Adding" : "Add"
+                                font.family: Theme.fontUi
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                                color: (win.addPopupOpen || WallpaperService.importing) ? Theme.accentSubtle : Theme.fg
+                            }
+                        }
+
+                        MouseArea {
+                            id: addBtnMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                addPopup.anchorTarget = addBtn;
+                                win.addPopupOpen = !win.addPopupOpen;
+                            }
                         }
                     }
 
@@ -745,15 +959,24 @@ PanelWindow {
                         }
                     }
 
-                    // Search / Filename and folder
+                    // Search / Filename, folder, type, Workshop ID
                     Rectangle {
                         id: searchBox
-                        width: win.isCompact ? 264 : 320
+                        width: win.isCompact ? 190 : 296
                         height: 36
                         radius: 10
                         color: Theme.cardSurface
                         border.width: searchInput.activeFocus ? 1.5 : 1
                         border.color: searchInput.activeFocus ? Theme.focusRing : Theme.cardBorder
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.IBeamCursor
+                            onPressed: mouse => {
+                                searchInput.forceActiveFocus();
+                                mouse.accepted = false;
+                            }
+                        }
 
                         Row {
                             anchors.fill: parent
@@ -781,9 +1004,14 @@ PanelWindow {
                                 clip: true
 
                                 Text {
+                                    id: searchPlaceholder
                                     anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width
+                                    elide: Text.ElideRight
                                     visible: searchInput.text.length === 0 && !searchInput.inputMethodComposing
-                                    text: "Search by filename or folder"
+                                    text: WallpaperService.wallpaperCliSupported
+                                        ? (win.isCompact ? "Search name, type, ID" : "Search name, folder, type or ID")
+                                        : (win.isCompact ? "Search wallpapers" : "Search by filename or folder")
                                     font.family: Theme.fontJp
                                     font.pixelSize: 12
                                     color: Theme.fgMuted
@@ -809,17 +1037,22 @@ PanelWindow {
                                 }
                                 Keys.onReturnPressed: event => {
                                     if (searchInput.inputMethodComposing) { event.accepted = false; return; }
-                                    if (win.stageState === "ready" && win.currentItem)
-                                        win.applyAndClose(win.currentItem.path);
+                                    if (!win.addPopupOpen && !win.transitionPopupOpen && win.stageState === "ready" && win.currentItem)
+                                        win.applyAndClose(win.currentItem.id);
                                 }
                                 Keys.onEnterPressed: event => {
                                     if (searchInput.inputMethodComposing) { event.accepted = false; return; }
-                                    if (win.stageState === "ready" && win.currentItem)
-                                        win.applyAndClose(win.currentItem.path);
+                                    if (!win.addPopupOpen && !win.transitionPopupOpen && win.stageState === "ready" && win.currentItem)
+                                        win.applyAndClose(win.currentItem.id);
                                 }
                                 Keys.onEscapePressed: event => {
                                     if (searchInput.inputMethodComposing) { event.accepted = false; return; }
-                                    ShellState.closePanels();
+                                    if (win.addPopupOpen)
+                                        win.addPopupOpen = false;
+                                    else if (win.transitionPopupOpen)
+                                        win.transitionPopupOpen = false;
+                                    else
+                                        ShellState.closePanels();
                                 }
                             }
 
@@ -892,7 +1125,10 @@ PanelWindow {
                             return "Loading…";
                         if (win.stageState === "folder_error")
                             return "Could not load folder";
-                        return win.itemCount + (win.itemCount === 1 ? " image" : " images") + " · by name";
+                        const noun = WallpaperService.wallpaperCliSupported
+                            ? (win.itemCount === 1 ? " wallpaper" : " wallpapers")
+                            : (win.itemCount === 1 ? " image" : " images");
+                        return win.itemCount + noun + " · by name";
                     }
                     font.family: Theme.fontJp
                     font.pixelSize: 12
@@ -920,6 +1156,11 @@ PanelWindow {
             border.color: Theme.border
             clip: true
 
+            readonly property string currentPreviewUrl: (!win._reloadingPreview && win.stageState === "ready" && win.currentItem)
+                ? (win.currentItem.previewUrl || "")
+                : ""
+            readonly property bool hasPreviewSource: currentPreviewUrl.length > 0
+
             Rectangle {
                 id: previewMask
                 anchors.fill: previewImage
@@ -931,19 +1172,17 @@ PanelWindow {
 
             Image {
                 id: previewImage
-                visible: win.stageState === "ready" && status !== Image.Error
+                visible: win.stageState === "ready" && previewStage.hasPreviewSource && status !== Image.Error
                 anchors.fill: parent
                 anchors.margins: 1
                 clip: true
-                source: (!win._reloadingPreview && win.stageState === "ready" && win.currentItem)
-                    ? win.currentItem.fileUrl
-                    : ""
+                source: previewStage.currentPreviewUrl
                 fillMode: Image.PreserveAspectFit
                 sourceSize: Qt.size(1600, 900)
                 cache: false
                 asynchronous: true
                 smooth: true
-                layer.enabled: visible && status === Image.Ready
+                layer.enabled: visible && status === Image.Ready && GraphicsInfo.api !== GraphicsInfo.Software
                 layer.smooth: true
                 layer.effect: MultiEffect {
                     maskEnabled: true
@@ -953,9 +1192,105 @@ PanelWindow {
                 }
             }
 
+            // Placeholder for video / WE wallpapers whose preview thumbnail/poster is pending or unavailable
+            Column {
+                visible: win.stageState === "ready" && !!win.currentItem && !previewStage.hasPreviewSource
+                anchors.centerIn: parent
+                width: Math.min(440, parent.width - 48)
+                spacing: 10
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 64
+                    height: 64
+                    radius: 16
+                    color: Theme.bgHover
+                    border.width: 1
+                    border.color: Theme.border
+
+                    LucideIcon {
+                        anchors.centerIn: parent
+                        name: (win.currentItem && win.currentItem.thumbFailed)
+                            ? "image-off"
+                            : win.kindIconName(win.currentItem ? win.currentItem.kind : "static")
+                        size: 28
+                        color: (win.currentItem && win.currentItem.thumbFailed) ? Theme.criticalFg : Theme.accentSubtle
+                    }
+                }
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+                    text: win.currentItem ? win.currentItem.title : ""
+                    font.family: Theme.fontJp
+                    font.pixelSize: 14
+                    font.weight: Font.DemiBold
+                    color: Theme.fg
+                }
+
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 8
+
+                    LucideIcon {
+                        visible: !!(win.currentItem && !win.currentItem.thumbFailed)
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "loader"
+                        size: 14
+                        color: Theme.focusRing
+
+                        RotationAnimator on rotation {
+                            from: 0
+                            to: 360
+                            duration: 900
+                            loops: Animation.Infinite
+                            running: win.stageState === "ready" && !!win.currentItem && !previewStage.hasPreviewSource && !win.currentItem.thumbFailed
+                        }
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: {
+                            if (!win.currentItem)
+                                return "";
+                            if (win.currentItem.thumbFailed)
+                                return win.currentItem.thumbError || "Preview unavailable";
+                            return "Preparing " + win.currentItem.kindLabel + " preview…";
+                        }
+                        font.family: Theme.fontJp
+                        font.pixelSize: 12
+                        color: (win.currentItem && win.currentItem.thumbFailed) ? Theme.criticalFg : Theme.fgMuted
+                    }
+                }
+
+                StageActionButton {
+                    visible: !!(win.currentItem && win.currentItem.thumbFailed && WallpaperService.wallpaperCliSupported)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 164
+                    iconName: "refresh-cw"
+                    label: "Retry preview"
+                    onClicked: {
+                        if (win.currentItem)
+                            WallpaperService.retryThumbnail(win.currentItem.id);
+                    }
+                }
+
+                Text {
+                    visible: !!(win.currentItem && win.currentItem.thumbFailed)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "You can still apply this wallpaper or pick another"
+                    font.family: Theme.fontJp
+                    font.pixelSize: 11
+                    color: Theme.fgMuted
+                }
+            }
+
             MouseArea {
-                visible: win.stageState === "ready" && previewImage.status !== Image.Error
+                visible: win.stageState === "ready" && (!previewStage.hasPreviewSource || previewImage.status !== Image.Error)
                 anchors.fill: parent
+                z: -1
                 onWheel: wheel => {
                     if (wheel.angleDelta.y > 0 || wheel.angleDelta.x > 0)
                         win.stepWheel(-1);
@@ -964,9 +1299,186 @@ PanelWindow {
                 }
                 onDoubleClicked: {
                     if (win.currentItem)
-                        win.applyAndClose(win.currentItem.path);
+                        win.applyAndClose(win.currentItem.id);
                 }
                 onClicked: panelRoot.forceActiveFocus()
+            }
+
+            // Import / Update progress, error or warning toast (top-right of preview stage)
+            Rectangle {
+                id: importToast
+                visible: (WallpaperService.importing || WallpaperService.importError || WallpaperService.importWarning.length > 0) && !win.addPopupOpen
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.margins: 10
+                z: 40
+                width: Math.min(340, parent.width - 20)
+                height: importToastCol.implicitHeight + 20
+                radius: 12
+                color: WallpaperService.importError ? "#442e35" : Theme.standaloneSurface
+                border.width: 1
+                border.color: WallpaperService.importError
+                    ? Theme.criticalFg
+                    : (WallpaperService.importing ? Theme.focusRing : Theme.cardBorder)
+
+                Column {
+                    id: importToastCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 10
+                    spacing: 8
+
+                    Row {
+                        width: parent.width
+                        spacing: 8
+
+                        LucideIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: WallpaperService.importing
+                                ? "loader"
+                                : (WallpaperService.importError ? "alert-circle" : "check")
+                            size: 15
+                            color: WallpaperService.importing
+                                ? Theme.accentSubtle
+                                : (WallpaperService.importError ? Theme.criticalFg : Theme.accentSubtle)
+
+                            RotationAnimator on rotation {
+                                from: 0
+                                to: 360
+                                duration: 900
+                                loops: Animation.Infinite
+                                running: WallpaperService.importing
+                            }
+                        }
+
+                        Text {
+                            width: parent.width - 23 - (WallpaperService.importing ? 0 : 24)
+                            wrapMode: Text.WordWrap
+                            text: WallpaperService.importing
+                                ? (WallpaperService.importStatusText || "Importing wallpaper…")
+                                : (WallpaperService.importError
+                                    ? WallpaperService.importErrorReason
+                                    : WallpaperService.importWarning)
+                            font.family: Theme.fontUi
+                            font.pixelSize: 12
+                            color: WallpaperService.importError ? Theme.criticalFg : Theme.fg
+                        }
+
+                        Rectangle {
+                            visible: !WallpaperService.importing
+                            anchors.top: parent.top
+                            width: 22
+                            height: 22
+                            radius: 6
+                            color: dismissToastMa.containsMouse ? Theme.hoverSurface : "transparent"
+
+                            LucideIcon {
+                                anchors.centerIn: parent
+                                name: "x"
+                                size: 12
+                                color: Theme.fgMuted
+                            }
+
+                            MouseArea {
+                                id: dismissToastMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: WallpaperService.clearImportFeedback()
+                            }
+                        }
+                    }
+
+                    Row {
+                        visible: WallpaperService.importError && !WallpaperService.importing
+                        spacing: 8
+
+                        Rectangle {
+                            height: 26
+                            width: retryImpRow.implicitWidth + 18
+                            radius: 7
+                            color: retryImpMa.pressed ? Theme.pressedSurface : (retryImpMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface)
+                            border.width: 1
+                            border.color: Theme.border
+                            opacity: retryImpMa.enabled ? 1.0 : 0.5
+
+                            Row {
+                                id: retryImpRow
+                                anchors.centerIn: parent
+                                spacing: 5
+
+                                LucideIcon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    name: "refresh-cw"
+                                    size: 12
+                                    color: Theme.fg
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "Retry"
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: 11
+                                    color: Theme.fg
+                                }
+                            }
+
+                            MouseArea {
+                                id: retryImpMa
+                                anchors.fill: parent
+                                enabled: !WallpaperService.importing && !WallpaperService.pickingAny
+                                hoverEnabled: true
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: WallpaperService.retryLastImport()
+                            }
+                        }
+
+                        Rectangle {
+                            visible: WallpaperService.importErrorReason.indexOf("Steam") >= 0
+                                || WallpaperService.importErrorReason.indexOf("--user") >= 0
+                            height: 26
+                            width: setUserRow.implicitWidth + 18
+                            radius: 7
+                            color: setUserMa.pressed ? Theme.pressedSurface : (setUserMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface)
+                            border.width: 1
+                            border.color: Theme.border
+
+                            Row {
+                                id: setUserRow
+                                anchors.centerIn: parent
+                                spacing: 5
+
+                                LucideIcon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    name: "user"
+                                    size: 12
+                                    color: Theme.fg
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "Set username"
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: 11
+                                    color: Theme.fg
+                                }
+                            }
+
+                            MouseArea {
+                                id: setUserMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    addPopup.anchorTarget = addBtn;
+                                    win.addPopupOpen = true;
+                                    addPopup.focusUserInput();
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // State 11: Mixed Monitors Info Card
@@ -1033,7 +1545,7 @@ PanelWindow {
 
             // State 08: Single Image Load Failure
             Item {
-                visible: win.stageState === "ready" && previewImage.status === Image.Error
+                visible: win.stageState === "ready" && previewStage.hasPreviewSource && previewImage.status === Image.Error
                 anchors.centerIn: parent
                 width: Math.min(440, parent.width - 40)
                 height: imgErrRow.implicitHeight
@@ -1079,7 +1591,7 @@ PanelWindow {
 
                         Text {
                             width: parent.width
-                            text: win.currentItem ? win.currentItem.name : ""
+                            text: win.currentItem ? win.currentItem.title : ""
                             elide: Text.ElideRight
                             font.family: Theme.fontUi
                             font.pixelSize: 13
@@ -1202,11 +1714,18 @@ PanelWindow {
 
             // State 06: Empty Folder
             Column {
+                id: emptyStageCol
                 visible: win.stageState === "empty"
-                anchors.centerIn: parent
-                spacing: 10
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: (importToast.visible && previewStage.height < 280)
+                    ? Math.min(38, Math.round(importToast.height * 0.48))
+                    : 0
+                width: Math.min(540, parent.width - 32)
+                spacing: win.isCompact ? 6 : 10
 
                 LucideIcon {
+                    visible: !(importToast.visible && previewStage.height < 280)
                     anchors.horizontalCenter: parent.horizontalCenter
                     name: "image"
                     size: 28
@@ -1215,7 +1734,10 @@ PanelWindow {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "No images found"
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    text: WallpaperService.wallpaperCliSupported ? "No wallpapers found" : "No images found"
                     font.family: Theme.fontJp
                     font.pixelSize: 14
                     font.weight: Font.DemiBold
@@ -1224,29 +1746,49 @@ PanelWindow {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Check the folder and its subfolders"
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    text: WallpaperService.wallpaperCliSupported
+                        ? "Add local images or videos, link a project, or fetch from Steam Workshop"
+                        : "Check the folder and its subfolders"
                     font.family: Theme.fontJp
                     font.pixelSize: 12
                     color: Theme.fgMuted
                 }
 
-                Item { width: 1; height: 6 }
+                Item { width: 1; height: 4 }
 
                 Row {
+                    id: emptyActionRow
                     anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 12
+                    spacing: win.isCompact ? 8 : 12
 
                     StageActionButton {
-                        width: 156
+                        id: emptyAddBtn
+                        visible: WallpaperService.wallpaperCliSupported
+                        enabled: !WallpaperService.importing && !WallpaperService.pickingAny
+                        width: win.isCompact ? 156 : 176
+                        iconName: "plus"
+                        label: "Add / Workshop"
+                        onClicked: {
+                            addPopup.anchorTarget = null;
+                            win.addPopupOpen = true;
+                        }
+                    }
+
+                    StageActionButton {
+                        width: win.isCompact ? 120 : 140
                         iconName: "refresh-cw"
                         label: "Reload"
                         onClicked: WallpaperService.refresh()
                     }
 
                     StageActionButton {
-                        width: 156
+                        width: win.isCompact ? 140 : 156
                         iconName: "folder"
                         visible: !Config.wallpaperDirOverride
+                        enabled: !WallpaperService.pickingAny
                         label: "Change folder"
                         onClicked: WallpaperService.chooseFolder()
                     }
@@ -1296,11 +1838,18 @@ PanelWindow {
 
             // State 09: Folder Load Failure
             Column {
+                id: folderErrorCol
                 visible: win.stageState === "folder_error"
-                anchors.centerIn: parent
-                spacing: 10
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: (importToast.visible && previewStage.height < 280)
+                    ? Math.min(38, Math.round(importToast.height * 0.48))
+                    : 0
+                width: Math.min(500, parent.width - 32)
+                spacing: win.isCompact ? 6 : 10
 
                 LucideIcon {
+                    visible: !(importToast.visible && previewStage.height < 280)
                     anchors.horizontalCenter: parent.horizontalCenter
                     name: "alert-circle"
                     size: 28
@@ -1309,6 +1858,8 @@ PanelWindow {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
                     text: "Could not read folder"
                     font.family: Theme.fontJp
                     font.pixelSize: 14
@@ -1318,29 +1869,33 @@ PanelWindow {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
                     text: WallpaperService.folderErrorReason || "Check folder permissions"
                     font.family: Theme.fontJp
                     font.pixelSize: 12
                     color: Theme.fgMuted
                 }
 
-                Item { width: 1; height: 6 }
+                Item { width: 1; height: 4 }
 
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 12
+                    spacing: win.isCompact ? 8 : 12
 
                     StageActionButton {
-                        width: 156
+                        width: win.isCompact ? 132 : 156
                         iconName: "refresh-cw"
                         label: "Retry"
                         onClicked: WallpaperService.refresh()
                     }
 
                     StageActionButton {
-                        width: 156
+                        width: win.isCompact ? 144 : 156
                         iconName: "folder"
                         visible: !Config.wallpaperDirOverride
+                        enabled: !WallpaperService.pickingAny
                         label: "Change folder"
                         onClicked: WallpaperService.chooseFolder()
                     }
@@ -1372,13 +1927,62 @@ PanelWindow {
                     anchors.fill: parent
                     spacing: 2
 
-                    MarqueeText {
+                    Row {
                         width: parent.width
-                        text: (win.stageState === "ready" && win.currentItem) ? win.currentItem.name : ""
-                        font.family: Theme.fontJp
-                        font.pixelSize: 15
-                        font.weight: Font.DemiBold
-                        color: Theme.fg
+                        spacing: 8
+
+                        MarqueeText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.max(0, parent.width - (metaKindPill.visible ? metaKindPill.width + 8 : 0))
+                            text: (win.stageState === "ready" && win.currentItem) ? win.currentItem.title : ""
+                            font.family: Theme.fontJp
+                            font.pixelSize: 15
+                            font.weight: Font.DemiBold
+                            color: Theme.fg
+                        }
+
+                        Rectangle {
+                            id: metaKindPill
+                            visible: win.stageState === "ready" && !!win.currentItem
+                                && (WallpaperService.wallpaperCliSupported || win.currentItem.kind !== "static")
+                            anchors.verticalCenter: parent.verticalCenter
+                            height: 20
+                            width: metaKindRow.implicitWidth + 14
+                            radius: 6
+                            color: (win.currentItem && win.currentItem.kind !== "static")
+                                ? Theme.activeSurface
+                                : Theme.pillSurface
+                            border.width: 1
+                            border.color: (win.currentItem && win.currentItem.kind !== "static")
+                                ? Theme.focusRing
+                                : Theme.border
+
+                            Row {
+                                id: metaKindRow
+                                anchors.centerIn: parent
+                                spacing: 4
+
+                                LucideIcon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    name: win.kindIconName(win.currentItem ? win.currentItem.kind : "static")
+                                    size: 11
+                                    color: (win.currentItem && win.currentItem.kind !== "static")
+                                        ? Theme.accentSubtle
+                                        : Theme.fgMuted
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: win.currentItem ? win.currentItem.kindLabel : ""
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                    color: (win.currentItem && win.currentItem.kind !== "static")
+                                        ? Theme.accentSubtle
+                                        : Theme.fgMuted
+                                }
+                            }
+                        }
                     }
 
                     MarqueeText {
@@ -1396,7 +2000,7 @@ PanelWindow {
                     acceptedButtons: Qt.NoButton
                     onEntered: {
                         if (win.stageState === "ready" && win.currentItem)
-                            win.requestHoverTip(win.currentItem.name, win.currentItem.folder);
+                            win.requestHoverTip(win.currentItem.title, win.currentItem.folder);
                     }
                     onExited: win.hideHoverTip()
                 }
@@ -1409,9 +2013,157 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
 
+                // Update selected Steam Workshop item
+                Rectangle {
+                    id: updateWorkshopBtn
+                    visible: !!(win.currentItem && win.currentItem.isWorkshop && WallpaperService.wallpaperCliSupported)
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 28
+                    width: updWsRow.implicitWidth + 20
+                    radius: 8
+                    color: win.isCurrentUpdatingWorkshop
+                        ? Theme.activeSurface
+                        : (updWsMa.pressed ? Theme.pressedSurface
+                            : (updWsMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface))
+                    border.width: 1
+                    border.color: win.isCurrentUpdatingWorkshop ? Theme.focusRing : Theme.border
+                    opacity: ((WallpaperService.importing || WallpaperService.pickingAny) && !win.isCurrentUpdatingWorkshop) ? 0.5 : 1.0
+
+                    Row {
+                        id: updWsRow
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        LucideIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: win.isCurrentUpdatingWorkshop ? "loader" : "download"
+                            size: 13
+                            color: win.isCurrentUpdatingWorkshop ? Theme.accentSubtle : Theme.fgMuted
+
+                            RotationAnimator on rotation {
+                                from: 0
+                                to: 360
+                                duration: 900
+                                loops: Animation.Infinite
+                                running: win.isCurrentUpdatingWorkshop
+                            }
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: win.isCurrentUpdatingWorkshop ? "Updating…" : "Update"
+                            font.family: Theme.fontUi
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                            color: win.isCurrentUpdatingWorkshop ? Theme.accentSubtle : Theme.fg
+                        }
+                    }
+
+                    MouseArea {
+                        id: updWsMa
+                        anchors.fill: parent
+                        enabled: !WallpaperService.importing && !WallpaperService.pickingAny
+                        hoverEnabled: true
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: {
+                            win._confirmRemoveId = "";
+                            if (win.currentItem && !WallpaperService.importing && !WallpaperService.pickingAny)
+                                WallpaperService.updateWorkshopItem(win.currentItem.workshopId || win.currentItem.id);
+                        }
+                    }
+                }
+
+                // Remove selected Steam Workshop item (two-click inline confirm)
+                Rectangle {
+                    id: removeWorkshopBtn
+                    objectName: "removeWorkshopButton"
+                    visible: !!(win.currentItem && win.currentItem.isWorkshop && WallpaperService.wallpaperCliSupported)
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 28
+                    width: remWsRow.implicitWidth + 20
+                    radius: 8
+                    color: win.isCurrentRemovingWorkshop
+                        ? Theme.activeSurface
+                        : (win.isConfirmingRemoveCurrent
+                            ? "#442e35"
+                            : (remWsMa.pressed ? Theme.pressedSurface
+                                : (remWsMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface)))
+                    border.width: 1
+                    border.color: win.isCurrentRemovingWorkshop
+                        ? Theme.focusRing
+                        : (win.isConfirmingRemoveCurrent ? Theme.criticalFg : Theme.border)
+                    opacity: ((WallpaperService.importing || WallpaperService.pickingAny) && !win.isCurrentRemovingWorkshop)
+                        ? 0.5
+                        : (win.isCurrentApplied && !win.isConfirmingRemoveCurrent ? 0.65 : 1.0)
+
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Row {
+                        id: remWsRow
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        LucideIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: win.isCurrentRemovingWorkshop ? "loader" : "trash-2"
+                            size: 13
+                            color: win.isCurrentRemovingWorkshop
+                                ? Theme.accentSubtle
+                                : (win.isConfirmingRemoveCurrent ? Theme.criticalFg : Theme.fgMuted)
+
+                            RotationAnimator on rotation {
+                                from: 0
+                                to: 360
+                                duration: 900
+                                loops: Animation.Infinite
+                                running: win.isCurrentRemovingWorkshop
+                            }
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: win.isCurrentRemovingWorkshop
+                                ? "Removing…"
+                                : (win.isConfirmingRemoveCurrent ? "Confirm?" : "Remove")
+                            font.family: Theme.fontUi
+                            font.pixelSize: 12
+                            font.weight: win.isConfirmingRemoveCurrent ? Font.DemiBold : Font.Medium
+                            color: win.isCurrentRemovingWorkshop
+                                ? Theme.accentSubtle
+                                : (win.isConfirmingRemoveCurrent ? Theme.criticalFg : Theme.fg)
+                        }
+                    }
+
+                    MouseArea {
+                        id: remWsMa
+                        anchors.fill: parent
+                        enabled: !WallpaperService.importing && !WallpaperService.pickingAny
+                        hoverEnabled: true
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: {
+                            if (!win.currentItem || WallpaperService.importing || WallpaperService.pickingAny)
+                                return;
+                            if (win.isCurrentApplied) {
+                                win._confirmRemoveId = "";
+                                WallpaperService.removeWorkshopItem(win.currentItem.workshopId || win.currentItem.id);
+                                return;
+                            }
+                            if (!win.isConfirmingRemoveCurrent) {
+                                win._confirmRemoveId = win.currentItem.id;
+                                return;
+                            }
+                            win._confirmRemoveId = "";
+                            WallpaperService.removeWorkshopItem(win.currentItem.workshopId || win.currentItem.id);
+                        }
+                    }
+                }
+
                 Text {
+                    id: applyErrorText
                     visible: win.isCurrentApplyError
                     anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, Math.max(120, Math.round(metaBar.width * 0.34)))
+                    elide: Text.ElideRight
                     text: WallpaperService.applyErrorReason || "Check the wallpaper service"
                     font.family: Theme.fontJp
                     font.pixelSize: 11
@@ -1482,7 +2234,7 @@ PanelWindow {
                                 if (win.isCurrentApplying)
                                     return "Applying…";
                                 if (win.isCurrentApplied)
-                                    return "Applied · All monitors";
+                                    return WallpaperService.posterFallback ? "Applied · Poster fallback" : "Applied · All monitors";
                                 return applyPillMa.containsMouse ? "Click to apply" : "Previewing";
                             }
                             font.family: Theme.fontJp
@@ -1505,7 +2257,7 @@ PanelWindow {
                         cursorShape: (!win.isCurrentApplied && !win.isCurrentApplying) ? Qt.PointingHandCursor : Qt.ArrowCursor
                         onClicked: {
                             if (win.currentItem && !win.isCurrentApplied)
-                                win.applyAndClose(win.currentItem.path);
+                                win.applyAndClose(win.currentItem.id);
                         }
                     }
                 }
@@ -1550,7 +2302,7 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             if (win.currentItem)
-                                win.applyAndClose(win.currentItem.path);
+                                win.applyAndClose(win.currentItem.id);
                         }
                     }
                 }
@@ -1657,8 +2409,9 @@ PanelWindow {
                     readonly property bool inWindow: dist <= (win.visibleRadius + 1.05)
 
                     readonly property bool isCenter: dist < 0.45
-                    readonly property bool isApplied: !!entry && !WallpaperService.mixedMonitors && WallpaperService.currentWallpaper === entry.path
-                    readonly property bool isApplying: !!entry && WallpaperService.applying && WallpaperService.applyingPath === entry.path
+                    readonly property bool isApplied: WallpaperService.isItemApplied(entry)
+                    readonly property bool isApplying: !!entry && WallpaperService.applying && WallpaperService.applyingId === entry.id
+                    readonly property string cardImageSource: (inWindow && entry && entry.thumbUrl) ? entry.thumbUrl : ""
 
                     // Rystal-shell revolver math: scale, horizontal spread, downward circular arc, 3D tilt
                     readonly property real cardScale: win._interp(dist, [1.06, 0.88, 0.75, 0.63, 0.52])
@@ -1738,7 +2491,7 @@ PanelWindow {
                                 id: thumbClip
                                 anchors.fill: parent
                                 clip: true
-                                layer.enabled: cfCard.inWindow && thumbImg.status === Image.Ready
+                                layer.enabled: cfCard.inWindow && thumbImg.status === Image.Ready && GraphicsInfo.api !== GraphicsInfo.Software
                                 layer.smooth: true
                                 layer.effect: MultiEffect {
                                     maskEnabled: true
@@ -1750,12 +2503,45 @@ PanelWindow {
                                 Image {
                                     id: thumbImg
                                     anchors.fill: parent
-                                    source: cfCard.inWindow && cfCard.entry ? cfCard.entry.thumbUrl : ""
+                                    visible: cfCard.cardImageSource.length > 0 && status !== Image.Error
+                                    source: cfCard.cardImageSource
                                     fillMode: Image.PreserveAspectCrop
                                     sourceSize: Qt.size(520, 320)
                                     cache: true
                                     asynchronous: true
                                     smooth: true
+                                }
+                            }
+
+                            // Placeholder when a video/WE card thumbnail has not been generated yet or failed
+                            Column {
+                                visible: !!cfCard.entry && cfCard.cardImageSource.length === 0
+                                anchors.centerIn: parent
+                                spacing: 6
+
+                                LucideIcon {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    name: (cfCard.entry && cfCard.entry.thumbFailed)
+                                        ? "image-off"
+                                        : win.kindIconName(cfCard.entry ? cfCard.entry.kind : "static")
+                                    size: cfCard.isCenter ? 28 : 22
+                                    color: (cfCard.entry && cfCard.entry.thumbFailed) ? Theme.criticalFg : Theme.fgMuted
+                                }
+
+                                LucideIcon {
+                                    visible: !!(cfCard.entry && !cfCard.entry.thumbFailed && WallpaperService.isThumbLoading(cfCard.entry.id))
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    name: "loader"
+                                    size: 14
+                                    color: Theme.focusRing
+
+                                    RotationAnimator on rotation {
+                                        from: 0
+                                        to: 360
+                                        duration: 900
+                                        loops: Animation.Infinite
+                                        running: visible
+                                    }
                                 }
                             }
 
@@ -1768,11 +2554,47 @@ PanelWindow {
                             }
 
                             LucideIcon {
-                                visible: thumbImg.status === Image.Error
+                                visible: cfCard.cardImageSource.length > 0 && thumbImg.status === Image.Error
                                 anchors.centerIn: parent
                                 name: "image-off"
                                 size: cfCard.isCenter ? 28 : 20
                                 color: Theme.criticalFg
+                            }
+                        }
+
+                        // Readable kind pill for video & Wallpaper Engine cards
+                        Rectangle {
+                            visible: !!cfCard.entry && cfCard.entry.kind !== "static"
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.margins: 10
+                            height: 22
+                            width: cardKindRow.implicitWidth + 12
+                            radius: 7
+                            color: Theme.withAlpha(Theme.bgCard, 0.86)
+                            border.width: 1
+                            border.color: Theme.cardBorder
+
+                            Row {
+                                id: cardKindRow
+                                anchors.centerIn: parent
+                                spacing: 4
+
+                                LucideIcon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    name: win.kindIconName(cfCard.entry ? cfCard.entry.kind : "static")
+                                    size: 11
+                                    color: Theme.accentSubtle
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: cfCard.entry ? cfCard.entry.kindLabel : ""
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                    color: Theme.fg
+                                }
                             }
                         }
 
@@ -1832,13 +2654,13 @@ PanelWindow {
                             cursorShape: Qt.PointingHandCursor
                             onEntered: {
                                 if (cfCard.entry)
-                                    win.requestHoverTip(cfCard.entry.name, cfCard.entry.folder);
+                                    win.requestHoverTip(cfCard.entry.title, cfCard.entry.folder);
                             }
                             onExited: win.hideHoverTip()
                             onClicked: {
                                 panelRoot.forceActiveFocus();
                                 if (cfCard.isCenter) {
-                                    win.applyAndClose(cfCard.entry.path);
+                                    win.applyAndClose(cfCard.entry.id);
                                 } else {
                                     win.step(Math.round(cfCard.offset));
                                 }
@@ -2340,6 +3162,17 @@ PanelWindow {
                 }
             }
         }
+
+        // ============================================================
+        // Add Local Media / Link / Steam Workshop Fetch Popup
+        // ============================================================
+        WallpaperAddPopup {
+            id: addPopup
+            open: win.addPopupOpen
+            hostContainer: panelRoot
+            anchorTarget: addBtn
+            onCloseRequested: win.addPopupOpen = false
+        }
     }
 
     component BrowseNavButton: Rectangle {
@@ -2384,11 +3217,12 @@ PanelWindow {
 
         height: 36
         radius: 10
-        color: actMa.pressed
-            ? Theme.pressedSurface
-            : (actMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface)
+        color: !enabled
+            ? Theme.cardSurface
+            : (actMa.pressed ? Theme.pressedSurface : (actMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface))
         border.width: 1
         border.color: Theme.border
+        opacity: enabled ? 1.0 : 0.5
 
         Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -2415,8 +3249,9 @@ PanelWindow {
         MouseArea {
             id: actMa
             anchors.fill: parent
+            enabled: actBtn.enabled
             hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
+            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
             onClicked: actBtn.clicked()
         }
     }

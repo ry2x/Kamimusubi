@@ -40,7 +40,14 @@ Search for emoji in English or Japanese. The picker groups recent entries and ni
 
 ## Wallpapers
 
-Browse the cover flow, search the thumbnail cache and select a transition and duration. The selector detects mixed monitor layouts. Drawing and Drawing (Rainbow) require the optional Drawing packages in Mikahayahi's installer. Run `mikahayahi theme bake-drawing` to prepare their caches. See [wallpaper settings](Configuration.md#wallpapers-and-themes) for folder and transition precedence.
+Browse the cover flow, search by name, folder, media type or Workshop ID, and select a transition and duration. The selector detects mixed monitor layouts (excluding the virtual remote output). Drawing and Drawing (Rainbow) require the optional Drawing packages in Mikahayahi's installer. Run `mikahayahi theme bake-drawing` to prepare their caches. See [wallpaper settings](Configuration.md#wallpapers-and-themes) for folder and transition precedence.
+
+With `mikahayahi-cli` 0.3.0 or later (`mikahayahi wallpaper`), the selector manages static images, videos, local Wallpaper Engine `scene`/`video` projects and downloaded Steam Workshop items together:
+
+- The initial list loads before conversion. Thumbnails and preview posters are generated on demand for the selected and nearby cards via `mikahayahi wallpaper thumbs --stdin --jsonl`.
+- Use **Add** (or the empty-state action) to copy a local image or video, link a large file or Wallpaper Engine project directory (`--link`), or fetch a Workshop item by URL or numeric ID. Workshop fetch and **Update** accept an optional Steam username (defaulting to `MIKAHAYAHI_STEAM_USER`) and use your cached `steamcmd` login without asking for passwords or Steam Guard codes.
+- Adding, linking, fetching or updating highlights the item without changing the active wallpaper until you apply it. The selector and launcher always use still posters or thumbnails for Qt image rendering and never pass a video or project directory directly.
+- When `mikahayahi` is older than 0.3.0 or unavailable, the selector falls back to the static-image scanner and legacy apply/status path.
 
 ## Lock screen and power
 

@@ -17,9 +17,9 @@ PanelWindow {
     property bool artworkFallback: false
 
     readonly property string fallbackArtworkSource: {
-        if (WallpaperService.currentWallpaper && WallpaperService.currentWallpaper.length > 0)
-            return "file://" + WallpaperService.currentWallpaper;
-        return "file://" + Config.homeDir + "/.local/share/bg";
+        if (WallpaperService.currentPoster && WallpaperService.currentPoster.length > 0)
+            return WallpaperService.fileUrl(WallpaperService.currentPoster);
+        return WallpaperService.fileUrl(Config.homeDir + "/.local/share/bg");
     }
 
     readonly property var results: {
@@ -147,8 +147,8 @@ PanelWindow {
     }
 
     Component.onCompleted: {
-        if (!WallpaperService.currentWallpaper)
-            WallpaperService.refresh();
+        if (!WallpaperService.currentPoster)
+            WallpaperService.refreshStatus();
         searchInput.forceActiveFocus();
     }
 

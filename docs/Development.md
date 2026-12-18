@@ -29,7 +29,7 @@ systemctl --user daemon-reload
 kamimusubi restart
 ```
 
-The restart preserves the selected mode. Package checks run Go tests, `go vet`, zsh completion validation and the Python test suite. The [PKGBUILD](https://github.com/ry2x/Kamimusubi/blob/main/packaging/kamimusubi/PKGBUILD) lists build, runtime and optional dependencies.
+The restart preserves the selected mode. Package checks run Go tests, `go vet`, zsh completion validation and the Python test suite. To also run the opt-in isolated QML integration test against a compiled `mikahayahi` 0.3.0+ binary, set `MIKAHAYAHI_TEST_BIN=/path/to/mikahayahi` when running `python -B -m unittest discover -s tests`. The [PKGBUILD](https://github.com/ry2x/Kamimusubi/blob/main/packaging/kamimusubi/PKGBUILD) lists build, runtime and optional dependencies.
 
 | Installed path | Contents |
 | --- | --- |
@@ -51,7 +51,9 @@ Mikahayahi supplies the desktop integrations. Check these packages when investig
 
 | Feature | Packages |
 | --- | --- |
-| Wallpaper transitions | `skwd-paper-bin`, optional `awww` fallback |
+| Wallpaper library, video and WE integration | `mikahayahi-cli` (`>= 0.3.0`; older or missing CLI uses static-image fallback), `libvips` for thumbnails |
+| Wallpaper transitions and motion playback | `skwd-paper-bin` (GPU transitions, video/WE playback and `capture-scenes`), optional `awww` fallback for static images |
+| Steam Workshop downloads | `steamcmd` (optional; individual downloads via `mikahayahi wallpaper workshop` without subscribing) |
 | Drawing transitions | `skwd-deck-bin` and `skwd-drawing-model` |
 | Screenshots and recording | `hyprcrop` and `wf-recorder` |
 | Clipboard previews | `cliphist`, `wl-clipboard`, `libvips` for `vipsthumbnail` |

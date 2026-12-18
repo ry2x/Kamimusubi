@@ -26,6 +26,8 @@ If Notification Settings or the wallpaper selector cannot save an edit, check th
 
 If folder selection is disabled, check whether `MIKAHAYAHI_WALLPAPER_DIR` is set in the session. For missing Drawing transitions, check for both [Drawing packages](Development.md#desktop-dependencies). Run `mikahayahi theme bake-drawing` after selecting the folder.
 
+If the **Add** action, video items or Wallpaper Engine projects do not appear, check that `mikahayahi-cli` 0.3.0 or later is installed (`mikahayahi wallpaper --help`). Video and Wallpaper Engine playback and thumbnail capture require `skwd-paper-bin` (`skwd-paper-v2` with `capture-scenes`) and `libvips`. If Steam Workshop fetch or update reports a missing or expired Steam session, sign in interactively in a terminal with `steamcmd +login <username> +quit` and retry in the selector.
+
 ## Wi-Fi or Bluetooth is unavailable
 
 ```bash

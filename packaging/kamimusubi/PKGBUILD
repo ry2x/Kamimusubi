@@ -2,7 +2,7 @@
 
 pkgname=kamimusubi
 pkgver=0.2.1
-pkgrel=3
+pkgrel=4
 pkgdesc='Wayland desktop shell built with Quickshell (Qt 6 / QML, Vulkan RHI) for Arch Linux and Hyprland'
 arch=('x86_64')
 url='https://github.com/ry2x/Kamimusubi'
@@ -43,7 +43,9 @@ makedepends=('go>=1.23')
 checkdepends=('zsh' 'dbus')
 optdepends=(
     'zsh: shell completion'
-    'skwd-paper-bin: GPU wallpaper transitions (33+ Studio/Sand/Shader effects)'
+    'mikahayahi-cli: video, Wallpaper Engine and Steam Workshop wallpaper integration (>= 0.3.0)'
+    'skwd-paper-bin: GPU wallpaper transitions, video and Wallpaper Engine playback and capture'
+    'steamcmd: download and update Wallpaper Engine Steam Workshop items without subscribing'
     'hyprlock: fallback session lock screen if Kamimusubi lock cannot start'
     'awww: fallback wallpaper daemon'
     'skwd-deck-bin: opt-in AI Drawing wallpaper transition (with skwd-drawing-model)'

@@ -5,7 +5,7 @@ import "core"
 import "services"
 import "modules/wallpaper"
 
-// Standalone one-shot process for WallpaperSelector (keeps alive only while folder picker or apply pipeline runs, then exits)
+// Standalone one-shot process for WallpaperSelector (keeps alive while pickers, import, apply or config save run, then exits)
 ShellRoot {
     id: root
 
@@ -25,7 +25,12 @@ ShellRoot {
     readonly property var targetScreen: resolveScreen()
     readonly property bool readyToQuit: !ShellState.isPanelOpen("wallpaper")
         && !WallpaperService.pickingFolder
+        && !WallpaperService.pickingFile
+        && !WallpaperService.reopeningAfterPick
+        && !WallpaperService.hasPendingPickImport
         && !WallpaperService.applying
+        && WallpaperService.queuedApplyId.length === 0
+        && !WallpaperService.importing
         && !Config.saving
 
     onReadyToQuitChanged: {

@@ -45,7 +45,7 @@ Kamimusubi watches the file and applies valid edits as you save. Removing a key 
 
 ## Wallpapers and themes
 
-The wallpaper selector and `mikahayahi theme random` share the same folder priority. The environment variable `MIKAHAYAHI_WALLPAPER_DIR` overrides `wallpaper.directory`, which defaults to `~/Pictures/Wallpapers`. With the override active, the folder picker is disabled and other edits preserve the configured directory.
+The wallpaper selector, `mikahayahi wallpaper` and `mikahayahi theme random` share the same folder priority. The environment variable `MIKAHAYAHI_WALLPAPER_DIR` overrides `wallpaper.directory`, which defaults to `~/Pictures/Wallpapers`. With the override active, the folder picker is disabled and other edits preserve the configured directory. Steam Workshop items fetched with `mikahayahi-cli` 0.3.0+ stay in `$XDG_DATA_HOME/mikahayahi/wallpapers/workshop` independently of the local folder. Set `MIKAHAYAHI_STEAM_USER` to your Steam login name (username only) to supply a default account for Workshop downloads and updates without retyping it in the selector.
 
 Enable `autoRandom` to rotate images every `intervalMinutes` (1–1440 minutes). The default transition is `"random"`. Set `transitionDurationMs` to `0` for the preset duration or specify up to 20000 milliseconds.
 
