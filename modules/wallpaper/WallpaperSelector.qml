@@ -1927,62 +1927,13 @@ PanelWindow {
                     anchors.fill: parent
                     spacing: 2
 
-                    Row {
+                    MarqueeText {
                         width: parent.width
-                        spacing: 8
-
-                        MarqueeText {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Math.max(0, parent.width - (metaKindPill.visible ? metaKindPill.width + 8 : 0))
-                            text: (win.stageState === "ready" && win.currentItem) ? win.currentItem.title : ""
-                            font.family: Theme.fontJp
-                            font.pixelSize: 15
-                            font.weight: Font.DemiBold
-                            color: Theme.fg
-                        }
-
-                        Rectangle {
-                            id: metaKindPill
-                            visible: win.stageState === "ready" && !!win.currentItem
-                                && (WallpaperService.wallpaperCliSupported || win.currentItem.kind !== "static")
-                            anchors.verticalCenter: parent.verticalCenter
-                            height: 20
-                            width: metaKindRow.implicitWidth + 14
-                            radius: 6
-                            color: (win.currentItem && win.currentItem.kind !== "static")
-                                ? Theme.activeSurface
-                                : Theme.pillSurface
-                            border.width: 1
-                            border.color: (win.currentItem && win.currentItem.kind !== "static")
-                                ? Theme.focusRing
-                                : Theme.border
-
-                            Row {
-                                id: metaKindRow
-                                anchors.centerIn: parent
-                                spacing: 4
-
-                                LucideIcon {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    name: win.kindIconName(win.currentItem ? win.currentItem.kind : "static")
-                                    size: 11
-                                    color: (win.currentItem && win.currentItem.kind !== "static")
-                                        ? Theme.accentSubtle
-                                        : Theme.fgMuted
-                                }
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: win.currentItem ? win.currentItem.kindLabel : ""
-                                    font.family: Theme.fontUi
-                                    font.pixelSize: 10
-                                    font.weight: Font.DemiBold
-                                    color: (win.currentItem && win.currentItem.kind !== "static")
-                                        ? Theme.accentSubtle
-                                        : Theme.fgMuted
-                                }
-                            }
-                        }
+                        text: (win.stageState === "ready" && win.currentItem) ? win.currentItem.title : ""
+                        font.family: Theme.fontJp
+                        font.pixelSize: 15
+                        font.weight: Font.DemiBold
+                        color: Theme.fg
                     }
 
                     MarqueeText {
@@ -2012,6 +1963,61 @@ PanelWindow {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
+
+                // Media kind badge (Image / Video / WE Scene / WE Video) matched in height with action buttons
+                Rectangle {
+                    id: metaKindPill
+                    objectName: "metaKindBadge"
+                    visible: win.stageState === "ready" && !!win.currentItem
+                        && (WallpaperService.wallpaperCliSupported || win.currentItem.kind !== "static")
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 28
+                    width: metaKindRow.implicitWidth + 20
+                    radius: 8
+                    color: (win.currentItem && win.currentItem.kind !== "static")
+                        ? Theme.withAlpha(Theme.activeSurface, 0.60)
+                        : Theme.withAlpha(Theme.bgCard, 0.50)
+                    border.width: 1
+                    border.color: (win.currentItem && win.currentItem.kind !== "static")
+                        ? Theme.focusRing
+                        : Theme.cardBorder
+
+                    Row {
+                        id: metaKindRow
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        LucideIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: win.kindIconName(win.currentItem ? win.currentItem.kind : "static")
+                            size: 13
+                            color: (win.currentItem && win.currentItem.kind !== "static")
+                                ? Theme.accentSubtle
+                                : Theme.fgMuted
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: win.currentItem ? win.currentItem.kindLabel : ""
+                            font.family: Theme.fontUi
+                            font.pixelSize: 12
+                            font.weight: Font.DemiBold
+                            color: (win.currentItem && win.currentItem.kind !== "static")
+                                ? Theme.accentSubtle
+                                : Theme.fgMuted
+                        }
+                    }
+                }
+
+                Rectangle {
+                    id: metaKindDivider
+                    objectName: "metaKindDivider"
+                    visible: metaKindPill.visible
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 1
+                    height: 16
+                    color: Theme.withAlpha(Theme.border, 0.75)
+                }
 
                 // Update selected Steam Workshop item
                 Rectangle {
@@ -2172,6 +2178,7 @@ PanelWindow {
 
                 Rectangle {
                     id: statusPill
+                    objectName: "applyStatusButton"
                     anchors.verticalCenter: parent.verticalCenter
                     height: 28
                     width: statusRow.implicitWidth + 24

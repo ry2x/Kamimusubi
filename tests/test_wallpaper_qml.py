@@ -940,6 +940,23 @@ sys.exit(0)
                 if (searchPh.truncated)
                     return testRoot.fail("900x640 search placeholder truncated: " + searchPh.text);
 
+                // Verify media kind badge is aligned with the right-side action buttons with a divider.
+                const kindBadge = findByIdOrRole(selector, it => it.objectName === "metaKindBadge");
+                const kindDivider = findByIdOrRole(selector, it => it.objectName === "metaKindDivider");
+                const statusBtn = findByIdOrRole(selector, it => it.objectName === "applyStatusButton");
+                if (!kindBadge || !kindDivider || !statusBtn)
+                    return testRoot.fail("missing metaKindBadge, metaKindDivider, or applyStatusButton");
+                if (!kindBadge.visible || !kindDivider.visible || !statusBtn.visible)
+                    return testRoot.fail("expected kind badge, divider, and status button to be visible");
+                if (kindBadge.parent !== statusBtn.parent)
+                    return testRoot.fail("metaKindBadge must share statusArea parent with applyStatusButton");
+                if (kindBadge.height !== statusBtn.height || kindBadge.radius !== statusBtn.radius)
+                    return testRoot.fail("metaKindBadge size/radius mismatch: " + kindBadge.height + "/" + kindBadge.radius + " vs " + statusBtn.height + "/" + statusBtn.radius);
+                if (kindBadge.y !== statusBtn.y)
+                    return testRoot.fail("metaKindBadge vertical alignment mismatch: " + kindBadge.y + " vs " + statusBtn.y);
+                if (!(kindBadge.x + kindBadge.width < kindDivider.x && kindDivider.x + kindDivider.width < statusBtn.x))
+                    return testRoot.fail("metaKindDivider not placed between badge and action buttons");
+
                 // Resize to 1024x700 and re-verify.
                 hostWin.width = 1024;
                 hostWin.height = 700;
