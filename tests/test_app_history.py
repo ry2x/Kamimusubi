@@ -5,14 +5,15 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import tempfile
 import time
 import unittest
 
+from cli_bin import CLI
+
 
 ROOT = Path(__file__).resolve().parents[1]
-WRITER = ROOT / "scripts/app-history.py"
+WRITER = [CLI, "__app-history", "--"]
 
 
 class AppHistoryTest(unittest.TestCase):
@@ -23,7 +24,7 @@ class AppHistoryTest(unittest.TestCase):
         self.history = self.base / "state/kamimusubi/app-history.json"
 
     def record(self, *keys):
-        subprocess.run([sys.executable, WRITER, self.history, *keys], check=True, timeout=10)
+        subprocess.run([*WRITER, self.history, *keys], check=True, timeout=10)
 
     def scores(self):
         data = json.loads(self.history.read_text())
@@ -45,19 +46,28 @@ class AppHistoryTest(unittest.TestCase):
         self.assertEqual(set(scores), {"kitty", "thunar"})
         self.assertAlmostEqual(sum(scores.values()), sum(0.99 ** i for i in range(16)))
 
+    def test_stable_ties_and_literal_ids(self):
+        self.history.parent.mkdir(parents=True)
+        keys = [f"app{i}" for i in reversed(range(100))]
+        self.history.write_text(json.dumps(dict.fromkeys(keys, 1)))
+        self.record("--help")
+        self.record("--help")
+        self.assertEqual(list(self.scores()), ["--help", *keys[:99]])
+
     def test_invalid_history_is_not_overwritten(self):
         self.history.parent.mkdir(parents=True)
         for raw in ('{', '[]', '{"version":3,"scores":{}}', '{"version":2,"scores":[]}'):
             self.history.write_text(raw)
-            result = subprocess.run([sys.executable, WRITER, self.history, "kitty"], capture_output=True)
+            result = subprocess.run([*WRITER, self.history, "kitty"], capture_output=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(self.history.read_text(), raw)
 
     @unittest.skipUnless(shutil.which("qs"), "Quickshell is required")
     def test_launcher_open_during_external_launch(self):
-        for folder in ("core", "scripts", "services"):
+        for folder in ("core", "services"):
             shutil.copytree(ROOT / folder, self.base / folder)
         env = {
+            "KAMIMUSUBI_CLI": str(CLI),
             "HOME": str(self.base), "PATH": os.environ["PATH"],
             "XDG_STATE_HOME": str(self.base / "state"), "XDG_RUNTIME_DIR": str(self.base),
             "QT_QPA_PLATFORM": "offscreen", "LANG": "C.UTF-8",

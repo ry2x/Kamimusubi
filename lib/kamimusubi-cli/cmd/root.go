@@ -16,6 +16,7 @@ func Execute(argv []string) error {
 	root.AddCommand(runCmd(), ipcCmd(), configCmd(), powerCmd())
 	root.AddCommand(serviceCommands()...)
 	root.AddCommand(lockCommands()...)
+	root.AddCommand(helperCommands()...)
 	args := argv[1:]
 	if len(args) == 0 {
 		args = []string{"run"}

@@ -62,7 +62,7 @@ Singleton {
     function _flush() {
         if (saveProc.running || !_pending.length)
             return;
-        saveProc.exec(["python3", Quickshell.shellPath("scripts/app-history.py"),
+        saveProc.exec([Config.cli, "__app-history", "--",
                        Config.appHistoryPath].concat(_pending));
         _pending = [];
     }

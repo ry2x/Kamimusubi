@@ -1,14 +1,16 @@
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
 import stat
 import subprocess
-import sys
 import tempfile
 import unittest
 
+from cli_bin import CLI
 
-WRITER = Path(__file__).resolve().parents[1] / "scripts" / "config-patch.py"
+
+WRITER = [CLI, "__config-patch", "--"]
 
 
 class ConfigPatchTest(unittest.TestCase):
@@ -19,7 +21,7 @@ class ConfigPatchTest(unittest.TestCase):
 
     def run_patch(self, payload, path=None):
         return subprocess.run(
-            [sys.executable, WRITER, path or self.config, payload],
+            [*WRITER, path or self.config, payload],
             capture_output=True,
             text=True,
             timeout=10,
@@ -50,6 +52,8 @@ class ConfigPatchTest(unittest.TestCase):
         original["wallpaper"]["intervalMinutes"] = 30
         original["notifications"] = {"mutedApps": ["Demo"]}
         self.assertEqual(self.read_config(), original)
+        self.assertEqual(list(self.read_config()), list(original))
+        self.assertEqual(list(self.read_config()["wallpaper"]), ["directory", "intervalMinutes"])
         self.assertEqual(set(self.config.parent.iterdir()), {self.config, alias})
 
     def test_creates_missing_referent_and_directories(self):
@@ -70,6 +74,8 @@ class ConfigPatchTest(unittest.TestCase):
             (b'{"broken":', "invalid config JSON"),
             (b'{"bad":NaN}', "invalid config JSON"),
             (b'{"bad":"\xff"}', "invalid config JSON"),
+            (br'{"\ud800":1,"\ufffd":2}', "invalid config JSON"),
+            (br'{"wallpaper":{"\udfff":1}}', "invalid config JSON"),
             (b'[]', "config must be a JSON object"),
             (b'{"other":{"keep":1},"wallpaper":null}', "config section 'wallpaper'"),
         ]:
@@ -84,13 +90,21 @@ class ConfigPatchTest(unittest.TestCase):
 
     def test_invalid_patch_is_rejected_without_creating_file(self):
         for payload in [
-            "[]", '{"wallpaper":[]}', '{"wallpaper":', '{"wallpaper":{"bad":Infinity}}'
+            "[]", '{"wallpaper":[]}', '{"wallpaper":', '{"wallpaper":{"bad":Infinity}}',
+            r'{"wallpaper":{"bad":"\ud800"}}', r'{"\udfff":{}}',
+            r'{"wallpaper":{"bad":"\uD800\u0041"}}',
         ]:
             with self.subTest(payload=payload):
                 result = self.run_patch(payload)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("patch", result.stderr)
                 self.assertFalse(self.config.exists())
+
+    def test_escaped_pairs_and_literal_backslashes_are_preserved(self):
+        payload = r'{"\uD83D\uDE0A":{"literal":"\\ud800","label":"\ufffd"}}'
+        result = self.run_patch(payload)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.read_config(), {"😊": {"literal": r"\ud800", "label": "�"}})
 
     def test_concurrent_patches_keep_distinct_keys(self):
         alias = self.config.with_name("link.json")
@@ -108,6 +122,22 @@ class ConfigPatchTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
 
         self.assertEqual(self.read_config(), {"wallpaper": expected})
+
+    def test_preserves_large_integers_in_existing_and_new_fields(self):
+        huge = 2**80 + 1
+        self.config.write_text(json.dumps({"other": huge, "wallpaper": {"old": huge}}))
+        result = self.run_patch(json.dumps({"wallpaper": {"new": huge}}))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.read_config(), {"other": huge, "wallpaper": {"old": huge, "new": huge}})
+
+    def test_rejects_symlink_loop_and_fifo_without_blocking(self):
+        loop = self.config.with_name("loop")
+        loop.symlink_to(loop.name)
+        os.mkfifo(self.config)
+        for path in (loop, self.config):
+            self.assertNotEqual(self.run_patch("{}", path).returncode, 0)
+        self.assertTrue(loop.is_symlink())
+        self.assertTrue(self.config.is_fifo())
 
 
 if __name__ == "__main__":

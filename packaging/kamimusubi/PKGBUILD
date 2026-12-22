@@ -2,7 +2,7 @@
 
 pkgname=kamimusubi
 pkgver=0.2.1
-pkgrel=6
+pkgrel=7
 pkgdesc='Wayland desktop shell built with Quickshell (Qt 6 / QML, Vulkan RHI) for Arch Linux and Hyprland'
 arch=('x86_64')
 url='https://github.com/ry2x/Kamimusubi'
@@ -23,7 +23,6 @@ depends=(
     'bash'
     'hyprland'
     'matugen'
-    'python'
     'curl'
     'cava'
     'jq'
@@ -49,7 +48,7 @@ depends=(
     'ttf-jetbrains-mono-nerd'
 )
 makedepends=('go>=1.23' 'cmake')
-checkdepends=('zsh' 'dbus')
+checkdepends=('python' 'zsh' 'dbus')
 optdepends=(
     'zsh: shell completion'
     'mikahayahi-cli: video, Wallpaper Engine and Steam Workshop wallpaper integration (>= 0.3.0)'
@@ -126,15 +125,7 @@ package() {
         done < <(find "$_repo_dir/$dir" -type f -print0)
     done
 
-    # Helper scripts (exclude Python bytecode caches)
-    while IFS= read -r -d '' file; do
-        local rel="${file#"$_repo_dir"/}"
-        if [[ -x "$file" ]]; then
-            install -Dm755 "$file" "$share/$rel"
-        else
-            install -Dm644 "$file" "$share/$rel"
-        fi
-    done < <(find "$_repo_dir/scripts" -type f ! -path '*/__pycache__/*' ! -name '*.pyc' -print0)
+    install -Dm644 "$_repo_dir/scripts/cava-spectrum.conf" "$share/scripts/cava-spectrum.conf"
 
     # Go CLI, zsh completion and systemd user unit
     install -Dm755 "$srcdir/kamimusubi" "$pkgdir/usr/bin/kamimusubi"

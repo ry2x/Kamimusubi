@@ -676,7 +676,7 @@ Singleton {
         }
         loading = true;
         scanProc.directory = wallpaperDir;
-        scanProc.exec(["python3", Quickshell.shellPath("scripts/wallpaper-scan.py"),
+        scanProc.exec([Config.cli, "__wallpaper-scan", "--",
                        wallpaperDir, thumbCacheDir]);
     }
 

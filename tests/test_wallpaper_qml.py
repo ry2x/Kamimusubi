@@ -10,6 +10,8 @@ import sys
 import tempfile
 import unittest
 
+from cli_bin import CLI
+
 
 ROOT = Path(__file__).resolve().parents[1]
 _REAL_CLI_ENV = os.environ.get("MIKAHAYAHI_TEST_BIN", "").strip()
@@ -107,6 +109,7 @@ ShellRoot {
             encoding="utf-8",
         )
         env = {
+            "KAMIMUSUBI_CLI": str(CLI),
             "PATH": str(self.bin_dir) + os.pathsep + os.environ.get("PATH", os.defpath),
             "HOME": str(self.base),
             "XDG_CONFIG_HOME": str(self.base / "config"),
@@ -1143,10 +1146,10 @@ sys.exit(2)
         self.assertNotIn(items_data[8]["id"], last_ids)
 
     def test_missing_cli_binary_and_live_motion_source_never_sets_poster(self):
-        # Provide an empty bin dir with only python3 symlinked so `mikahayahi` is truly absent from PATH.
+        # Exercise the fallback without mikahayahi or python3 on PATH.
         isolated_bin = self.base / "no_cli_bin"
         isolated_bin.mkdir()
-        for cmd in ("python3", "bash", "sh", "grep", "find"):
+        for cmd in ("bash", "sh", "grep", "find"):
             resolved = shutil.which(cmd)
             if resolved:
                 (isolated_bin / cmd).symlink_to(resolved)
