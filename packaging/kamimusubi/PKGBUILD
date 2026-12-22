@@ -2,13 +2,22 @@
 
 pkgname=kamimusubi
 pkgver=0.2.1
-pkgrel=4
+pkgrel=6
 pkgdesc='Wayland desktop shell built with Quickshell (Qt 6 / QML, Vulkan RHI) for Arch Linux and Hyprland'
 arch=('x86_64')
 url='https://github.com/ry2x/Kamimusubi'
-license=('GPL-3.0-or-later')
+license=('GPL-3.0-or-later' 'MIT')
+_skwdver=1.0.0-beta.29
+source=("skwd-paper-plasma-${_skwdver}.tar.gz::https://codeload.github.com/liixini/skwd-paper-plasma/tar.gz/refs/tags/v${_skwdver}"
+        'skwd-lock.patch')
+sha256sums=('f041484c5025599f016dddb3944fe300b9ef03555422acaaa24400f87a1035ad'
+            '8c2cc649ac98e85dc1e37179aab7f6f02ec8a42c5448c8a7e470c9af982d49b9')
 depends=(
     'quickshell'
+    'qt6-base'
+    'qt6-declarative'
+    'libglvnd'
+    'libdrm'
     'systemd'
     'procps-ng'
     'bash'
@@ -39,12 +48,12 @@ depends=(
     'noto-fonts-emoji'
     'ttf-jetbrains-mono-nerd'
 )
-makedepends=('go>=1.23')
+makedepends=('go>=1.23' 'cmake')
 checkdepends=('zsh' 'dbus')
 optdepends=(
     'zsh: shell completion'
     'mikahayahi-cli: video, Wallpaper Engine and Steam Workshop wallpaper integration (>= 0.3.0)'
-    'skwd-paper-bin: GPU wallpaper transitions, video and Wallpaper Engine playback and capture'
+    'skwd-paper-bin: GPU transitions, video and Wallpaper Engine playback, lock screen and capture'
     'steamcmd: download and update Wallpaper Engine Steam Workshop items without subscribing'
     'hyprlock: fallback session lock screen if Kamimusubi lock cannot start'
     'awww: fallback wallpaper daemon'
@@ -64,7 +73,16 @@ install=kamimusubi.install
 
 _repo_dir="$startdir/../.."
 
+prepare() {
+    cd "$srcdir/skwd-paper-plasma-$_skwdver"
+    patch -Np1 -i "$srcdir/skwd-lock.patch"
+}
+
 build() {
+    cmake -S "$srcdir/skwd-paper-plasma-$_skwdver" -B "$srcdir/skwd-build" \
+        -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=None
+    cmake --build "$srcdir/skwd-build" --target skwdwallpaperplugin
+
     cd "$_repo_dir/lib/kamimusubi-cli"
     CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=false -o "$srcdir/kamimusubi" .
     "$srcdir/kamimusubi" completion zsh > "$srcdir/_kamimusubi"
@@ -83,6 +101,13 @@ check() {
 package() {
     local share="$pkgdir/usr/share/kamimusubi"
     install -dm755 "$share"
+
+    # Only the private Qt module, without the Plasma wallpaper or window monitor.
+    local plugin="$pkgdir/usr/lib/qt6/qml/Kamimusubi/Skwd"
+    install -Dm755 "$srcdir/skwd-build/libskwdwallpaperplugin.so" -t "$plugin"
+    install -Dm644 "$srcdir/skwd-paper-plasma-$_skwdver/qmldir" -t "$plugin"
+    install -Dm644 "$srcdir/skwd-paper-plasma-$_skwdver/LICENSE" \
+        "$pkgdir/usr/share/licenses/$pkgname/skwd-paper-plasma.LICENSE"
 
     # Root QML entrypoints and config template
     install -Dm644 "$_repo_dir/shell.qml" "$share/shell.qml"

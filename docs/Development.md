@@ -35,6 +35,7 @@ The restart preserves the selected mode. Package checks run Go tests, `go vet`, 
 | --- | --- |
 | `/usr/share/kamimusubi/` | QML entry points, modules, services, scripts and configuration template |
 | `/usr/bin/kamimusubi` | Go and Cobra CLI |
+| `/usr/lib/qt6/qml/Kamimusubi/Skwd/` | Private Qt Quick module for live lock wallpapers |
 | `/usr/lib/systemd/user/kamimusubi.service` | User service for the resident shell |
 | `/usr/share/zsh/site-functions/_kamimusubi` | Command, path, IPC and panel completion |
 | `/usr/share/doc/kamimusubi/` | README, guides and CLI development notes |
@@ -44,6 +45,8 @@ The restart preserves the selected mode. Package checks run Go tests, `go vet`, 
 The resident shell starts from `shell.qml`. Its Qt 6 renderer defaults to Vulkan and the basic render loop. The launcher, clipboard, emoji picker and wallpaper selector run in separate Quickshell processes. Their `modal-*.qml` processes exit when the overlay closes, releasing their graphics and memory allocations.
 
 The lock screen runs `modal-lock.qml` in a transient `kamimusubi-lock-*.scope` under the user service manager. The independent scope keeps the lock alive across restarts of `kamimusubi.service`. A file lock prevents duplicate launchers. The locker uses Wayland's `ext-session-lock-v1` through `WlSessionLock` and PAM's `/etc/pam.d/login` configuration. See [lock confirmation](Commands.md#lock-confirmation) before integrating with idle or sleep hooks.
+
+The CLI selects OpenGL for the locker so the [skwd Qt item](https://github.com/liixini/skwd-paper-plasma/tree/v1.0.0-beta.29) can import GPU frames from `skwd-paper-v2 present-plasma`. The package builds the item and its shared worker pool with CMake, without a Plasma desktop dependency. Rebuild the package before testing this feature in development mode. The locker queries skwd after lock confirmation and loads the module only for motion sources. The packaged patch disables pointer forwarding and exposes frame and failure state to QML.
 
 ## Desktop dependencies
 

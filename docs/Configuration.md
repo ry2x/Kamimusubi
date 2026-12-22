@@ -41,9 +41,15 @@ Kamimusubi watches the file and applies valid edits as you save. Removing a key 
 | `profile` | `avatarPath` (default `~/.face`), `handle` and `os` |
 | `wallpaper` | `directory`, `autoRandom`, `intervalMinutes`, `transition` and `transitionDurationMs` |
 | `lock` | `quoteIcon` (Nerd Font glyph), `quoteTitle` and `quoteSubtitle` appear when media is idle |
+| `lock.liveWallpaper` | Defaults to `true`. Set to `false` to use the still wallpaper on the lock screen and stop its extra renderer. |
+| `lock.liveWallpaperIdleSeconds` | Seconds without input before pausing motion on all lock screens. Defaults to `30`. Use `0` for continuous playback. |
 | `remote.outputName` | Virtual monitor name. Keep it aligned with Mikahayahi's remote display, normally `RMT-1`. |
 
 ## Wallpapers and themes
+
+The lock screen plays the current skwd video or Wallpaper Engine scene for each monitor, muted at up to 30 fps. Playback starts independently when the session locks. It uses extra GPU resources and leaves desktop playback unchanged. The still image remains visible while loading or if playback is unavailable. To turn motion off, add `"liveWallpaper": false` inside the existing `lock` object. Changes also apply while locked.
+
+After 30 seconds without input, the lock screen holds the last frame and keeps the renderer in memory. Keyboard or pointer activity resumes playback on all monitors. This timer starts when the session locks and works independently of hypridle, Caffeine and the password prompt timeout.
 
 The wallpaper selector, `mikahayahi wallpaper` and `mikahayahi theme random` share the same folder priority. The environment variable `MIKAHAYAHI_WALLPAPER_DIR` overrides `wallpaper.directory`, which defaults to `~/Pictures/Wallpapers`. With the override active, the folder picker is disabled and other edits preserve the configured directory. Steam Workshop items fetched with `mikahayahi-cli` 0.3.0+ stay in `$XDG_DATA_HOME/mikahayahi/wallpapers/workshop` independently of the local folder. Set `MIKAHAYAHI_STEAM_USER` to your Steam login name (username only) to supply a default account for Workshop downloads and updates without retyping it in the selector.
 

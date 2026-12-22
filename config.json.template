@@ -50,6 +50,8 @@
         "transitionDurationMs": 0
     },
     "lock": {
+        "liveWallpaper": true,
+        "liveWallpaperIdleSeconds": 30,
         "quoteIcon": "󰙴",
         "quoteTitle": "The Only Neat Thing To Do",
         "quoteSubtitle": "The Starry Rift"

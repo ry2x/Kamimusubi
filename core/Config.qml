@@ -112,12 +112,16 @@ Singleton {
     property int _sessionWallpaperTransitionDurationMs: -1
     readonly property string wallpaperTransition: _sessionWallpaperTransition.length > 0 ? _sessionWallpaperTransition : _configWallpaperTransition
     readonly property int wallpaperTransitionDurationMs: _sessionWallpaperTransitionDurationMs >= 0 ? _sessionWallpaperTransitionDurationMs : _configWallpaperTransitionDurationMs
+    property bool lockLiveWallpaper: _defaults.lockLiveWallpaper
+    property int lockLiveWallpaperIdleSeconds: _defaults.lockLiveWallpaperIdleSeconds
     property string lockQuoteIcon: _defaults.lockQuoteIcon
     property string lockQuoteTitle: _defaults.lockQuoteTitle
     property string lockQuoteSubtitle: _defaults.lockQuoteSubtitle
     property string remoteOutputName: _defaults.remoteOutputName
 
     property int configRevision: 0
+    property bool initialLoadFinished: false
+    onLoadFinished: initialLoadFinished = true
 
     function expandPath(raw) {
         if (!raw || typeof raw !== "string")
@@ -166,6 +170,8 @@ Singleton {
         wallpaperIntervalMinutes: 60,
         _configWallpaperTransition: "random",
         _configWallpaperTransitionDurationMs: 0,
+        lockLiveWallpaper: true,
+        lockLiveWallpaperIdleSeconds: 30,
         lockQuoteIcon: "\u{F0674}",
         lockQuoteTitle: "The Only Neat Thing To Do",
         lockQuoteSubtitle: "The Starry Rift",
@@ -313,6 +319,12 @@ Singleton {
             // lock
             if (data.lock && typeof data.lock === "object") {
                 const lk = data.lock;
+                if (typeof lk.liveWallpaper === "boolean")
+                    next.lockLiveWallpaper = lk.liveWallpaper;
+                // Wayland encodes the timeout in unsigned 32-bit milliseconds.
+                const seconds = lk.liveWallpaperIdleSeconds;
+                if (Number.isInteger(seconds) && seconds >= 0 && seconds * 1000 <= 0xffffffff)
+                    next.lockLiveWallpaperIdleSeconds = seconds;
                 if (typeof lk.quoteIcon === "string")
                     next.lockQuoteIcon = lk.quoteIcon;
                 if (typeof lk.quoteTitle === "string")

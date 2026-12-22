@@ -1,0 +1,114 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -16,8 +16,6 @@
+     src/skwdvideoitem.h
+     src/skwdworkerpool.cpp
+     src/skwdworkerpool.h
+-    src/skwdwindowmonitor.cpp
+-    src/skwdwindowmonitor.h
+ )
+
+ target_link_libraries(skwdwallpaperplugin PRIVATE Qt6::Core Qt6::Gui Qt6::Network Qt6::OpenGL Qt6::Qml Qt6::Quick EGL PkgConfig::LIBDRM)
+--- a/qmldir
++++ b/qmldir
+@@ -1,2 +1,2 @@
+-module org.skwd.wallpaper
++module Kamimusubi.Skwd
+ plugin skwdwallpaperplugin
+--- a/src/plugin.cpp
++++ b/src/plugin.cpp
+@@ -1,5 +1,4 @@
+ #include "skwdvideoitem.h"
+-#include "skwdwindowmonitor.h"
+
+ #include <QQmlExtensionPlugin>
+ #include <qqml.h>
+@@ -12,7 +11,6 @@
+     void registerTypes(const char *uri) override
+     {
+         qmlRegisterType<SkwdVideoItem>(uri, 1, 0, "SkwdVideoItem");
+-        qmlRegisterType<SkwdWindowMonitor>(uri, 1, 0, "SkwdWindowMonitor");
+     }
+ };
+
+--- a/src/skwdvideoitem.cpp
++++ b/src/skwdvideoitem.cpp
+@@ -406,7 +406,7 @@
+             return;
+         }
+         collectErrors();
+-        if (code != 0 || status != QProcess::NormalExit || !m_workerReady) {
++        if (code != 0 || status != QProcess::NormalExit || !m_workerReady || !m_stillStream) {
+             failPresentation(QStringLiteral("Wallpaper renderer exited (%1): %2")
+                 .arg(code).arg(QString::fromUtf8(m_stderr).trimmed()));
+         }
+@@ -516,6 +516,7 @@
+
+ void SkwdVideoItem::reportPresentation()
+ {
++    emit playbackChanged();
+     if (m_restartRequired || m_presentationId.isEmpty() || m_presentationId.size() > 100
+         || std::any_of(m_presentationId.begin(), m_presentationId.end(), [](QChar ch) {
+             return (ch < QLatin1Char('0') || ch > QLatin1Char('9')) && ch != QLatin1Char('-');
+@@ -767,8 +768,7 @@
+     disconnect(m_windowVisibility);
+     m_pointerWindow = target;
+     if (m_pointerWindow) {
+-        m_pointerWindow->installEventFilter(this);
+-        m_pointerTimer.start();
++        // Never forward lock-screen input to wallpaper processes.
+         m_windowVisibility = connect(m_pointerWindow, &QWindow::visibleChanged, this, [this] {
+             if (isComponentComplete()) {
+                 resetPointer();
+@@ -1047,7 +1047,7 @@
+     if (m_stopping || m_destroying || m_assignment.isEmpty()) {
+         return;
+     }
+-    if (code != 0 || status != QProcess::NormalExit || !m_workerReady) {
++    if (code != 0 || status != QProcess::NormalExit || !m_workerReady || !m_stillStream) {
+         failPresentation(QStringLiteral("Wallpaper renderer exited (%1): %2")
+             .arg(code).arg(QString::fromUtf8(errors).trimmed()));
+     }
+@@ -1170,6 +1170,7 @@
+     m_error.clear();
+     m_workerReady = false;
+     m_frameAccepted = false;
++    emit playbackChanged();
+     m_headerWidth = 0;
+     m_headerHeight = 0;
+     {
+@@ -1352,6 +1353,7 @@
+             ++m_streamGeneration;
+             m_workerReady = false;
+             m_frameAccepted = false;
++            emit playbackChanged();
+             m_lateAcks = false;
+             bytes[4] = 8;
+             ::send(m_socket, bytes.data(), bytes.size(), MSG_NOSIGNAL);
+--- a/src/skwdvideoitem.h
++++ b/src/skwdvideoitem.h
+@@ -35,6 +35,8 @@
+
+ class SkwdVideoItem : public QQuickItem {
+     Q_OBJECT
++    Q_PROPERTY(bool frameReady READ frameReady NOTIFY playbackChanged)
++    Q_PROPERTY(bool failed READ failed NOTIFY playbackChanged)
+     Q_PROPERTY(QString presentationId READ presentationId WRITE setPresentationId NOTIFY presentationIdChanged)
+     Q_PROPERTY(QString assignment READ assignment WRITE setAssignment NOTIFY assignmentChanged)
+     Q_PROPERTY(QString widgets READ widgets WRITE setWidgets NOTIFY widgetsChanged)
+@@ -89,12 +91,15 @@
+     bool takeDrawing();
+     static QString launchAssignment(const QString &assignment, bool drawing);
+     bool workerReady() const;
++    bool frameReady() const { return m_frameAccepted && !failed(); }
++    bool failed() const { return !m_error.isEmpty(); }
+     int beginSharedStream();
+     int beginSharedFrames();
+     void sharedWorkerFailed(const QString &error);
+     void sharedWorkerFinished(int code, QProcess::ExitStatus status, const QByteArray &errors);
+
+ signals:
++    void playbackChanged();
+     void presentationIdChanged();
+     void assignmentChanged();
+     void widgetsChanged();

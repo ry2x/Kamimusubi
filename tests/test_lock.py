@@ -28,6 +28,7 @@ class LockTest(unittest.TestCase):
         self.stub("pidof", "exit 1")
         self.stub("hyprlock", 'echo fallback >> "$HOME/calls"; exit 1')
         self.stub("mock-qs", """
+echo "$QSG_RHI_BACKEND" > "$HOME/backend"
 echo primary >> "$HOME/calls"
 case "$MODE" in
     fail) exit 1 ;;
@@ -61,6 +62,7 @@ done
         return (self.base / "calls").read_text().splitlines()
 
     def test_concurrent_requests_wait_for_confirmation(self):
+        self.env["QSG_RHI_BACKEND"] = "vulkan"
         requests = [self.start() for _ in range(4)]
         for request in requests:
             self.assertEqual(request.wait(timeout=5), 0)
@@ -68,6 +70,7 @@ done
                              (self.runtime / "lock.state").read_text())
         self.assertEqual(self.start().wait(timeout=3), 0)
         self.assertEqual(self.calls(), ["primary"])
+        self.assertEqual((self.base / "backend").read_text().strip(), "opengl")
         self.stop_runner()
         self.assertFalse((self.runtime / "lock.ready").exists())
 

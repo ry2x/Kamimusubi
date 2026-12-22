@@ -35,6 +35,21 @@ Item {
 
     // Background wallpaper URL (resolved on lock)
     property string wallpaperSource: ""
+    readonly property alias wallpapers: wallpapers
+
+    LockWallpaperStatus {
+        id: wallpapers
+        secure: sessionLock.secure && ShellState.locked
+    }
+
+    // Share one input clock across outputs, independent of desktop idle inhibitors.
+    readonly property bool wallpaperPaused: wallpaperIdle.enabled && wallpaperIdle.isIdle
+    IdleMonitor {
+        id: wallpaperIdle
+        enabled: wallpapers.active && Config.lockLiveWallpaperIdleSeconds > 0
+        timeout: Config.lockLiveWallpaperIdleSeconds
+        respectInhibitors: false
+    }
 
     // User identity & avatar (~/.face default via Config.profileAvatarPath)
     readonly property string userHandle: {
@@ -427,8 +442,7 @@ Item {
         }
     }
 
-    // Resolve wallpaper path proactively (at startup, on wallpaper/theme change, and on lock)
-    // so LockSurface always renders the current wallpaper from frame 0 with zero stale flash.
+    // Resolve the still image independently of session lock and skwd readiness.
     function _setWallpaperPath(path) {
         const p = (path || "").trim();
         if (!p)
@@ -459,14 +473,19 @@ Item {
             if (line.length > 0)
                 root._setWallpaperPath(line);
         }
-        onFileChanged: reload()
+        onFileChanged: {
+            reload();
+            wallpapers.refresh();
+        }
     }
 
     Connections {
         target: Theme
         function onLoadFinished(success) {
-            if (success)
+            if (success) {
                 root.refreshWallpaper();
+                wallpapers.refresh();
+            }
         }
     }
 

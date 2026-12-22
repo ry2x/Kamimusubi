@@ -23,6 +23,7 @@ class LockDisplayTest(unittest.TestCase):
         (self.base / "shell.qml").write_text("""
 import QtQuick
 import Quickshell
+import "core"
 import "modules/controlcenter"
 import "modules/lock"
 import "services"
@@ -41,12 +42,191 @@ ShellRoot {
         result = subprocess.run(
             ["dbus-run-session", "--", "qs", "--no-color", "-p", str(self.base)],
             env=dict(HOME=str(self.base), XDG_RUNTIME_DIR=str(self.base), QT_QPA_PLATFORM="offscreen",
-                     LANG="C.UTF-8", PATH=str(self.base) + os.pathsep + os.defpath),
+                     QML_IMPORT_PATH=str(self.base / "imports"), LANG="C.UTF-8",
+                     PATH=str(self.base) + os.pathsep + os.defpath),
             cwd=self.base, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=8,
         )
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("DISPLAY_OK", result.stdout)
         return result.stdout
+
+    def test_live_wallpaper_selection_and_lifetime(self):
+        config = self.base / ".config/kamimusubi/config.json"
+        config.parent.mkdir(parents=True)
+        config.write_text('{"lock":{"liveWallpaper":false}}')
+        stub = self.base / "skwd-paper-v2"
+        stub.write_text("""#!/bin/sh
+echo "$*" >> calls
+cat <<'JSON'
+{"result":{"assignments":[
+  {"outputs":["*"],"source":{"kind":"we","path":"/wall/main"},"mute":false},
+  {"outputs":["DP-1"],"source":{"kind":"video","path":"/wall/a video.mp4"},"fill_mode":"fit"},
+  {"outputs":["HDMI-1"],"source":{"kind":"static","path":"/wall/a.png"}},
+  {"outputs":["DP-2"],"source":{"kind":"we","path":"/other"},"layer":"overlay"}
+]}}
+JSON
+""")
+        stub.chmod(0o755)
+        # No window, GPU, real wallpaper daemon or session lock.
+        (self.base / "modules/lock/skwd/Player.qml").write_text("""
+import QtQuick
+Item {
+    property bool frameReady: true
+    property bool failed: false
+    Component.onCompleted: console.log("START_PLAYER", outputName, streamAssignment)
+    Component.onDestruction: console.log("STOP_PLAYER")
+}
+""")
+        log = self.run_qml("""
+    LockWallpaperStatus { id: status; secure: true }
+    LockWallpaper {
+        id: bg
+        monitor: "DP-1"
+        poster: ""
+        entry: status.forOutput(monitor)
+    }
+    Timer {
+        interval: 30; running: true; repeat: true
+        property int stage: 0
+        onTriggered: {
+            switch (stage) {
+            case 0:
+                if (!Config.initialLoadFinished) return;
+                if (status.active || bg.motion) return finish(false);
+                status.secure = false;
+                Config.lockLiveWallpaper = true;
+                break;
+            case 1:
+                if (status.active) return finish(false);
+                status.secure = true;
+                break;
+            case 2:
+                if (!bg.frameReady) return;
+                const a = JSON.parse(bg.motion);
+                if (!a.mute || a.volume !== 0 || a.fill_mode !== "fit" ||
+                    a.outputs.join() !== "DP-1" || a.source.path !== "/wall/a video.mp4" ||
+                    status.forOutput("DP-2").source.path !== "/wall/main") return finish(false);
+                bg.monitor = "HDMI-1";
+                break;
+            case 3:
+                if (bg.frameReady || bg.motion || bg.entry.source.kind !== "static") return finish(false);
+                bg.monitor = "DP-2";
+                break;
+            case 4:
+                if (!bg.frameReady) return;
+                Config.lockLiveWallpaper = false;
+                break;
+            case 5:
+                if (bg.frameReady || bg.motion || status.assignments.length) return finish(false);
+                Config.lockLiveWallpaper = true;
+                break;
+            case 6:
+                if (!bg.frameReady) return;
+                status.secure = false;
+                break;
+            case 7:
+                return finish(!bg.frameReady && !status.active);
+            }
+            stage++;
+        }
+    }
+""")
+        self.assertEqual((self.base / "calls").read_text().splitlines(), ["status", "status"])
+        self.assertEqual(log.count("START_PLAYER"), 3, log)
+        self.assertEqual(log.count("STOP_PLAYER"), 3, log)
+
+    def test_idle_holds_frame_and_resumes_same_player(self):
+        # Load the real Player.qml against a fake renderer with a delayed frame.
+        module = self.base / "imports/Kamimusubi/Skwd"
+        module.mkdir(parents=True)
+        (module / "qmldir").write_text("module Kamimusubi.Skwd\nSkwdVideoItem 1.0 SkwdVideoItem.qml\n")
+        (module / "SkwdVideoItem.qml").write_text("""
+import QtQuick
+Item {
+    property string paper
+    property string output
+    property string assignment
+    property int streamWidth
+    property int streamHeight
+    property int streamFps
+    property bool frameReady: false
+    property bool failed: false
+    property bool paused: false
+    Component.onCompleted: console.log("PLAYER_CREATED")
+    onPausedChanged: console.log("PAUSE_STATE", paused)
+    Timer { interval: 30; running: !parent.paused; onTriggered: parent.frameReady = true }
+}
+""")
+        log = self.run_qml("""
+    LockWallpaper {
+        id: bg
+        monitor: "DP-1"
+        poster: ""
+        paused: true
+        entry: ({source: {kind: "we", path: "/scene"}})
+    }
+    Timer {
+        interval: 40; running: true; repeat: true
+        property int step: 0
+        onTriggered: {
+            if (step === 0 && !bg.frameReady) return;
+            if (!bg.frameReady) return finish(false);
+            if (step === 3) return finish(true);
+            bg.paused = step === 1;
+            step++;
+        }
+    }
+""")
+        self.assertEqual(log.count("PLAYER_CREATED"), 1, log)
+        states = [line.split("PAUSE_STATE ")[1] for line in log.splitlines() if "PAUSE_STATE " in line]
+        self.assertEqual(states, ["true", "false", "true", "false"], log)
+
+    def test_wallpaper_error_removes_player(self):
+        (self.base / "modules/lock/skwd/Player.qml").write_text("""
+import QtQuick
+Item {
+    property bool frameReady: false
+    property bool failed: true
+    Component.onDestruction: console.log("FAILED_PLAYER_RELEASED")
+}
+""")
+        log = self.run_qml("""
+    LockWallpaper {
+        id: bg
+        monitor: "DP-1"
+        poster: ""
+        entry: ({source: {kind: "we", path: "/missing"}})
+    }
+    Timer { interval: 300; running: true; onTriggered: finish(!bg.frameReady) }
+""")
+        self.assertLess(log.index("FAILED_PLAYER_RELEASED"), log.index("DISPLAY_OK"))
+
+    def test_failed_status_clears_previous_assignment(self):
+        stub = self.base / "skwd-paper-v2"
+        stub.write_text("""#!/bin/sh
+if [ -e queried ]; then
+    echo 'invalid status'
+else
+    touch queried
+    echo '{"result":{"assignments":[{"outputs":["*"],"source":{"kind":"we","path":"/scene"}}]}}'
+fi
+""")
+        stub.chmod(0o755)
+        self.run_qml("""
+    LockWallpaperStatus { id: status; secure: true }
+    Timer {
+        interval: 20; running: true; repeat: true
+        property bool refreshing: false
+        onTriggered: {
+            if (!refreshing && status.forOutput("DP-1")) {
+                refreshing = true;
+                status.refresh();
+            } else if (refreshing && !status.forOutput("DP-1")) {
+                finish(status.active && !status.assignments.length);
+            }
+        }
+    }
+""")
 
     def test_keyboard_hotplug(self):
         jp = dict(main=False, active_keymap="Japanese", capsLock=True)

@@ -344,27 +344,12 @@ WlSessionLockSurface {
             color: Theme.bgPanel
         }
 
-        Image {
-            id: bgWallpaper
+        LockWallpaper {
             anchors.fill: parent
-            source: controller.wallpaperSource
-            fillMode: Image.PreserveAspectCrop
-            smooth: true
-            cache: false
-            asynchronous: false
-            visible: status === Image.Ready
-        }
-
-        // Fallback Matugen coastal gradient if wallpaper image is unavailable
-        Rectangle {
-            anchors.fill: parent
-            visible: bgWallpaper.status !== Image.Ready
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Theme.bgPanel }
-                GradientStop { position: 0.55; color: Theme.bgCard }
-                GradientStop { position: 1.0; color: Theme.bgControl }
-            }
+            monitor: surface.surfaceScreenName
+            poster: controller.wallpaperSource
+            entry: controller.wallpapers.forOutput(monitor)
+            paused: controller.wallpaperPaused
         }
 
         // Contrast scrims fade in on lock and clear back to the crisp wallpaper on unlock (never exposes black backing)

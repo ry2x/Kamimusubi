@@ -102,6 +102,32 @@ ShellRoot {
                     break;
 ''')
 
+    def test_live_wallpaper_reload(self):
+        self.config.write_text('{"lock":{"liveWallpaper":false,"liveWallpaperIdleSeconds":0}}')
+        self.run_qml('''
+                case 0:
+                    if (!Config.initialLoadFinished) return;
+                    check(!Config.lockLiveWallpaper, "opt out ignored");
+                    check(Config.lockLiveWallpaperIdleSeconds === 0, "continuous playback ignored");
+                    editor.setText('{"lock":{"liveWallpaper":true,"liveWallpaperIdleSeconds":12}}');
+                    break;
+                case 1:
+                    if (!editor.written || !Config.lockLiveWallpaper) return;
+                    check(Config.lockLiveWallpaperIdleSeconds === 12, "timeout change ignored");
+                    for (const seconds of [-1, 0.5, "12", false, null, 4294968]) {
+                        Config.applyConfigJson(JSON.stringify({lock:{liveWallpaperIdleSeconds: seconds}}));
+                        check(Config.lockLiveWallpaperIdleSeconds === 30, "invalid timeout accepted");
+                    }
+                    Config.applyConfigJson('{"lock":{"liveWallpaper":false}}');
+                    Config.applyConfigJson('{"lock":{"liveWallpaper":"false"}}');
+                    check(Config.lockLiveWallpaper, "accepted string instead of boolean");
+                    Config.applyConfigJson('{"lock":{"liveWallpaper":false}}');
+                    Config.applyConfigJson('{}');
+                    check(Config.lockLiveWallpaper, "missing key did not reset to true");
+                    check(Config.lockLiveWallpaperIdleSeconds === 30, "wrong default timeout");
+                    break;
+''')
+
     def test_failed_save_then_retry_and_rapid_edits(self):
         self.config.write_text('{')
         self.run_qml('''

@@ -20,14 +20,17 @@ func Command(dir string, lock bool) (*exec.Cmd, error) {
 		return nil, err
 	}
 	file := dir
+	backend := paths.Env("QSG_RHI_BACKEND", "vulkan")
 	malloc := "narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:1000"
 	if lock {
 		file = dir + "/modal-lock.qml"
+		// SkwdVideoItem imports the renderer's GPU frames through OpenGL/EGL.
+		backend = "opengl"
 		malloc = "narenas:2,dirty_decay_ms:500,muzzy_decay_ms:500"
 	}
 	c := exec.Command(QS, "-p", file)
 	c.Env = append(os.Environ(), "KAMIMUSUBI_CLI="+cli, "KAMIMUSUBI_DIR="+dir,
-		"QSG_RHI_BACKEND="+paths.Env("QSG_RHI_BACKEND", "vulkan"),
+		"QSG_RHI_BACKEND="+backend,
 		"QSG_RENDER_LOOP="+paths.Env("QSG_RENDER_LOOP", "basic"),
 		"MALLOC_CONF="+paths.Env("MALLOC_CONF", malloc))
 	return c, nil

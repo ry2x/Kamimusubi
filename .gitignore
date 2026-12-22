@@ -10,4 +10,5 @@ __pycache__/
 packaging/*/src/
 packaging/*/pkg/
 packaging/*/*.pkg.tar.*
+packaging/*/skwd-paper-plasma-*.tar.gz
 packaging/*/.SRCINFO
