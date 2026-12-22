@@ -17,7 +17,7 @@ kamimusubi status
 
 Development mode points the service at your local QML through a systemd user drop-in. Quickshell reloads edits from the checkout. The installed files in `/usr/share/kamimusubi` stay intact. Run `kamimusubi prod` to return to them before moving or deleting your checkout.
 
-Both modes run the installed CLI. It records the active QML directory in `$XDG_RUNTIME_DIR/kamimusubi/shell-dir`. Both `kamimusubi ipc` and Mikahayahi's keybindings use this path to reach the active shell.
+Both modes run the installed CLI. Rebuild it before using a checkout that changes the shell’s internal commands. It records the active QML directory in `$XDG_RUNTIME_DIR/kamimusubi/shell-dir`. Both `kamimusubi ipc` and Mikahayahi's keybindings use this path to reach the active shell.
 
 ## Rebuild the package
 
@@ -29,11 +29,11 @@ systemctl --user daemon-reload
 kamimusubi restart
 ```
 
-The restart preserves the selected mode. Package checks run Go tests, `go vet`, zsh completion validation and the Python test suite. To also run the opt-in isolated QML integration test against a compiled `mikahayahi` 0.3.0+ binary, set `MIKAHAYAHI_TEST_BIN=/path/to/mikahayahi` when running `python -B -m unittest discover -s tests`. The [PKGBUILD](https://github.com/ry2x/Kamimusubi/blob/main/packaging/kamimusubi/PKGBUILD) lists build, runtime and optional dependencies.
+The restart preserves the selected mode. Python is required for package checks only. Package checks run Go tests, `go vet`, zsh completion validation and the Python test suite. To also run the opt-in isolated QML integration test against a compiled `mikahayahi` 0.3.0+ binary, set `MIKAHAYAHI_TEST_BIN=/path/to/mikahayahi` when running `python -B -m unittest discover -s tests`. The [PKGBUILD](https://github.com/ry2x/Kamimusubi/blob/main/packaging/kamimusubi/PKGBUILD) lists build, runtime and optional dependencies.
 
 | Installed path | Contents |
 | --- | --- |
-| `/usr/share/kamimusubi/` | QML entry points, modules, services, scripts and configuration template |
+| `/usr/share/kamimusubi/` | QML entry points, modules, services, CAVA configuration and configuration template |
 | `/usr/bin/kamimusubi` | Go and Cobra CLI |
 | `/usr/lib/qt6/qml/Kamimusubi/Skwd/` | Private Qt Quick module for live lock wallpapers |
 | `/usr/lib/systemd/user/kamimusubi.service` | User service for the resident shell |

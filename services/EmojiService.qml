@@ -44,7 +44,6 @@ Singleton {
     signal copyFailed(string message)
 
     readonly property string _catalogPath: Quickshell.shellPath("modules/emoji/emoji-data.json")
-    readonly property string _recentScriptPath: Quickshell.shellPath("scripts/emoji-recent.py")
 
     function _previewKeywords(entry) {
         if (!entry || !entry.k || entry.k.length === 0)
@@ -237,7 +236,7 @@ Singleton {
         const batch = _pendingSaveQueue.slice();
         _pendingSaveQueue = [];
         saveInFlight = true;
-        saveProc.command = ["python3", _recentScriptPath, Config.emojiRecentPath].concat(batch);
+        saveProc.command = [Config.cli, "__emoji-recent", "--", Config.emojiRecentPath].concat(batch);
         saveProc.running = true;
     }
 

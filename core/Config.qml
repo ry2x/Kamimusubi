@@ -478,7 +478,7 @@ Singleton {
         _writing = _pendingPatches;
         _pendingPatches = ({});
         saveConfigProc.command = [
-            "python3", Quickshell.shellPath("scripts/config-patch.py"),
+            root.cli, "__config-patch", "--",
             configPath, JSON.stringify(_writing)
         ];
         saveConfigProc.running = true;

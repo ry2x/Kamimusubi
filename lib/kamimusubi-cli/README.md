@@ -22,4 +22,18 @@ python -B -m unittest discover -s tests
 (cd packaging/kamimusubi && makepkg -f)
 ```
 
-To test CLI changes before installation, use `packaging/kamimusubi/src/kamimusubi` after building. Its `run` command passes the binary path to QML in `KAMIMUSUBI_CLI`, so the lock and power menu use the same build. Run only one resident shell per session.
+To test CLI changes before installation, use `packaging/kamimusubi/src/kamimusubi` after building. Its `run` command passes the binary path to QML in `KAMIMUSUBI_CLI`, so the shell and its modals use the same build for internal commands. Run only one resident shell per session.
+
+## Internal commands
+
+QML uses `Config.cli` to run these hidden commands. Pass `--` before positional arguments so an ID or path beginning with a dash stays literal. Rebuild the CLI when changing the interface, including in development mode.
+
+| Command | Behavior |
+| --- | --- |
+| `__config-patch -- PATH JSON` | Merge a batch of section updates into the latest configuration |
+| `__app-history -- PATH ID...` | Record normalized app IDs in launch order |
+| `__emoji-recent -- PATH EMOJI...` | Record copied emojis in copy order |
+| `__mic-level -- DEVICE` | Stream one input level from 0 to 100 per line until stopped |
+| `__wallpaper-scan -- DIR CACHE` | List static images as JSON pairs, then emit an updated list if thumbnails were generated |
+
+The static scanner runs only when Mikahayahi lacks the wallpaper commands. With Mikahayahi 0.3.0 or later, the shell uses `mikahayahi wallpaper` for the library and thumbnails.

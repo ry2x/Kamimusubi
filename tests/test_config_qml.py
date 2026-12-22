@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 import unittest
 
+from cli_bin import CLI
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -73,6 +75,7 @@ ShellRoot {
             ["qs", "--no-color", "-p", shell],
             cwd=self.base,
             env={
+                "KAMIMUSUBI_CLI": str(CLI),
                 "PATH": os.environ["PATH"],
                 "HOME": str(self.base),
                 "XDG_RUNTIME_DIR": str(self.base),

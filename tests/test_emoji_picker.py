@@ -5,13 +5,14 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 
+from cli_bin import CLI
+
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "modules/emoji/emoji-data.json"
-RECENT_SCRIPT = ROOT / "scripts/emoji-recent.py"
+RECENT_CMD = [CLI, "__emoji-recent", "--"]
 
 
 class EmojiCatalogAndRecentTest(unittest.TestCase):
@@ -43,23 +44,23 @@ class EmojiCatalogAndRecentTest(unittest.TestCase):
         self.assertIn("ハート", by_glyph["💖"]["j"])
         self.assertIn("キツネ", by_glyph["🦊"]["j"])
 
-    def test_emoji_recent_script_mru_limit_and_invalid_preservation(self):
+    def test_emoji_recent_mru_limit_and_invalid_preservation(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "emoji-recent.json"
 
-            res = subprocess.run([sys.executable, str(RECENT_SCRIPT), str(path), "🦊", "💖"], check=True)
+            res = subprocess.run([*RECENT_CMD, str(path), "🦊", "💖"], check=True)
             self.assertEqual(res.returncode, 0)
             saved = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(saved, {"version": 1, "recent": ["💖", "🦊"]})
 
             # Re-recording an existing emoji promotes it to front without duplicates
-            subprocess.run([sys.executable, str(RECENT_SCRIPT), str(path), "🦊"], check=True)
+            subprocess.run([*RECENT_CMD, str(path), "🦊"], check=True)
             saved = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(saved["recent"], ["🦊", "💖"])
 
             # Recording > 20 unique emojis caps list at 20
             many = [chr(0x1F600 + i) for i in range(25)]
-            subprocess.run([sys.executable, str(RECENT_SCRIPT), str(path), *many], check=True)
+            subprocess.run([*RECENT_CMD, str(path), *many], check=True)
             saved = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(len(saved["recent"]), 20)
             self.assertEqual(saved["recent"][0], many[-1])
@@ -67,13 +68,24 @@ class EmojiCatalogAndRecentTest(unittest.TestCase):
             # Invalid JSON on disk is never overwritten
             path.write_text("{corrupt", encoding="utf-8")
             bad = subprocess.run(
-                [sys.executable, str(RECENT_SCRIPT), str(path), "🔥"],
+                [*RECENT_CMD, str(path), "🔥"],
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
             )
             self.assertNotEqual(bad.returncode, 0)
             self.assertEqual(path.read_text(encoding="utf-8"), "{corrupt")
+
+    def test_recent_preserves_sequences_and_rejects_unknown_schema(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "emoji-recent.json"
+            subprocess.run([*RECENT_CMD, path, "👩🏽‍💻", "🇯🇵", "👩🏽‍💻"], check=True)
+            self.assertEqual(json.loads(path.read_text())["recent"], ["👩🏽‍💻", "🇯🇵"])
+            for raw in ('{"version":2,"recent":[]}', '{"recent":null}', '{"other":1}'):
+                path.write_text(raw)
+                result = subprocess.run([*RECENT_CMD, path, "🦊"], capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(path.read_text(), raw)
 
 
 @unittest.skipUnless(shutil.which("qs") and shutil.which("dbus-run-session"), "requires qs and dbus")
@@ -163,6 +175,7 @@ ShellRoot {
         result = subprocess.run(
             ["dbus-run-session", "--", "qs", "--no-color", "-p", str(self.base)],
             env=dict(
+                KAMIMUSUBI_CLI=str(CLI),
                 HOME=str(self.base),
                 XDG_STATE_HOME=str(self.base / "state"),
                 XDG_RUNTIME_DIR=str(self.base),

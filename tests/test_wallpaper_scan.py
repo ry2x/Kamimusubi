@@ -5,12 +5,13 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 
+from cli_bin import CLI
 
-WORKER = Path(__file__).resolve().parents[1] / "scripts" / "wallpaper-scan.py"
+
+WORKER = [CLI, "__wallpaper-scan", "--"]
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOof/ABAAQx"
     "AlD3n6zXAAAAAElFTkSuQmCC"
@@ -28,7 +29,7 @@ class WallpaperScanTest(unittest.TestCase):
 
     def scan(self):
         output = subprocess.check_output(
-            [sys.executable, WORKER, self.images, self.cache], timeout=5
+            [*WORKER, self.images, self.cache], timeout=5
         )
         return [json.loads(line) for line in output.splitlines()]
 

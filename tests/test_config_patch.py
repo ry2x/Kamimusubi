@@ -1,14 +1,16 @@
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
 import stat
 import subprocess
-import sys
 import tempfile
 import unittest
 
+from cli_bin import CLI
 
-WRITER = Path(__file__).resolve().parents[1] / "scripts" / "config-patch.py"
+
+WRITER = [CLI, "__config-patch", "--"]
 
 
 class ConfigPatchTest(unittest.TestCase):
@@ -19,7 +21,7 @@ class ConfigPatchTest(unittest.TestCase):
 
     def run_patch(self, payload, path=None):
         return subprocess.run(
-            [sys.executable, WRITER, path or self.config, payload],
+            [*WRITER, path or self.config, payload],
             capture_output=True,
             text=True,
             timeout=10,
@@ -50,6 +52,8 @@ class ConfigPatchTest(unittest.TestCase):
         original["wallpaper"]["intervalMinutes"] = 30
         original["notifications"] = {"mutedApps": ["Demo"]}
         self.assertEqual(self.read_config(), original)
+        self.assertEqual(list(self.read_config()), list(original))
+        self.assertEqual(list(self.read_config()["wallpaper"]), ["directory", "intervalMinutes"])
         self.assertEqual(set(self.config.parent.iterdir()), {self.config, alias})
 
     def test_creates_missing_referent_and_directories(self):
@@ -108,6 +112,22 @@ class ConfigPatchTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
 
         self.assertEqual(self.read_config(), {"wallpaper": expected})
+
+    def test_preserves_large_integers_in_existing_and_new_fields(self):
+        huge = 2**80 + 1
+        self.config.write_text(json.dumps({"other": huge, "wallpaper": {"old": huge}}))
+        result = self.run_patch(json.dumps({"wallpaper": {"new": huge}}))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.read_config(), {"other": huge, "wallpaper": {"old": huge, "new": huge}})
+
+    def test_rejects_symlink_loop_and_fifo_without_blocking(self):
+        loop = self.config.with_name("loop")
+        loop.symlink_to(loop.name)
+        os.mkfifo(self.config)
+        for path in (loop, self.config):
+            self.assertNotEqual(self.run_patch("{}", path).returncode, 0)
+        self.assertTrue(loop.is_symlink())
+        self.assertTrue(self.config.is_fifo())
 
 
 if __name__ == "__main__":

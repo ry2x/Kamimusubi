@@ -4,6 +4,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 
 from cli_bin import CLI, MOCK_CLI
@@ -180,7 +181,7 @@ esac""")
                          ["eval hl.dispatch(hl.dsp.exit())", "suspend", "reboot", "poweroff"])
 
     def test_completion_without_session(self):
-        self.assertNotIn("__lock", self.invoke("--help"))
+        self.assertNotIn("__", self.invoke("--help"))
         for args, expected in [
             ([], "completion dev help init-config ipc lock path prod reload restart run status"),
             (["ipc", "audio"], "up down mute micMute"),
@@ -191,6 +192,42 @@ esac""")
         for cmd in ("run", "dev"):
             self.assertEqual(self.invoke("__complete", cmd, "").strip(), ":16")
         self.assertFalse(self.runtime.exists())
+
+    def test_stop_streaming_helpers_reaps_children(self):
+        # Substitute only the child tools. No desktop session or microphone is used.
+        images = self.home / "images"
+        images.mkdir()
+        (images / "image.jpg").touch()
+        cache = self.home / "thumbs"
+        (self.home / "find").symlink_to(shutil.which("find"))
+        for tool, args in [
+            ("parec", ["__mic-level", "--", "mock"]),
+            ("vipsthumbnail", ["__wallpaper-scan", "--", images, cache]),
+        ]:
+            with self.subTest(tool=tool):
+                self.stub(tool, 'echo $$ > "$HOME/calls"; exec /usr/bin/sleep 15')
+                self.log.unlink(missing_ok=True)
+                with subprocess.Popen([CLI, *args], env=self.env, stdout=subprocess.PIPE) as proc:
+                    try:
+                        for _ in range(200):
+                            if self.log.exists() and self.log.stat().st_size:
+                                break
+                            time.sleep(0.01)
+                        child = int(self.log.read_text())
+                    finally:
+                        proc.terminate()
+                        proc.wait(timeout=3)
+                    self.assertEqual(proc.returncode, 0)
+                    self.assertFalse(Path(f"/proc/{child}").exists())
+        self.assertEqual(list(cache.iterdir()), [])
+
+    def test_mic_level_stops_when_reader_disconnects(self):
+        self.stub("parec", 'echo $$ > "$HOME/calls"; exec /usr/bin/cat /dev/zero')
+        with subprocess.Popen([CLI, "__mic-level", "--", "mock"], env=self.env,
+                              stdout=subprocess.PIPE) as proc:
+            proc.stdout.close()
+            self.assertEqual(proc.wait(timeout=3), 0)
+            self.assertFalse(Path(f"/proc/{int(self.log.read_text())}").exists())
 
     @unittest.skipUnless(shutil.which("zsh"), "requires zsh")
     def test_zsh_compinit(self):
