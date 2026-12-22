@@ -6,14 +6,14 @@ package config
 import (
 	"encoding/json"
 	"fmt"
-	"unicode/utf8"
 
 	"github.com/ry2x/Kamimusubi/lib/kamimusubi-cli/internal/atomicjson"
 )
 
 func Patch(path, payload string) error {
 	var patch atomicjson.Object
-	if !utf8.ValidString(payload) || json.Unmarshal([]byte(payload), &patch) != nil {
+	data := []byte(payload)
+	if !atomicjson.Valid(data) || json.Unmarshal(data, &patch) != nil {
 		return fmt.Errorf("invalid patch JSON: expected an object of sections")
 	}
 	updates := make(map[string]atomicjson.Object)

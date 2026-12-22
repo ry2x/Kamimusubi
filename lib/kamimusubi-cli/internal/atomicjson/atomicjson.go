@@ -11,10 +11,45 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
+	"unicode/utf16"
 	"unicode/utf8"
 )
+
+// Valid also rejects unpaired UTF-16 escapes. encoding/json silently replaces
+// them with U+FFFD, which can merge distinct keys when an object is rewritten.
+func Valid(data []byte) bool {
+	if !utf8.Valid(data) || !json.Valid(data) {
+		return false
+	}
+	// json.Valid guarantees complete escape sequences, including four hex
+	// digits after each \u. Skip escaped backslashes as a single unit.
+	for i := 0; i < len(data); i++ {
+		if data[i] != '\\' {
+			continue
+		}
+		i++
+		if data[i] != 'u' {
+			continue
+		}
+		first, _ := strconv.ParseUint(string(data[i+1:i+5]), 16, 16)
+		i += 4
+		if !utf16.IsSurrogate(rune(first)) {
+			continue
+		}
+		if i+6 >= len(data) || data[i+1] != '\\' || data[i+2] != 'u' {
+			return false
+		}
+		second, _ := strconv.ParseUint(string(data[i+3:i+7]), 16, 16)
+		if utf16.DecodeRune(rune(first), rune(second)) == utf8.RuneError {
+			return false
+		}
+		i += 6
+	}
+	return true
+}
 
 // Resolve symlinks even when the target or some parent directories are missing.
 // Process ".." after symlink expansion, before creating any directories.
@@ -82,7 +117,7 @@ func read(name, kind string) ([]byte, os.FileMode, error) {
 	if err != nil {
 		return nil, 0, err
 	}
-	if !utf8.Valid(data) || !json.Valid(data) {
+	if !Valid(data) {
 		return nil, 0, fmt.Errorf("invalid %s JSON", kind)
 	}
 	data = bytes.TrimSpace(data)
