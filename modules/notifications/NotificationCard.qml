@@ -240,7 +240,7 @@ Rectangle {
                 width: 96
                 height: 56
                 radius: 8
-                color: Theme.bgElevated
+                color: "transparent"
 
                 Rectangle {
                     id: thumbMask
@@ -283,7 +283,7 @@ Rectangle {
             width: parent.width
             height: 184
             radius: 10
-            color: "#20252d"
+            color: "transparent"
 
             Rectangle {
                 id: bigImgMask
