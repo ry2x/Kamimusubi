@@ -2379,10 +2379,14 @@ PanelWindow {
                 id: sharedCardMask
                 width: Math.max(1, coverflowStrip.cardBaseW - 8)
                 height: Math.max(1, coverflowStrip.cardBaseH - 8)
+                // Let the sampler blend tilted edges into transparent pixels outside the mask.
+                readonly property int padding: 2
                 radius: 16
                 visible: false
                 layer.enabled: true
+                layer.sourceRect: Qt.rect(-padding, -padding, width + 2 * padding, height + 2 * padding)
                 layer.smooth: true
+                layer.mipmap: true
             }
 
             Repeater {
@@ -2501,6 +2505,9 @@ PanelWindow {
                                 layer.enabled: cfCard.inWindow && thumbImg.status === Image.Ready && GraphicsInfo.api !== GraphicsInfo.Software
                                 layer.smooth: true
                                 layer.effect: MultiEffect {
+                                    // Match the mask padding without shrinking the thumbnail.
+                                    paddingRect: Qt.rect(sharedCardMask.padding, sharedCardMask.padding,
+                                                         sharedCardMask.padding, sharedCardMask.padding)
                                     maskEnabled: true
                                     maskSource: sharedCardMask
                                     maskThresholdMin: 0.5
