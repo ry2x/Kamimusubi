@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Services.UPower
 import "../../core"
@@ -67,6 +68,7 @@ Column {
         model: root.profiles
 
         delegate: Rectangle {
+            id: profileItem
             required property var modelData
             readonly property bool selected: PowerProfiles.profile === modelData.id
 
@@ -85,9 +87,9 @@ Column {
 
                 LucideIcon {
                     anchors.verticalCenter: parent.verticalCenter
-                    name: modelData.icon
+                    name: profileItem.modelData.icon
                     size: 16
-                    color: selected ? Theme.accentSubtle : Theme.fgMuted
+                    color: profileItem.selected ? Theme.accentSubtle : Theme.fgMuted
                 }
 
                 Column {
@@ -96,7 +98,7 @@ Column {
                     spacing: 2
 
                     Text {
-                        text: modelData.title
+                        text: profileItem.modelData.title
                         font.family: Theme.fontJp
                         font.pixelSize: 14
                         font.weight: Font.DemiBold
@@ -104,15 +106,15 @@ Column {
                     }
 
                     Text {
-                        text: selected ? "Active" : modelData.desc
+                        text: profileItem.selected ? "Active" : profileItem.modelData.desc
                         font.family: Theme.fontJp
                         font.pixelSize: 12
-                        color: selected ? Theme.accentSubtle : Theme.fgMuted
+                        color: profileItem.selected ? Theme.accentSubtle : Theme.fgMuted
                     }
                 }
 
                 LucideIcon {
-                    visible: selected
+                    visible: profileItem.selected
                     anchors.verticalCenter: parent.verticalCenter
                     name: "check"
                     size: 16
@@ -126,8 +128,8 @@ Column {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    PowerProfiles.profile = modelData.id;
-                    ShellState.showPowerProfileOsd(modelData.icon, modelData.title, modelData.id === PowerProfile.Performance);
+                    PowerProfiles.profile = profileItem.modelData.id;
+                    ShellState.showPowerProfileOsd(profileItem.modelData.icon, profileItem.modelData.title, profileItem.modelData.id === PowerProfile.Performance);
                 }
             }
         }

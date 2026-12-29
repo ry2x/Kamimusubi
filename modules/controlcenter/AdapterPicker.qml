@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import "../../core"
 
@@ -14,6 +15,7 @@ Flow {
     Repeater {
         model: root.labels
         delegate: Rectangle {
+            id: optionItem
             required property int index
             required property string modelData
             width: Math.min(root.width, label.implicitWidth + 24)
@@ -26,7 +28,7 @@ Flow {
                 anchors.centerIn: parent
                 width: parent.width - 20
                 elide: Text.ElideRight
-                text: modelData
+                text: optionItem.modelData
                 font.family: Theme.fontUi
                 font.pixelSize: 12
                 color: Theme.fg
@@ -34,7 +36,7 @@ Flow {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.selected(index)
+                onClicked: root.selected(optionItem.index)
             }
         }
     }

@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import "../../core"
 import "../../services"
@@ -69,6 +70,7 @@ Column {
         model: MediaService.players
 
         delegate: Rectangle {
+            id: playerItem
             required property var modelData
             readonly property bool isSelected: !!modelData && modelData === MediaService.player
 
@@ -89,7 +91,7 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     name: "music"
                     size: 16
-                    color: isSelected ? Theme.accentSubtle : Theme.fgMuted
+                    color: playerItem.isSelected ? Theme.accentSubtle : Theme.fgMuted
                 }
 
                 Column {
@@ -100,7 +102,7 @@ Column {
                     Text {
                         width: parent.width
                         elide: Text.ElideRight
-                        text: modelData ? (modelData.identity || "Player") : ""
+                        text: playerItem.modelData ? (playerItem.modelData.identity || "Player") : ""
                         font.family: Theme.fontJp
                         font.pixelSize: 14
                         font.weight: Font.DemiBold
@@ -110,19 +112,19 @@ Column {
                     MarqueeText {
                         width: parent.width
                         text: {
-                            if (!modelData) return "";
-                            if (modelData.isPlaying && modelData.trackTitle)
-                                return modelData.trackTitle + (modelData.trackArtist ? (" · " + modelData.trackArtist) : "");
-                            return modelData.isPlaying ? "Playing" : "Paused";
+                            if (!playerItem.modelData) return "";
+                            if (playerItem.modelData.isPlaying && playerItem.modelData.trackTitle)
+                                return playerItem.modelData.trackTitle + (playerItem.modelData.trackArtist ? (" · " + playerItem.modelData.trackArtist) : "");
+                            return playerItem.modelData.isPlaying ? "Playing" : "Paused";
                         }
                         font.family: Theme.fontJp
                         font.pixelSize: 12
-                        color: isSelected ? Theme.accentSubtle : Theme.fgMuted
+                        color: playerItem.isSelected ? Theme.accentSubtle : Theme.fgMuted
                     }
                 }
 
                 LucideIcon {
-                    visible: isSelected
+                    visible: playerItem.isSelected
                     anchors.verticalCenter: parent.verticalCenter
                     name: "check"
                     size: 15
@@ -136,8 +138,8 @@ Column {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    if (modelData)
-                        MediaService.select(modelData);
+                    if (playerItem.modelData)
+                        MediaService.select(playerItem.modelData);
                 }
             }
         }

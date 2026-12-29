@@ -28,8 +28,8 @@ Singleton {
     readonly property bool isDischarging: !!(ready && dev.state === UPowerDeviceState.Discharging)
     readonly property bool acConnected: isCharging || isFullyCharged || isPluggedPaused
 
-    readonly property bool isCritical: ready && (percent <= 5 || dev.warningLevel === UPowerDeviceWarningLevel.Critical || dev.warningLevel === UPowerDeviceWarningLevel.Action)
-    readonly property bool isLow: ready && (isCritical || percent <= 15 || dev.warningLevel === UPowerDeviceWarningLevel.Low)
+    readonly property bool isCritical: ready && percent <= 5
+    readonly property bool isLow: ready && (isCritical || percent <= 15)
 
     // Exact Penpot 42 Lucide icon contract: lightning only while charging; warning color separate
     readonly property string iconName: {

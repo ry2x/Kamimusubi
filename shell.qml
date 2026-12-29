@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -107,11 +109,12 @@ ShellRoot {
         model: Quickshell.screens
 
         delegate: LazyLoader {
+            id: barLoader
             required property var modelData
             active: ShellState.shouldShowBarOn(modelData.name)
 
             component: Bar {
-                screen: modelData
+                screen: barLoader.modelData
             }
         }
     }

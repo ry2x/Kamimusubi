@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Hyprland
 import "../../core"
@@ -131,7 +132,7 @@ Item {
                             return Theme.criticalFg;
                         if (pill.hovered)
                             return Theme.fg;
-                        return winCount > 0 ? Theme.withAlpha(Theme.fgMuted, 0.85) : Theme.withAlpha(Theme.fgMuted, 0.45);
+                        return pill.winCount > 0 ? Theme.withAlpha(Theme.fgMuted, 0.85) : Theme.withAlpha(Theme.fgMuted, 0.45);
                     }
 
                     Behavior on opacity {

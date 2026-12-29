@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -413,6 +414,7 @@ Column {
             ]
 
             delegate: Rectangle {
+                id: appItem
                 required property var modelData
                 width: Math.floor((root.width - 8) / 2)
                 height: 52
@@ -431,7 +433,7 @@ Column {
 
                     LucideIcon {
                         anchors.verticalCenter: parent.verticalCenter
-                        name: modelData.icon
+                        name: appItem.modelData.icon
                         size: 16
                         color: Theme.fgMuted
                     }
@@ -443,7 +445,7 @@ Column {
                         Text {
                             width: parent.width
                             elide: Text.ElideRight
-                            text: modelData.label
+                            text: appItem.modelData.label
                             font.family: Theme.fontJp
                             font.pixelSize: 13
                             font.weight: Font.Medium
@@ -452,7 +454,7 @@ Column {
                         Text {
                             width: parent.width
                             elide: Text.ElideRight
-                            text: modelData.sub
+                            text: appItem.modelData.sub
                             font.family: Theme.fontJp
                             font.pixelSize: 11
                             color: Theme.fgMuted
@@ -474,7 +476,7 @@ Column {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         ShellState.closePanels();
-                        Config.launchCommand(modelData.cmd);
+                        Config.launchCommand(appItem.modelData.cmd);
                     }
                 }
             }

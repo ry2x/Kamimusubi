@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -492,6 +493,7 @@ Column {
                 model: root.disks
 
                 delegate: Column {
+                    id: diskItem
                     required property var modelData
                     width: diskCol.width
                     spacing: 4
@@ -503,7 +505,7 @@ Column {
                             anchors.left: parent.left
                             width: parent.width - 130
                             elide: Text.ElideRight
-                            text: modelData.mount
+                            text: diskItem.modelData.mount
                             font.family: Theme.fontUi
                             font.pixelSize: 12
                             font.weight: Font.Medium
@@ -511,10 +513,10 @@ Column {
                         }
                         Text {
                             anchors.right: parent.right
-                            text: Math.round(modelData.usedGb) + " / " + Math.round(modelData.totalGb) + " GB (" + modelData.pct + "%)"
+                            text: Math.round(diskItem.modelData.usedGb) + " / " + Math.round(diskItem.modelData.totalGb) + " GB (" + diskItem.modelData.pct + "%)"
                             font.family: Theme.fontUi
                             font.pixelSize: 11
-                            color: modelData.pct >= 85 ? Theme.criticalFg : Theme.fgMuted
+                            color: diskItem.modelData.pct >= 85 ? Theme.criticalFg : Theme.fgMuted
                         }
                     }
 
@@ -524,10 +526,10 @@ Column {
                         radius: 2.5
                         color: Theme.track
                         Rectangle {
-                            width: Math.round(parent.width * Math.max(0, Math.min(1, modelData.pct / 100.0)))
+                            width: Math.round(parent.width * Math.max(0, Math.min(1, diskItem.modelData.pct / 100.0)))
                             height: parent.height
                             radius: 2.5
-                            color: modelData.pct >= 85 ? Theme.danger : Theme.accent
+                            color: diskItem.modelData.pct >= 85 ? Theme.danger : Theme.accent
                         }
                     }
                 }
@@ -596,6 +598,7 @@ Column {
                                 { id: "mem", label: "RAM" }
                             ]
                             delegate: Rectangle {
+                                id: sortOption
                                 required property var modelData
                                 readonly property bool sel: root.procSort === modelData.id
                                 width: 41
@@ -605,17 +608,17 @@ Column {
 
                                 Text {
                                     anchors.centerIn: parent
-                                    text: modelData.label
+                                    text: sortOption.modelData.label
                                     font.family: Theme.fontUi
                                     font.pixelSize: 10
-                                    font.weight: sel ? Font.DemiBold : Font.Normal
-                                    color: sel ? Theme.accentSubtle : Theme.fgMuted
+                                    font.weight: sortOption.sel ? Font.DemiBold : Font.Normal
+                                    color: sortOption.sel ? Theme.accentSubtle : Theme.fgMuted
                                 }
 
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.procSort = modelData.id
+                                    onClicked: root.procSort = sortOption.modelData.id
                                 }
                             }
                         }
@@ -627,6 +630,7 @@ Column {
                 model: root.activeProcs
 
                 delegate: Item {
+                    id: processRow
                     required property var modelData
                     width: procCol.width
                     height: 20
@@ -636,7 +640,7 @@ Column {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 72
                         elide: Text.ElideRight
-                        text: modelData.name
+                        text: processRow.modelData.name
                         font.family: Theme.fontUi
                         font.pixelSize: 12
                         color: Theme.fg
@@ -645,7 +649,7 @@ Column {
                     Text {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.value
+                        text: processRow.modelData.value
                         font.family: Theme.fontUi
                         font.pixelSize: 12
                         font.weight: Font.Medium

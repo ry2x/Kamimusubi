@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import "../../core"
@@ -83,7 +84,7 @@ Rectangle {
 
                     // 1px Separator (Penpot 35: 224x1 #414d60)
                     Rectangle {
-                        visible: modelData.isSeparator
+                        visible: slot.modelData.isSeparator
                         anchors.centerIn: parent
                         width: parent.width - 24
                         height: 1
@@ -92,23 +93,23 @@ Rectangle {
 
                     // Menu entry row (232x28, r=5)
                     Rectangle {
-                        visible: !modelData.isSeparator
+                        visible: !slot.modelData.isSeparator
                         anchors.fill: parent
                         anchors.leftMargin: 8
                         anchors.rightMargin: 8
                         radius: 5
-                        opacity: modelData.enabled ? 1.0 : 0.45
+                        opacity: slot.modelData.enabled ? 1.0 : 0.45
                         color: {
-                            if (!modelData.enabled) return "transparent";
+                            if (!slot.modelData.enabled) return "transparent";
                             if (entryMa.pressed && entryMa.containsMouse) return Theme.pressedSurface;
-                            if (root.activeSubmenuEntry === modelData) return Theme.hoverSurface;
+                            if (root.activeSubmenuEntry === slot.modelData) return Theme.hoverSurface;
                             if (entryMa.containsMouse) return Theme.hoverSurface;
                             return "transparent";
                         }
 
                         // Radio checked dot (8x8 accent circle)
                         Rectangle {
-                            visible: modelData.buttonType === QsMenuButtonType.RadioButton && modelData.checkState === Qt.Checked
+                            visible: slot.modelData.buttonType === QsMenuButtonType.RadioButton && slot.modelData.checkState === Qt.Checked
                             width: 8
                             height: 8
                             radius: 4
@@ -120,7 +121,7 @@ Rectangle {
 
                         // Checkbox checked tick
                         LucideIcon {
-                            visible: modelData.buttonType === QsMenuButtonType.CheckBox && modelData.checkState === Qt.Checked
+                            visible: slot.modelData.buttonType === QsMenuButtonType.CheckBox && slot.modelData.checkState === Qt.Checked
                             name: "check"
                             size: 13
                             color: Theme.accent
@@ -136,7 +137,7 @@ Rectangle {
                             anchors.right: chevronIcon.visible ? chevronIcon.left : parent.right
                             anchors.rightMargin: chevronIcon.visible ? 6 : 8
                             anchors.verticalCenter: parent.verticalCenter
-                            text: (modelData.text || "").replace(/&([^&])/g, "$1")
+                            text: (slot.modelData.text || "").replace(/&([^&])/g, "$1")
                             elide: Text.ElideRight
                             font.family: Theme.fontJp
                             font.pixelSize: 12
@@ -147,7 +148,7 @@ Rectangle {
                         // Submenu chevron (14x14)
                         LucideIcon {
                             id: chevronIcon
-                            visible: modelData.hasChildren
+                            visible: slot.modelData.hasChildren
                             name: "chevron-right"
                             size: 14
                             color: Theme.fgMuted
@@ -160,22 +161,22 @@ Rectangle {
                             id: entryMa
                             anchors.fill: parent
                             hoverEnabled: true
-                            enabled: modelData.enabled
+                            enabled: slot.modelData.enabled
                             cursorShape: Qt.PointingHandCursor
 
                             onEntered: {
-                                if (modelData.hasChildren)
-                                    root.submenuRequested(modelData);
+                                if (slot.modelData.hasChildren)
+                                    root.submenuRequested(slot.modelData);
                                 else if (root.activeSubmenuEntry !== null)
                                     root.submenuRequested(null);
                             }
 
                             onClicked: {
-                                if (modelData.hasChildren) {
-                                    root.submenuRequested(modelData);
+                                if (slot.modelData.hasChildren) {
+                                    root.submenuRequested(slot.modelData);
                                 } else {
-                                    modelData.triggered();
-                                    root.entryTriggered(modelData);
+                                    slot.modelData.triggered();
+                                    root.entryTriggered(slot.modelData);
                                 }
                             }
                         }

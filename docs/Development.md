@@ -17,6 +17,16 @@ kamimusubi status
 
 Development mode points the service at your local QML through a systemd user drop-in. Quickshell reloads edits from the checkout. The installed files in `/usr/share/kamimusubi` stay intact. Run `kamimusubi prod` to return to them before moving or deleting your checkout.
 
+For QML editing in VS Code with the Qt QML extension, the workspace settings add Arch Linux's `/usr/lib/qt6/qml` module path to the QML language server. If import warnings persist after opening the workspace, restart the QML language server. On a system with Qt installed elsewhere, change `qt-qml.qmlls.additionalImportPaths` to that installation's QML directory.
+
+Run the project-wide check for unqualified QML access with the Qt 6 linter:
+
+```bash
+./tools/lint-qml.sh
+```
+
+The check uses local type metadata for Quickshell's dynamically registered Hyprland API. Set `QMLLINT` or `QT_QML_IMPORT_PATH` if Qt 6 is installed outside the Arch Linux defaults.
+
 Both modes run the installed CLI. Rebuild it before using a checkout that changes the shell’s internal commands. It records the active QML directory in `$XDG_RUNTIME_DIR/kamimusubi/shell-dir`. Both `kamimusubi ipc` and Mikahayahi's keybindings use this path to reach the active shell.
 
 ## Rebuild the package

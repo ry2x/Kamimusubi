@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -202,24 +203,24 @@ WlSessionLockSurface {
     }
 
     Connections {
-        target: controller
+        target: surface.controller
         function onShakeNonceChanged() {
-            if (surface.isPasswordMode && controller.shakeNonce > 0)
+            if (surface.isPasswordMode && surface.controller.shakeNonce > 0)
                 shakeAnim.restart();
         }
         function onUnlockingChanged() {
-            if (controller.unlocking) {
+            if (surface.controller.unlocking) {
                 surfaceEnterAnim.stop();
                 surfaceExitAnim.restart();
             }
         }
         function onPasswordChanged() {
-            const len = controller.password.length;
+            const len = surface.controller.password.length;
             const delta = len - surface._lastPwLen;
             surface._lastPwLen = len;
             if (!surface.isPasswordMode) {
-                if (passwordInput.text !== controller.password)
-                    passwordInput.text = controller.password;
+                if (passwordInput.text !== surface.controller.password)
+                    passwordInput.text = surface.controller.password;
                 return;
             }
             if (len === 0) {
@@ -231,8 +232,8 @@ WlSessionLockSurface {
                     lockIconBounceAnim.restart();
                 }
             }
-            if (passwordInput.text !== controller.password) {
-                passwordInput.text = controller.password;
+            if (passwordInput.text !== surface.controller.password) {
+                passwordInput.text = surface.controller.password;
                 passwordInput.cursorPosition = passwordInput.text.length;
             }
         }
@@ -265,21 +266,21 @@ WlSessionLockSurface {
         HoverHandler {
             id: surfaceHover
             onHoveredChanged: {
-                if (hovered && controller.pointerTrackingArmed && surface.surfaceScreenName.length > 0)
-                    controller.pointerMovedScreen = surface.surfaceScreenName;
+                if (hovered && surface.controller.pointerTrackingArmed && surface.surfaceScreenName.length > 0)
+                    surface.controller.pointerMovedScreen = surface.surfaceScreenName;
             }
             onPointChanged: {
-                if (hovered && controller.pointerTrackingArmed && surface.surfaceScreenName.length > 0)
-                    controller.pointerMovedScreen = surface.surfaceScreenName;
+                if (hovered && surface.controller.pointerTrackingArmed && surface.surfaceScreenName.length > 0)
+                    surface.controller.pointerMovedScreen = surface.surfaceScreenName;
             }
         }
 
         Keys.onPressed: event => {
-            if (controller.authenticating || controller.unlocking) {
+            if (surface.controller.authenticating || surface.controller.unlocking) {
                 event.accepted = true;
                 return;
             }
-            if (controller.mode !== "password") {
+            if (surface.controller.mode !== "password") {
                 // Ignore pure modifier presses so Shift/Ctrl/Super alone don't jump unexpectedly
                 if (event.key === Qt.Key_Shift || event.key === Qt.Key_Control ||
                     event.key === Qt.Key_Alt || event.key === Qt.Key_Meta ||
@@ -288,15 +289,15 @@ WlSessionLockSurface {
                     event.key === Qt.Key_Escape) {
                     return;
                 }
-                const target = controller.resolveTargetScreen(surface.surfaceScreenName);
+                const target = surface.controller.resolveTargetScreen(surface.surfaceScreenName);
                 if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                    controller.openPasswordMode("", target);
+                    surface.controller.openPasswordMode("", target);
                     event.accepted = true;
                     return;
                 }
                 const hasCtrlOrAlt = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) !== 0;
                 const ch = (!hasCtrlOrAlt && event.text && event.text.length > 0 && event.text.charCodeAt(0) >= 32) ? event.text : "";
-                controller.openPasswordMode(ch, target);
+                surface.controller.openPasswordMode(ch, target);
                 event.accepted = true;
                 return;
             }
@@ -307,31 +308,31 @@ WlSessionLockSurface {
                 return;
 
             if (event.key === Qt.Key_Escape) {
-                controller.returnToAmbient();
+                surface.controller.returnToAmbient();
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                controller.submitPassword();
+                surface.controller.submitPassword();
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_Backspace) {
                 if (event.modifiers & Qt.ControlModifier)
-                    controller.updatePassword("");
+                    surface.controller.updatePassword("");
                 else
-                    controller.backspacePassword();
+                    surface.controller.backspacePassword();
                 event.accepted = true;
                 return;
             }
             if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_U) {
-                controller.updatePassword("");
+                surface.controller.updatePassword("");
                 event.accepted = true;
                 return;
             }
             const hasCtrlOrAlt = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) !== 0;
             if (!hasCtrlOrAlt && event.text && event.text.length > 0 && event.text.charCodeAt(0) >= 32) {
-                controller.appendPasswordChar(event.text);
+                surface.controller.appendPasswordChar(event.text);
                 event.accepted = true;
             }
         }
@@ -347,9 +348,9 @@ WlSessionLockSurface {
         LockWallpaper {
             anchors.fill: parent
             monitor: surface.surfaceScreenName
-            poster: controller.wallpaperSource
-            entry: controller.wallpapers.forOutput(monitor)
-            paused: controller.wallpaperPaused
+            poster: surface.controller.wallpaperSource
+            entry: surface.controller.wallpapers.forOutput(monitor)
+            paused: surface.controller.wallpaperPaused
         }
 
         // Contrast scrims fade in on lock and clear back to the crisp wallpaper on unlock (never exposes black backing)
@@ -408,9 +409,9 @@ WlSessionLockSurface {
             onClicked: {
                 if (surface.isPasswordMode) {
                     passwordInput.forceActiveFocus();
-                } else if (!controller.authenticating && !controller.unlocking) {
-                    controller.pointerMovedScreen = surface.surfaceScreenName;
-                    controller.openPasswordMode("", surface.surfaceScreenName);
+                } else if (!surface.controller.authenticating && !surface.controller.unlocking) {
+                    surface.controller.pointerMovedScreen = surface.surfaceScreenName;
+                    surface.controller.openPasswordMode("", surface.surfaceScreenName);
                 }
             }
         }
@@ -465,7 +466,7 @@ WlSessionLockSurface {
                 }
 
                 Rectangle {
-                    visible: controller.notificationCount > 0
+                    visible: surface.controller.notificationCount > 0
                     anchors.verticalCenter: parent.verticalCenter
                     width: 1
                     height: Math.round(18 * surface.uiScale)
@@ -474,7 +475,7 @@ WlSessionLockSurface {
 
                 Rectangle {
                     id: notifPill
-                    visible: controller.notificationCount > 0
+                    visible: surface.controller.notificationCount > 0
                     anchors.verticalCenter: parent.verticalCenter
                     height: Math.round(40 * surface.uiScale)
                     width: notifRow.implicitWidth + Math.round(20 * surface.uiScale)
@@ -497,7 +498,7 @@ WlSessionLockSurface {
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: controller.notificationCountText
+                            text: surface.controller.notificationCountText
                             font.family: Theme.fontUi
                             font.pixelSize: Math.round(17 * surface.uiScale)
                             font.weight: Font.Medium
@@ -525,7 +526,7 @@ WlSessionLockSurface {
                 // Microphone icon: hover tooltip (device name + level) + left-click mute toggle + wheel ±5%
                 Rectangle {
                     id: micBtn
-                    visible: controller.micAvailable
+                    visible: surface.controller.micAvailable
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.round(42 * surface.uiScale)
                     height: Math.round(42 * surface.uiScale)
@@ -536,9 +537,9 @@ WlSessionLockSurface {
 
                     LucideIcon {
                         anchors.centerIn: parent
-                        name: controller.micMuted ? "mic-off" : "mic"
+                        name: surface.controller.micMuted ? "mic-off" : "mic"
                         size: Math.round(19 * surface.uiScale)
-                        color: controller.micMuted ? Theme.fgMuted : Theme.fg
+                        color: surface.controller.micMuted ? Theme.fgMuted : Theme.fg
                     }
 
                     MouseArea {
@@ -550,15 +551,15 @@ WlSessionLockSurface {
                         onEntered: surface.showTip("mic", micBtn)
                         onExited: surface.hideTip("mic")
                         onClicked: {
-                            controller.toggleMicMute();
+                            surface.controller.toggleMicMute();
                             if (surface.isPasswordMode)
                                 passwordInput.forceActiveFocus();
                         }
                         onWheel: wheel => {
                             if (wheel.angleDelta.y > 0)
-                                controller.stepMicVolume(5);
+                                surface.controller.stepMicVolume(5);
                             else if (wheel.angleDelta.y < 0)
-                                controller.stepMicVolume(-5);
+                                surface.controller.stepMicVolume(-5);
                             surface.showTip("mic", micBtn);
                             wheel.accepted = true;
                         }
@@ -568,7 +569,7 @@ WlSessionLockSurface {
                 // Volume icon: hover tooltip + left-click mute toggle + wheel ±5% (0-150%)
                 Rectangle {
                     id: volBtn
-                    visible: controller.audioAvailable
+                    visible: surface.controller.audioAvailable
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.round(42 * surface.uiScale)
                     height: Math.round(42 * surface.uiScale)
@@ -579,11 +580,11 @@ WlSessionLockSurface {
 
                     LucideIcon {
                         anchors.centerIn: parent
-                        name: (controller.muted || controller.volumePercent === 0)
+                        name: (surface.controller.muted || surface.controller.volumePercent === 0)
                             ? "volume-x"
-                            : (controller.volumePercent < 40 ? "volume-1" : "volume-2")
+                            : (surface.controller.volumePercent < 40 ? "volume-1" : "volume-2")
                         size: Math.round(20 * surface.uiScale)
-                        color: controller.muted ? Theme.fgMuted : Theme.fg
+                        color: surface.controller.muted ? Theme.fgMuted : Theme.fg
                     }
 
                     MouseArea {
@@ -595,15 +596,15 @@ WlSessionLockSurface {
                         onEntered: surface.showTip("volume", volBtn)
                         onExited: surface.hideTip("volume")
                         onClicked: {
-                            controller.toggleMute();
+                            surface.controller.toggleMute();
                             if (surface.isPasswordMode)
                                 passwordInput.forceActiveFocus();
                         }
                         onWheel: wheel => {
                             if (wheel.angleDelta.y > 0)
-                                controller.stepVolume(5);
+                                surface.controller.stepVolume(5);
                             else if (wheel.angleDelta.y < 0)
-                                controller.stepVolume(-5);
+                                surface.controller.stepVolume(-5);
                             surface.showTip("volume", volBtn);
                             wheel.accepted = true;
                         }
@@ -613,7 +614,7 @@ WlSessionLockSurface {
                 // Wi-Fi icon: hover shows connection & signal strength only (no SSID)
                 Rectangle {
                     id: wifiBtn
-                    visible: !!controller.wifiDevice
+                    visible: !!surface.controller.wifiDevice
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.round(42 * surface.uiScale)
                     height: Math.round(42 * surface.uiScale)
@@ -624,9 +625,9 @@ WlSessionLockSurface {
 
                     LucideIcon {
                         anchors.centerIn: parent
-                        name: controller.wifiConnected ? "wifi" : "wifi-off"
+                        name: surface.controller.wifiConnected ? "wifi" : "wifi-off"
                         size: Math.round(20 * surface.uiScale)
-                        color: controller.wifiConnected ? Theme.fg : Theme.fgMuted
+                        color: surface.controller.wifiConnected ? Theme.fg : Theme.fgMuted
                     }
 
                     MouseArea {
@@ -695,47 +696,47 @@ WlSessionLockSurface {
             readonly property bool isMicTip: surface.activeTip === "mic"
             readonly property bool hasLevelBar: isVolumeTip || isMicTip
             readonly property real levelFrac: isMicTip
-                ? Math.max(0.0, Math.min(1.0, controller.micVolume / 1.0))
-                : Math.max(0.0, Math.min(1.0, controller.volume / 1.0))
-            readonly property bool levelMuted: isMicTip ? controller.micMuted : controller.muted
+                ? Math.max(0.0, Math.min(1.0, surface.controller.micVolume / 1.0))
+                : Math.max(0.0, Math.min(1.0, surface.controller.volume / 1.0))
+            readonly property bool levelMuted: isMicTip ? surface.controller.micMuted : surface.controller.muted
             readonly property string tipIcon: {
                 if (surface.activeTip === "notifications") return "bell";
-                if (surface.activeTip === "wifi") return controller.wifiConnected ? "wifi" : "wifi-off";
+                if (surface.activeTip === "wifi") return surface.controller.wifiConnected ? "wifi" : "wifi-off";
                 if (surface.activeTip === "battery") return BatteryService.iconName;
-                if (surface.activeTip === "mic") return controller.micMuted ? "mic-off" : "mic";
+                if (surface.activeTip === "mic") return surface.controller.micMuted ? "mic-off" : "mic";
                 if (surface.activeTip === "volume")
-                    return (controller.muted || controller.volumePercent === 0) ? "volume-x" : "volume-2";
+                    return (surface.controller.muted || surface.controller.volumePercent === 0) ? "volume-x" : "volume-2";
                 return "";
             }
             readonly property string tipTitle: {
                 if (surface.activeTip === "notifications")
-                    return controller.notificationCountText;
+                    return surface.controller.notificationCountText;
                 if (surface.activeTip === "wifi")
-                    return controller.wifiConnected ? "Wi-Fi connected" : "Wi-Fi disconnected";
+                    return surface.controller.wifiConnected ? "Wi-Fi connected" : "Wi-Fi disconnected";
                 if (surface.activeTip === "battery")
                     return "Battery  ·  " + BatteryService.percentText;
                 if (surface.activeTip === "mic")
-                    return (controller.micMuted ? "Mic muted" : "Microphone") + "  ·  " + controller.micVolumePercent + "%";
+                    return (surface.controller.micMuted ? "Mic muted" : "Microphone") + "  ·  " + surface.controller.micVolumePercent + "%";
                 if (surface.activeTip === "volume")
-                    return (controller.muted ? "Muted" : "Volume") + "  ·  " + controller.volumePercent + "%";
+                    return (surface.controller.muted ? "Muted" : "Volume") + "  ·  " + surface.controller.volumePercent + "%";
                 return "";
             }
             readonly property string tipSubtitle: {
                 if (surface.activeTip === "mic")
-                    return controller.micDeviceName;
+                    return surface.controller.micDeviceName;
                 return "";
             }
             readonly property string tipDetail: {
                 if (surface.activeTip === "notifications")
                     return "Content hidden while locked";
                 if (surface.activeTip === "wifi")
-                    return controller.wifiConnected ? ("Signal strength  ·  " + controller.wifiSignalLabel) : "Not connected";
+                    return surface.controller.wifiConnected ? ("Signal strength  ·  " + surface.controller.wifiSignalLabel) : "Not connected";
                 if (surface.activeTip === "battery")
-                    return controller.batteryRemainingDetail;
+                    return surface.controller.batteryRemainingDetail;
                 if (surface.activeTip === "mic")
-                    return controller.micMuted ? "Scroll to adjust · Click to unmute" : "Scroll to adjust · Click to mute";
+                    return surface.controller.micMuted ? "Scroll to adjust · Click to unmute" : "Scroll to adjust · Click to mute";
                 if (surface.activeTip === "volume")
-                    return controller.muted ? "Scroll to adjust · Click to unmute" : "Scroll to adjust · Click to mute";
+                    return surface.controller.muted ? "Scroll to adjust · Click to unmute" : "Scroll to adjust · Click to mute";
                 return "";
             }
 
@@ -884,7 +885,7 @@ WlSessionLockSurface {
                 }
 
                 Rectangle {
-                    visible: controller.weatherAvailable
+                    visible: surface.controller.weatherAvailable
                     anchors.verticalCenter: parent.verticalCenter
                     width: 2
                     height: Math.round(26 * surface.uiScale)
@@ -892,7 +893,7 @@ WlSessionLockSurface {
                 }
 
                 Row {
-                    visible: controller.weatherAvailable
+                    visible: surface.controller.weatherAvailable
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Math.round(10 * surface.uiScale)
 
@@ -905,7 +906,7 @@ WlSessionLockSurface {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: controller.weatherTempText
+                        text: surface.controller.weatherTempText
                         font.family: Theme.fontUi
                         font.pixelSize: Math.round(28 * surface.uiScale)
                         font.weight: Font.Medium
@@ -921,7 +922,7 @@ WlSessionLockSurface {
         // ============================================================
         Rectangle {
             id: mediaCard
-            visible: !!controller.player
+            visible: !!surface.controller.player
             anchors.left: parent.left
             anchors.bottom: parent.bottom
             anchors.leftMargin: Math.round(80 * surface.uiScale)
@@ -934,8 +935,8 @@ WlSessionLockSurface {
             border.color: Theme.withAlpha(Theme.accentSubtle, 0.22)
             clip: true
 
-            readonly property real mediaFrac: controller.mediaLength > 0
-                ? Math.max(0.0, Math.min(1.0, controller.mediaPosition / controller.mediaLength))
+            readonly property real mediaFrac: surface.controller.mediaLength > 0
+                ? Math.max(0.0, Math.min(1.0, surface.controller.mediaPosition / surface.controller.mediaLength))
                 : 0.0
 
             MouseArea {
@@ -950,7 +951,7 @@ WlSessionLockSurface {
             // Background layer: CAVA / 40 bands aligned flush with the bottom of the progress bar (Penpot 11 gradient)
             Item {
                 id: cavaArea
-                readonly property bool spectrumActive: controller.mediaPlaying && !controller.muted
+                readonly property bool spectrumActive: surface.controller.mediaPlaying && !surface.controller.muted
                 anchors.left: progTrack.left
                 anchors.right: progTrack.right
                 anchors.bottom: progTrack.bottom
@@ -1032,7 +1033,7 @@ WlSessionLockSurface {
                     Image {
                         id: artImg
                         anchors.fill: parent
-                        source: (controller.player && controller.player.trackArtUrl) ? controller.player.trackArtUrl : ""
+                        source: (surface.controller.player && surface.controller.player.trackArtUrl) ? surface.controller.player.trackArtUrl : ""
                         fillMode: Image.PreserveAspectCrop
                         smooth: true
                         asynchronous: true
@@ -1067,7 +1068,7 @@ WlSessionLockSurface {
 
                     MarqueeText {
                         width: parent.width
-                        text: (controller.player && controller.player.trackTitle) ? controller.player.trackTitle : "Unknown Track"
+                        text: (surface.controller.player && surface.controller.player.trackTitle) ? surface.controller.player.trackTitle : "Unknown Track"
                         font.family: Theme.fontJp
                         font.pixelSize: Math.round(17 * surface.uiScale)
                         font.weight: Font.DemiBold
@@ -1076,7 +1077,7 @@ WlSessionLockSurface {
 
                     MarqueeText {
                         width: parent.width
-                        text: (controller.player && controller.player.trackArtist) ? controller.player.trackArtist : (controller.player ? controller.player.identity : "")
+                        text: (surface.controller.player && surface.controller.player.trackArtist) ? surface.controller.player.trackArtist : (surface.controller.player ? surface.controller.player.identity : "")
                         font.family: Theme.fontUi
                         font.pixelSize: Math.round(13 * surface.uiScale)
                         font.weight: Font.Normal
@@ -1112,8 +1113,8 @@ WlSessionLockSurface {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                if (controller.player && controller.player.canGoPrevious)
-                                    controller.player.previous();
+                                if (surface.controller.player && surface.controller.player.canGoPrevious)
+                                    surface.controller.player.previous();
                                 if (surface.isPasswordMode)
                                     passwordInput.forceActiveFocus();
                             }
@@ -1134,8 +1135,8 @@ WlSessionLockSurface {
 
                         LucideIcon {
                             anchors.centerIn: parent
-                            anchors.horizontalCenterOffset: controller.mediaPlaying ? 0 : 1
-                            name: controller.mediaPlaying ? "pause" : "play"
+                            anchors.horizontalCenterOffset: surface.controller.mediaPlaying ? 0 : 1
+                            name: surface.controller.mediaPlaying ? "pause" : "play"
                             size: Math.round(19 * surface.uiScale)
                             color: Theme.fgOnAccent
                         }
@@ -1146,8 +1147,8 @@ WlSessionLockSurface {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                if (controller.player && controller.player.canTogglePlaying)
-                                    controller.player.togglePlaying();
+                                if (surface.controller.player && surface.controller.player.canTogglePlaying)
+                                    surface.controller.player.togglePlaying();
                                 if (surface.isPasswordMode)
                                     passwordInput.forceActiveFocus();
                             }
@@ -1175,8 +1176,8 @@ WlSessionLockSurface {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                if (controller.player && controller.player.canGoNext)
-                                    controller.player.next();
+                                if (surface.controller.player && surface.controller.player.canGoNext)
+                                    surface.controller.player.next();
                                 if (surface.isPasswordMode)
                                     passwordInput.forceActiveFocus();
                             }
@@ -1232,7 +1233,7 @@ WlSessionLockSurface {
                 Text {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    text: surface.fmtSec(controller.mediaPosition)
+                    text: surface.fmtSec(surface.controller.mediaPosition)
                     font.family: Theme.fontUi
                     font.pixelSize: Math.round(12 * surface.uiScale)
                     font.weight: Font.Medium
@@ -1242,7 +1243,7 @@ WlSessionLockSurface {
                 Text {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    text: controller.mediaLength > 0 ? surface.fmtSec(controller.mediaLength) : "--:--"
+                    text: surface.controller.mediaLength > 0 ? surface.fmtSec(surface.controller.mediaLength) : "--:--"
                     font.family: Theme.fontUi
                     font.pixelSize: Math.round(12 * surface.uiScale)
                     font.weight: Font.Medium
@@ -1258,7 +1259,7 @@ WlSessionLockSurface {
         Row {
             id: quoteSignature
             readonly property bool hasContent: Config.lockQuoteTitle.length > 0 || Config.lockQuoteSubtitle.length > 0
-            readonly property bool shown: !controller.player && hasContent
+            readonly property bool shown: !surface.controller.player && hasContent
             visible: opacity > 0.01
             opacity: shown ? 1.0 : 0.0
             Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
@@ -1365,7 +1366,7 @@ WlSessionLockSurface {
                         id: miniAvImg
                         anchors.fill: parent
                         anchors.margins: 1
-                        source: controller.avatarSource
+                        source: surface.controller.avatarSource
                         fillMode: Image.PreserveAspectCrop
                         smooth: true
                         asynchronous: true
@@ -1412,12 +1413,12 @@ WlSessionLockSurface {
                 MouseArea {
                     id: unlockMa
                     anchors.fill: parent
-                    enabled: !surface.isPasswordMode && !controller.authenticating && !controller.unlocking
+                    enabled: !surface.isPasswordMode && !surface.controller.authenticating && !surface.controller.unlocking
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        controller.pointerMovedScreen = surface.surfaceScreenName;
-                        controller.openPasswordMode("", surface.surfaceScreenName);
+                        surface.controller.pointerMovedScreen = surface.surfaceScreenName;
+                        surface.controller.openPasswordMode("", surface.surfaceScreenName);
                     }
                 }
             }
@@ -1475,11 +1476,11 @@ WlSessionLockSurface {
                     property color arcColor: surface.isRetryState ? Theme.danger : Theme.accent
                     property real spinAngle: 0
                     property real sweepRad: {
-                        if (controller.unlocking)
+                        if (surface.controller.unlocking)
                             return Math.PI * 2;
-                        if (controller.authenticating)
+                        if (surface.controller.authenticating)
                             return Math.PI * 0.75;
-                        return (Math.PI * 0.5) + Math.min(controller.password.length, 16) * (Math.PI * 0.85 / 16.0);
+                        return (Math.PI * 0.5) + Math.min(surface.controller.password.length, 16) * (Math.PI * 0.85 / 16.0);
                     }
                     rotation: surface.typingArcAngle + spinAngle
                     Behavior on sweepRad { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
@@ -1507,7 +1508,7 @@ WlSessionLockSurface {
                         to: 360
                         duration: 950
                         loops: Animation.Infinite
-                        running: surface.isPasswordMode && controller.authenticating
+                        running: surface.isPasswordMode && surface.controller.authenticating
                         onRunningChanged: {
                             if (!running)
                                 arcCanvas.spinAngle = 0;
@@ -1535,7 +1536,7 @@ WlSessionLockSurface {
                     Image {
                         id: mainAvImg
                         anchors.fill: parent
-                        source: controller.avatarSource
+                        source: surface.controller.avatarSource
                         fillMode: Image.PreserveAspectCrop
                         smooth: true
                         asynchronous: true
@@ -1563,7 +1564,7 @@ WlSessionLockSurface {
             // Username (@handle)
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: controller.userHandle
+                text: surface.controller.userHandle
                 font.family: Theme.fontUi
                 font.pixelSize: Math.round(32 * surface.uiScale)
                 font.weight: Font.DemiBold
@@ -1621,7 +1622,7 @@ WlSessionLockSurface {
                         Text {
                             visible: passwordInput.text.length === 0
                             anchors.verticalCenter: parent.verticalCenter
-                            text: controller.authenticating ? "Verifying…" : "Password"
+                            text: surface.controller.authenticating ? "Verifying…" : "Password"
                             font.family: Theme.fontUi
                             font.pixelSize: Math.round(18 * surface.uiScale)
                             color: Theme.fgMuted
@@ -1634,17 +1635,17 @@ WlSessionLockSurface {
                             echoMode: TextInput.Password
                             passwordCharacter: "•"
                             passwordMaskDelay: 0
-                            enabled: surface.isPasswordMode && !controller.authenticating
+                            enabled: surface.isPasswordMode && !surface.controller.authenticating
                             font.family: Theme.fontUi
                             font.pixelSize: Math.round(18 * surface.uiScale)
                             color: Theme.fg
                             selectionColor: Theme.accent
                             selectedTextColor: Theme.fgOnAccent
                             clip: true
-                            onTextEdited: controller.updatePassword(text)
-                            Keys.onReturnPressed: controller.submitPassword()
-                            Keys.onEnterPressed: controller.submitPassword()
-                            Keys.onEscapePressed: controller.returnToAmbient()
+                            onTextEdited: surface.controller.updatePassword(text)
+                            Keys.onReturnPressed: surface.controller.submitPassword()
+                            Keys.onEnterPressed: surface.controller.submitPassword()
+                            Keys.onEscapePressed: surface.controller.returnToAmbient()
                         }
                     }
 
@@ -1664,7 +1665,7 @@ WlSessionLockSurface {
                         Behavior on color { ColorAnimation { duration: 100 } }
 
                         LucideIcon {
-                            visible: !controller.authenticating
+                            visible: !surface.controller.authenticating
                             anchors.centerIn: parent
                             name: "arrow-right"
                             size: Math.round(20 * surface.uiScale)
@@ -1673,7 +1674,7 @@ WlSessionLockSurface {
 
                         LucideIcon {
                             id: verifySpinner
-                            visible: controller.authenticating
+                            visible: surface.controller.authenticating
                             anchors.centerIn: parent
                             name: "loader"
                             size: Math.round(20 * surface.uiScale)
@@ -1692,10 +1693,10 @@ WlSessionLockSurface {
                         MouseArea {
                             id: submitMa
                             anchors.fill: parent
-                            enabled: surface.isPasswordMode && !controller.authenticating
+                            enabled: surface.isPasswordMode && !surface.controller.authenticating
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: controller.submitPassword()
+                            onClicked: surface.controller.submitPassword()
                         }
                     }
                 }
@@ -1709,19 +1710,19 @@ WlSessionLockSurface {
                     y: (1.0 - surface.authMetaProg) * Math.round(18 * surface.uiScale)
                 }
                 text: {
-                    if (controller.authenticating)
+                    if (surface.controller.authenticating)
                         return "Verifying…";
-                    if (controller.errorMessage.length > 0)
-                        return controller.errorMessage;
-                    return controller.keyboard.label;
+                    if (surface.controller.errorMessage.length > 0)
+                        return surface.controller.errorMessage;
+                    return surface.controller.keyboard.label;
                 }
                 font.family: Theme.fontUi
                 font.pixelSize: Math.round(15 * surface.uiScale)
                 font.weight: Font.Medium
                 color: {
-                    if (controller.authenticating)
+                    if (surface.controller.authenticating)
                         return Theme.accentSubtle;
-                    if (controller.errorMessage.length > 0 || controller.keyboard.capsLock)
+                    if (surface.controller.errorMessage.length > 0 || surface.controller.keyboard.capsLock)
                         return Theme.danger;
                     return Theme.fgMuted;
                 }
@@ -1776,10 +1777,10 @@ WlSessionLockSurface {
                 MouseArea {
                     id: escMa
                     anchors.fill: parent
-                    enabled: surface.isPasswordMode && !controller.authenticating
+                    enabled: surface.isPasswordMode && !surface.controller.authenticating
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: controller.returnToAmbient()
+                    onClicked: surface.controller.returnToAmbient()
                 }
             }
         }

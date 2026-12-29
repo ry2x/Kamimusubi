@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import "../../core"
 import "../../services"
@@ -155,6 +156,7 @@ Column {
         model: NotificationService.knownApps
 
         delegate: Rectangle {
+            id: appItem
             required property string modelData
             readonly property bool muted: NotificationService.isAppMuted(modelData)
 
@@ -173,9 +175,9 @@ Column {
 
                 LucideIcon {
                     anchors.verticalCenter: parent.verticalCenter
-                    name: muted ? "bell-off" : "bell"
+                    name: appItem.muted ? "bell-off" : "bell"
                     size: 16
-                    color: muted ? Theme.fgMuted : Theme.accentSubtle
+                    color: appItem.muted ? Theme.fgMuted : Theme.accentSubtle
                 }
 
                 Column {
@@ -186,7 +188,7 @@ Column {
                     Text {
                         width: parent.width
                         elide: Text.ElideRight
-                        text: modelData
+                        text: appItem.modelData
                         font.family: Theme.fontUi
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
@@ -194,7 +196,7 @@ Column {
                     }
 
                     Text {
-                        text: muted ? "Banners and sounds muted" : NotificationService.alertStatusText
+                        text: appItem.muted ? "Banners and sounds muted" : NotificationService.alertStatusText
                         font.family: Theme.fontUi
                         font.pixelSize: 11
                         color: Theme.fgMuted
@@ -206,10 +208,10 @@ Column {
                     width: 42
                     height: 24
                     radius: 12
-                    color: !muted ? Theme.accent : Theme.track
+                    color: !appItem.muted ? Theme.accent : Theme.track
 
                     Rectangle {
-                        x: !muted ? 20 : 2
+                        x: !appItem.muted ? 20 : 2
                         anchors.verticalCenter: parent.verticalCenter
                         width: 20
                         height: 20
@@ -221,7 +223,7 @@ Column {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: NotificationService.toggleAppMuted(modelData)
+                        onClicked: NotificationService.toggleAppMuted(appItem.modelData)
                     }
                 }
             }

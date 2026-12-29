@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Networking
 import "../../core"
@@ -655,6 +656,7 @@ Column {
             model: root.wifiEnabled ? root.availableNets : []
 
             delegate: Rectangle {
+                id: networkItem
                 required property var modelData
                 readonly property bool secured: modelData.security !== WifiSecurityType.Open && modelData.security !== WifiSecurityType.Owe
 
@@ -686,7 +688,7 @@ Column {
                         Text {
                             width: parent.width
                             elide: Text.ElideRight
-                            text: modelData.name
+                            text: networkItem.modelData.name
                             font.family: Theme.fontUi
                             font.pixelSize: 13
                             font.weight: Font.DemiBold
@@ -695,14 +697,14 @@ Column {
 
                         Text {
                             text: {
-                                const sig = Math.round((modelData.signalStrength || 0) * 100) + "%";
-                                if (modelData.known)
+                                const sig = Math.round((networkItem.modelData.signalStrength || 0) * 100) + "%";
+                                if (networkItem.modelData.known)
                                     return "Saved · " + sig;
-                                if (root.supportsPsk(modelData))
+                                if (root.supportsPsk(networkItem.modelData))
                                     return "Password required · " + sig;
-                                if (secured)
+                                if (networkItem.secured)
                                     return "Advanced settings · " + sig;
-                                return (modelData.security === WifiSecurityType.Owe ? "Enhanced Open" : "Open") + " · " + sig;
+                                return (networkItem.modelData.security === WifiSecurityType.Owe ? "Enhanced Open" : "Open") + " · " + sig;
                             }
                             font.family: Theme.fontJp
                             font.pixelSize: 11
@@ -721,7 +723,7 @@ Column {
                         Text {
                             id: wifiConnLbl
                             anchors.centerIn: parent
-                            text: secured && !modelData.known && !root.supportsPsk(modelData) ? "Settings" : "Connect"
+                            text: networkItem.secured && !networkItem.modelData.known && !root.supportsPsk(networkItem.modelData) ? "Settings" : "Connect"
                             font.family: Theme.fontJp
                             font.pixelSize: 12
                             color: Theme.fg
@@ -733,7 +735,7 @@ Column {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             enabled: !root.targetNetwork
-                            onClicked: root.connectNetwork(modelData)
+                            onClicked: root.connectNetwork(networkItem.modelData)
                         }
                     }
                 }

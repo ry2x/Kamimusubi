@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -259,7 +260,7 @@ Scope {
                                     IconImage {
                                         id: appImg
                                         anchors.fill: parent
-                                        source: modelData.icon || ""
+                                        source: row.modelData.icon || ""
                                         implicitSize: 20
                                         asynchronous: true
                                         visible: status === Image.Ready
@@ -276,7 +277,7 @@ Scope {
 
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: parent.width - 28 - (row.needsAttention ? 10 : 0) - (modelData.hasMenu ? 14 : 0)
+                                    width: parent.width - 28 - (row.needsAttention ? 10 : 0) - (row.modelData.hasMenu ? 14 : 0)
                                     text: row.label
                                     elide: Text.ElideRight
                                     font.family: Theme.fontJp
@@ -295,7 +296,7 @@ Scope {
                                 }
 
                                 LucideIcon {
-                                    visible: modelData.hasMenu
+                                    visible: row.modelData.hasMenu
                                     anchors.verticalCenter: parent.verticalCenter
                                     name: "chevron-right"
                                     size: 12
@@ -311,15 +312,15 @@ Scope {
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 
                                 onClicked: mouse => {
-                                    if (mouse.button === Qt.RightButton || modelData.onlyMenu) {
-                                        if (modelData.hasMenu)
-                                            root.openItemMenu(modelData);
+                                    if (mouse.button === Qt.RightButton || row.modelData.onlyMenu) {
+                                        if (row.modelData.hasMenu)
+                                            root.openItemMenu(row.modelData);
                                         else
-                                            modelData.secondaryActivate();
+                                            row.modelData.secondaryActivate();
                                     } else if (mouse.button === Qt.MiddleButton) {
-                                        modelData.secondaryActivate();
+                                        row.modelData.secondaryActivate();
                                     } else {
-                                        modelData.activate();
+                                        row.modelData.activate();
                                     }
                                 }
                             }

@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import "../../core"
 import "../common"
@@ -62,6 +63,7 @@ Column {
         model: root.modes
 
         delegate: Rectangle {
+            id: modeItem
             required property var modelData
             readonly property bool selected: ShellState.caffeineMode === modelData.id
 
@@ -80,9 +82,9 @@ Column {
 
                 LucideIcon {
                     anchors.verticalCenter: parent.verticalCenter
-                    name: modelData.icon
+                    name: modeItem.modelData.icon
                     size: 16
-                    color: selected ? Theme.accentSubtle : Theme.fgMuted
+                    color: modeItem.selected ? Theme.accentSubtle : Theme.fgMuted
                 }
 
                 Column {
@@ -91,7 +93,7 @@ Column {
                     spacing: 2
 
                     Text {
-                        text: modelData.title
+                        text: modeItem.modelData.title
                         font.family: Theme.fontJp
                         font.pixelSize: 14
                         font.weight: Font.DemiBold
@@ -101,15 +103,15 @@ Column {
                     Text {
                         width: parent.width
                         elide: Text.ElideRight
-                        text: modelData.desc
+                        text: modeItem.modelData.desc
                         font.family: Theme.fontJp
                         font.pixelSize: 12
-                        color: selected ? Theme.accentSubtle : Theme.fgMuted
+                        color: modeItem.selected ? Theme.accentSubtle : Theme.fgMuted
                     }
                 }
 
                 LucideIcon {
-                    visible: selected
+                    visible: modeItem.selected
                     anchors.verticalCenter: parent.verticalCenter
                     name: "check"
                     size: 16
@@ -123,7 +125,7 @@ Column {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    ShellState.setCaffeineMode(modelData.id);
+                    ShellState.setCaffeineMode(modeItem.modelData.id);
                     ShellState.showCaffeineOsd();
                 }
             }

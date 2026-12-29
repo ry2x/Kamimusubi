@@ -1,0 +1,5 @@
+module Quickshell.Hyprland
+typeinfo kamimusubi-hyprland.qmltypes
+import Quickshell.Hyprland._FocusGrab
+import Quickshell.Hyprland._GlobalShortcuts
+import Quickshell.Hyprland._SurfaceExtensions

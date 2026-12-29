@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -456,6 +457,7 @@ PanelWindow {
                                 ]
 
                                 delegate: Item {
+                                    id: filterTab
                                     required property var modelData
                                     readonly property bool selected: win.filterMode === modelData.id
 
@@ -466,28 +468,28 @@ PanelWindow {
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: 8
-                                        color: (!selected && !modelData.disabled && tabMa.containsMouse) ? Theme.hoverSurface : "transparent"
+                                        color: (!filterTab.selected && !filterTab.modelData.disabled && tabMa.containsMouse) ? Theme.hoverSurface : "transparent"
                                         Behavior on color { ColorAnimation { duration: 110 } }
                                     }
 
                                     Text {
                                         anchors.centerIn: parent
-                                        text: modelData.label
+                                        text: filterTab.modelData.label
                                         font.family: Theme.fontUi
                                         font.pixelSize: 12
-                                        font.weight: selected ? Font.DemiBold : Font.Medium
-                                        color: selected ? Theme.accentSubtle : Theme.fgMuted
+                                        font.weight: filterTab.selected ? Font.DemiBold : Font.Medium
+                                        color: filterTab.selected ? Theme.accentSubtle : Theme.fgMuted
                                         Behavior on color { ColorAnimation { duration: 140 } }
                                     }
 
                                     MouseArea {
                                         id: tabMa
                                         anchors.fill: parent
-                                        enabled: !modelData.disabled
+                                        enabled: !filterTab.modelData.disabled
                                         hoverEnabled: true
                                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                                         onClicked: {
-                                            win.filterMode = modelData.id;
+                                            win.filterMode = filterTab.modelData.id;
                                             history.positionViewAtBeginning();
                                             win.detailId = -1;
                                         }

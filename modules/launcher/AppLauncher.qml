@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -430,7 +431,7 @@ PanelWindow {
                     // App Icon (36x36 at x:20, y:15, bare without container box)
                     IconImage {
                         id: appIcon
-                        visible: !modelData.isGoogle && rowItem.hasAppIcon
+                        visible: !rowItem.modelData.isGoogle && rowItem.hasAppIcon
                         x: 20
                         y: 15
                         width: 36
@@ -443,7 +444,7 @@ PanelWindow {
 
                     // Fallback App Icon (when desktop entry has no resolvable icon)
                     LucideIcon {
-                        visible: !modelData.isGoogle && !rowItem.hasAppIcon
+                        visible: !rowItem.modelData.isGoogle && !rowItem.hasAppIcon
                         x: 24
                         y: 19
                         name: "layout-grid"
@@ -453,7 +454,7 @@ PanelWindow {
 
                     // Google Web Search Icon (Lucide globe 32x32 at x:22, y:17)
                     LucideIcon {
-                        visible: modelData.isGoogle
+                        visible: rowItem.modelData.isGoogle
                         x: 22
                         y: 17
                         name: "globe"
@@ -464,9 +465,9 @@ PanelWindow {
                     // App / Name (x:87, y:14, 16px Regular; centered vertically if no description)
                     Text {
                         x: 87
-                        y: modelData.subtitle.length > 0 ? 14 : Math.round((rowItem.height - height) / 2)
+                        y: rowItem.modelData.subtitle.length > 0 ? 14 : Math.round((rowItem.height - height) / 2)
                         width: Math.max(0, rowItem.width - 87 - 16)
-                        text: modelData.title
+                        text: rowItem.modelData.title
                         elide: Text.ElideRight
                         font.family: Theme.fontJp
                         font.pixelSize: 16
@@ -476,11 +477,11 @@ PanelWindow {
 
                     // App / Description (x:87, y:35, 12px SemiBold)
                     Text {
-                        visible: modelData.subtitle.length > 0
+                        visible: rowItem.modelData.subtitle.length > 0
                         x: 87
                         y: 35
                         width: Math.max(0, rowItem.width - 87 - 16)
-                        text: modelData.subtitle
+                        text: rowItem.modelData.subtitle
                         elide: Text.ElideRight
                         font.family: Theme.fontJp
                         font.pixelSize: 12
@@ -493,7 +494,7 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: win.activateItem(index)
+                        onClicked: win.activateItem(rowItem.index)
                     }
                 }
             }

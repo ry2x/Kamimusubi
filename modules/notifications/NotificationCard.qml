@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -329,6 +330,7 @@ Rectangle {
                 model: root.entry.actions || []
 
                 delegate: Rectangle {
+                    id: actionItem
                     required property var modelData
                     required property int index
 
@@ -342,11 +344,11 @@ Rectangle {
                     Text {
                         id: actLabel
                         anchors.centerIn: parent
-                        text: modelData.text || modelData.identifier
+                        text: actionItem.modelData.text || actionItem.modelData.identifier
                         font.family: Theme.fontJp
                         font.pixelSize: 12
                         font.weight: Font.Medium
-                        color: index === 0 ? Theme.accentSubtle : Theme.fgMuted
+                        color: actionItem.index === 0 ? Theme.accentSubtle : Theme.fgMuted
                     }
 
                     MouseArea {
@@ -354,7 +356,7 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.actionTriggered(modelData.identifier)
+                        onClicked: root.actionTriggered(actionItem.modelData.identifier)
                     }
                 }
             }

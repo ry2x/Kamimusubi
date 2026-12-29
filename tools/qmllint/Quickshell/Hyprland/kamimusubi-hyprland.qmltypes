@@ -1,0 +1,23 @@
+import QtQuick.tooling 1.2
+
+Module {
+    Component {
+        name: "qs::hyprland::ipc::HyprlandIpcQml"
+        accessSemantics: "reference"
+        prototype: "QObject"
+        exports: ["Quickshell.Hyprland/Hyprland 0.0"]
+        isCreatable: false
+        isSingleton: true
+
+        Property { name: "focusedMonitor"; type: "QVariant"; isReadonly: true }
+        Property { name: "activeToplevel"; type: "QVariant"; isReadonly: true }
+        Property { name: "monitors"; type: "QVariant"; isReadonly: true }
+        Property { name: "workspaces"; type: "QVariant"; isReadonly: true }
+
+        Signal { name: "rawEvent" }
+        Method {
+            name: "dispatch"
+            Parameter { name: "request"; type: "QString" }
+        }
+    }
+}

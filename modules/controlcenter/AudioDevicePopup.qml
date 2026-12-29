@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Services.Pipewire
 import "../../core"
@@ -224,6 +225,7 @@ Rectangle {
                     model: root.filteredDevices
 
                     delegate: Rectangle {
+                        id: deviceOption
                         required property var modelData
                         readonly property bool isDefault: !!(root.currentDev && modelData && root.currentDev.id === modelData.id)
 
@@ -246,7 +248,7 @@ Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
                                 name: root.isInput ? "mic" : "volume-2"
                                 size: 16
-                                color: isDefault ? Theme.accentSubtle : Theme.fgMuted
+                                color: deviceOption.isDefault ? Theme.accentSubtle : Theme.fgMuted
                             }
 
                             Column {
@@ -256,17 +258,17 @@ Rectangle {
 
                                 MarqueeText {
                                     width: parent.width
-                                    text: root.devLabel(modelData)
+                                    text: root.devLabel(deviceOption.modelData)
                                     font.family: Theme.fontJp
                                     font.pixelSize: 13
-                                    font.weight: isDefault ? Font.DemiBold : Font.Medium
+                                    font.weight: deviceOption.isDefault ? Font.DemiBold : Font.Medium
                                     color: Theme.fg
                                 }
 
                                 Text {
                                     width: parent.width
                                     elide: Text.ElideRight
-                                    text: root.devBus(modelData)
+                                    text: root.devBus(deviceOption.modelData)
                                     font.family: Theme.fontJp
                                     font.pixelSize: 11
                                     color: Theme.fgMuted
@@ -274,7 +276,7 @@ Rectangle {
                             }
 
                             LucideIcon {
-                                visible: isDefault
+                                visible: deviceOption.isDefault
                                 anchors.verticalCenter: parent.verticalCenter
                                 name: "check"
                                 size: 16
@@ -289,9 +291,9 @@ Rectangle {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 if (root.isInput)
-                                    Pipewire.preferredDefaultAudioSource = modelData;
+                                    Pipewire.preferredDefaultAudioSource = deviceOption.modelData;
                                 else
-                                    Pipewire.preferredDefaultAudioSink = modelData;
+                                    Pipewire.preferredDefaultAudioSink = deviceOption.modelData;
                                 root.dismissed();
                             }
                         }

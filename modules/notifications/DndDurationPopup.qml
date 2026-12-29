@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import "../../core"
 import "../../services"
@@ -48,6 +49,7 @@ Rectangle {
             ]
 
             delegate: Rectangle {
+                id: durationOption
                 required property var modelData
                 readonly property bool selected: ShellState.dndEnabled && NotificationService.dndMode === modelData.id
 
@@ -67,15 +69,15 @@ Rectangle {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 24
-                        text: modelData.label
+                        text: durationOption.modelData.label
                         font.family: Theme.fontUi
                         font.pixelSize: 12
-                        font.weight: selected ? Font.DemiBold : Font.Medium
-                        color: selected ? Theme.accentSubtle : Theme.fg
+                        font.weight: durationOption.selected ? Font.DemiBold : Font.Medium
+                        color: durationOption.selected ? Theme.accentSubtle : Theme.fg
                     }
 
                     LucideIcon {
-                        visible: selected
+                        visible: durationOption.selected
                         anchors.verticalCenter: parent.verticalCenter
                         name: "check"
                         size: 15
@@ -89,7 +91,7 @@ Rectangle {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        NotificationService.setDndDuration(modelData.id);
+                        NotificationService.setDndDuration(durationOption.modelData.id);
                         root.dismissed();
                     }
                 }

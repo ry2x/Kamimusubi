@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Hyprland
 import "../../core"
@@ -219,6 +220,7 @@ Column {
         model: BrightnessService.monitors
 
         delegate: Rectangle {
+            id: monitorItem
             required property var modelData
             readonly property bool isSelected: !BrightnessService.isAllSelected && modelData.name === BrightnessService.selectedMonitorName
 
@@ -240,7 +242,7 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     name: "monitor"
                     size: 16
-                    color: modelData.supported ? Theme.fg : Theme.fgMuted
+                    color: monitorItem.modelData.supported ? Theme.fg : Theme.fgMuted
                 }
 
                 Column {
@@ -249,7 +251,7 @@ Column {
                     spacing: 2
 
                     Text {
-                        text: modelData.name
+                        text: monitorItem.modelData.name
                         font.family: Theme.fontUi
                         font.pixelSize: 14
                         font.weight: Font.DemiBold
@@ -257,8 +259,8 @@ Column {
                     }
 
                     Text {
-                        text: modelData.supported
-                            ? ((modelData.name === root.focusedName ? "Current monitor · " : "") + modelData.percent + "%")
+                        text: monitorItem.modelData.supported
+                            ? ((monitorItem.modelData.name === root.focusedName ? "Current monitor · " : "") + monitorItem.modelData.percent + "%")
                             : "Brightness unsupported"
                         font.family: Theme.fontJp
                         font.pixelSize: 12
@@ -272,7 +274,7 @@ Column {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: BrightnessService.selectMonitor(modelData.name)
+                onClicked: BrightnessService.selectMonitor(monitorItem.modelData.name)
             }
         }
     }

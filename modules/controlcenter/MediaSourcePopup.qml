@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import "../../core"
@@ -137,17 +138,17 @@ Rectangle {
                         Text {
                             width: parent.width
                             elide: Text.ElideRight
-                            text: modelData ? (modelData.identity || "Player") : ""
+                            text: optRow.modelData ? (optRow.modelData.identity || "Player") : ""
                             font.family: Theme.fontUi
                             font.pixelSize: 13
-                            font.weight: selected ? Font.DemiBold : Font.Medium
+                            font.weight: optRow.selected ? Font.DemiBold : Font.Medium
                             color: Theme.fg
                         }
 
                         Text {
                             width: parent.width
                             elide: Text.ElideRight
-                            text: (modelData && modelData.isPlaying) ? "Playing" : "Paused"
+                            text: (optRow.modelData && optRow.modelData.isPlaying) ? "Playing" : "Paused"
                             font.family: Theme.fontUi
                             font.pixelSize: 11
                             color: Theme.fgMuted
@@ -169,8 +170,8 @@ Rectangle {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        if (modelData)
-                            MediaService.select(modelData);
+                        if (optRow.modelData)
+                            MediaService.select(optRow.modelData);
                         root.dismissed();
                     }
                 }

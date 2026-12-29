@@ -249,13 +249,14 @@ Column {
             Repeater {
                 model: ["S", "M", "T", "W", "T", "F", "S"]
                 delegate: Item {
+                    id: weekdayCell
                     required property string modelData
                     width: 248 / 7
                     height: 28
 
                     Text {
                         anchors.centerIn: parent
-                        text: modelData
+                        text: weekdayCell.modelData
                         font.family: Theme.fontUi
                         font.pixelSize: 12
                         font.weight: Font.Medium
@@ -276,12 +277,13 @@ Column {
             Repeater {
                 model: root.calendarCells
                 delegate: Item {
+                    id: calendarCell
                     required property var modelData
                     width: 248 / 7
                     height: 30
 
                     Rectangle {
-                        visible: modelData.isToday
+                        visible: calendarCell.modelData.isToday
                         anchors.centerIn: parent
                         width: 28
                         height: 28
@@ -291,11 +293,11 @@ Column {
 
                     Text {
                         anchors.centerIn: parent
-                        text: modelData.label
+                        text: calendarCell.modelData.label
                         font.family: Theme.fontUi
                         font.pixelSize: 12
-                        font.weight: modelData.isToday ? Font.Bold : Font.Normal
-                        color: modelData.isToday ? Theme.accentSubtle : Theme.fg
+                        font.weight: calendarCell.modelData.isToday ? Font.Bold : Font.Normal
+                        color: calendarCell.modelData.isToday ? Theme.accentSubtle : Theme.fg
                     }
                 }
             }
@@ -452,6 +454,7 @@ Column {
             Repeater {
                 model: WeatherService.forecast
                 delegate: Item {
+                    id: forecastRow
                     required property var modelData
                     width: 116
                     height: 32
@@ -461,7 +464,7 @@ Column {
                         width: 30
                         height: 32
                         verticalAlignment: Text.AlignVCenter
-                        text: modelData.day
+                        text: forecastRow.modelData.day
                         font.family: Theme.fontUi
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
@@ -471,7 +474,7 @@ Column {
                     LucideIcon {
                         x: 34
                         y: 8
-                        name: modelData.iconName
+                        name: forecastRow.modelData.iconName
                         size: 16
                         color: Theme.fgMuted
                     }
@@ -482,7 +485,7 @@ Column {
                         height: 32
                         verticalAlignment: Text.AlignVCenter
                         horizontalAlignment: Text.AlignRight
-                        text: modelData.highLow
+                        text: forecastRow.modelData.highLow
                         font.family: Theme.fontUi
                         font.pixelSize: 12
                         color: Theme.fgMuted
@@ -527,6 +530,7 @@ Column {
             model: root.worldClockRows
 
             delegate: Item {
+                id: clockRow
                 required property var modelData
                 required property int index
 
@@ -541,7 +545,7 @@ Column {
                     width: 148
                     height: 24
                     verticalAlignment: Text.AlignVCenter
-                    text: modelData.city
+                    text: clockRow.modelData.city
                     font.family: Theme.fontUi
                     font.pixelSize: 13
                     font.weight: Font.DemiBold
@@ -554,7 +558,7 @@ Column {
                     width: 188
                     height: 22
                     verticalAlignment: Text.AlignVCenter
-                    text: modelData.sub
+                    text: clockRow.modelData.sub
                     font.family: Theme.fontUi
                     font.pixelSize: 12
                     color: Theme.fgMuted
@@ -567,7 +571,7 @@ Column {
                     height: 28
                     verticalAlignment: Text.AlignVCenter
                     horizontalAlignment: Text.AlignRight
-                    text: modelData.time
+                    text: clockRow.modelData.time
                     font.family: Theme.fontUi
                     font.pixelSize: 20
                     font.weight: Font.Bold
@@ -581,7 +585,7 @@ Column {
                     height: 22
                     verticalAlignment: Text.AlignVCenter
                     horizontalAlignment: Text.AlignRight
-                    text: modelData.offset
+                    text: clockRow.modelData.offset
                     font.family: Theme.fontUi
                     font.pixelSize: 12
                     color: Theme.fgMuted

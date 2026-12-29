@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import "../../core"
 import "../../services"
@@ -140,6 +141,7 @@ Column {
         model: root.btEnabled ? root.connectedDevices : []
 
         delegate: Rectangle {
+            id: connectedDevice
             required property var modelData
             width: root.width
             height: 54
@@ -169,7 +171,7 @@ Column {
                     Text {
                         width: parent.width
                         elide: Text.ElideRight
-                        text: modelData.name || modelData.deviceName || modelData.address
+                        text: connectedDevice.modelData.name || connectedDevice.modelData.deviceName || connectedDevice.modelData.address
                         font.family: Theme.fontUi
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
@@ -177,8 +179,8 @@ Column {
                     }
 
                     Text {
-                        text: modelData.batteryAvailable
-                            ? ("Connected · Battery " + Math.round(modelData.battery * 100) + "%")
+                        text: connectedDevice.modelData.batteryAvailable
+                            ? ("Connected · Battery " + Math.round(connectedDevice.modelData.battery * 100) + "%")
                             : "Connected"
                         font.family: Theme.fontJp
                         font.pixelSize: 11
@@ -210,7 +212,7 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: modelData.disconnect()
+                        onClicked: connectedDevice.modelData.disconnect()
                     }
                 }
             }
@@ -250,6 +252,7 @@ Column {
         model: root.btEnabled ? root.pairedDevices : []
 
         delegate: Rectangle {
+            id: pairedDevice
             required property var modelData
             width: root.width
             height: 52
@@ -279,7 +282,7 @@ Column {
                     Text {
                         width: parent.width
                         elide: Text.ElideRight
-                        text: modelData.name || modelData.deviceName || modelData.address
+                        text: pairedDevice.modelData.name || pairedDevice.modelData.deviceName || pairedDevice.modelData.address
                         font.family: Theme.fontUi
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
@@ -316,7 +319,7 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: modelData.connect()
+                        onClicked: pairedDevice.modelData.connect()
                     }
                 }
             }
@@ -402,6 +405,7 @@ Column {
         model: root.btEnabled ? root.discoveredDevices : []
 
         delegate: Rectangle {
+            id: discoveredDevice
             required property var modelData
             width: root.width
             height: 48
@@ -427,7 +431,7 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 98
                     elide: Text.ElideRight
-                    text: modelData.name || modelData.deviceName || modelData.address
+                    text: discoveredDevice.modelData.name || discoveredDevice.modelData.deviceName || discoveredDevice.modelData.address
                     font.family: Theme.fontUi
                     font.pixelSize: 12
                     color: Theme.fg
@@ -447,7 +451,7 @@ Column {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: modelData.pair()
+                onClicked: discoveredDevice.modelData.pair()
             }
         }
     }
