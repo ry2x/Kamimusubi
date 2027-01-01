@@ -226,4 +226,35 @@ Item {
             return "stopped";
         }
     }
+
+    IpcHandler {
+        target: "updates"
+
+        function launch(): string {
+            if (ShellState.locked)
+                return "locked";
+            if (UpdatesService.updaterRunning)
+                return "running";
+            if (!(Config.appUpdateManager || "").trim())
+                return "unavailable";
+            ShellState.closePanels();
+            UpdatesService.launchUpdate();
+            return "started";
+        }
+
+        function refresh(): string {
+            UpdatesService.refresh();
+            return "refreshing";
+        }
+
+        function status(): string {
+            return JSON.stringify({
+                count: UpdatesService.count,
+                checking: UpdatesService.checking,
+                checkFailed: UpdatesService.checkFailed,
+                updaterRunning: UpdatesService.updaterRunning,
+                lastCheckedText: UpdatesService.lastCheckedText
+            });
+        }
+    }
 }

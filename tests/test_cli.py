@@ -185,6 +185,7 @@ esac""")
         for args, expected in [
             ([], "completion dev help init-config ipc lock path prod reload restart run status"),
             (["ipc", "audio"], "up down mute micMute"),
+            (["ipc", "updates"], "launch refresh status"),
             (["ipc", "panel", "toggle"], "launcher clipboard notifications control-center wallpaper emoji power tray"),
         ]:
             lines = self.invoke("__complete", *args, "").splitlines()

@@ -23,6 +23,7 @@ var handlers = map[string][]string{
 	"caffeine":   {"toggle", "status"},
 	"wallpaper":  {"pause", "resume", "random", "status"},
 	"record":     {"toggle", "toggleSilent", "toggleAudio", "stop"},
+	"updates":    {"launch", "refresh", "status"},
 }
 
 func ipcCmd() *cobra.Command {

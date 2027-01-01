@@ -49,6 +49,7 @@ Each row lists functions for one target. For example, `kamimusubi ipc caffeine t
 | `caffeine` | `toggle`, `status` |
 | `wallpaper` | `pause`, `resume`, `random`, `status` |
 | `record` | `toggle`, `toggleSilent`, `toggleAudio`, `stop` |
+| `updates` | `launch`, `refresh`, `status` |
 | `remote` | `enter`, `release`, `status` |
 
 The Sunshine controller sends `remote enter` and `remote release` to update the shell's view of the remote session. Use `mikahayahi remote` subcommands to manage the controller itself.

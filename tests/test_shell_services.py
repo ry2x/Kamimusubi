@@ -1,9 +1,11 @@
 """Isolated Quickshell tests with no access to the desktop session."""
+import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 
 from cli_bin import CLI
@@ -706,3 +708,85 @@ exit 22
     }
 """)
         self.assertNotRegex(log, "Binding loop|TypeError|ReferenceError")
+
+    def test_updates_ipc_launches_guards_and_refreshes_on_exit(self):
+        self.stub("checkupdates", """
+if [ -f "$HOME/updated" ]; then
+    exit 2
+fi
+echo "pkg-a 1.0 -> 2.0"
+""")
+        self.stub("paru", "exit 1")
+        self.stub("mock-updater", """
+echo started >> "$HOME/updater-runs"
+while [ ! -f "$HOME/finish-updater" ]; do
+    sleep 0.02
+done
+touch "$HOME/updated"
+""")
+        config = self.base / "config.json"
+        config.write_text(json.dumps({"externalApps": {"updateManager": "mock-updater"}}))
+        shell = self.base / "shell.qml"
+        shell.write_text("""
+import QtQuick
+import Quickshell
+import "core"
+import "services"
+ShellRoot {
+    Component.onCompleted: ShellState.standaloneModal = true
+    Ipc {}
+}
+""")
+        env = dict(
+            KAMIMUSUBI_CLI=str(CLI),
+            KAMIMUSUBI_CONFIG=str(config),
+            HOME=str(self.base),
+            XDG_RUNTIME_DIR=str(self.base),
+            QT_QPA_PLATFORM="offscreen",
+            DBUS_SYSTEM_BUS_ADDRESS="unix:path=/nonexistent",
+            LANG="C.UTF-8",
+            PATH=str(self.base) + os.pathsep + os.defpath,
+        )
+        proc = subprocess.Popen(
+            ["dbus-run-session", "--", "qs", "--no-color", "-p", str(shell)],
+            env=env, cwd=self.base, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        self.addCleanup(proc.wait, timeout=5)
+        self.addCleanup(proc.terminate)
+
+        def ipc(*args):
+            for _ in range(60):
+                res = subprocess.run(
+                    ["qs", "ipc", "-p", str(shell), "call", *args],
+                    env=env, cwd=self.base, text=True, capture_output=True, timeout=3,
+                )
+                if res.returncode == 0:
+                    return res.stdout.strip()
+                time.sleep(0.05)
+            self.fail(f"IPC {args} failed: {res.stdout} {res.stderr}")
+
+        self.assertEqual(ipc("updates", "refresh"), "refreshing")
+        for _ in range(40):
+            status = json.loads(ipc("updates", "status"))
+            if not status["checking"] and status["count"] == 1:
+                break
+            time.sleep(0.05)
+        self.assertEqual(status["count"], 1)
+        self.assertFalse(status["updaterRunning"])
+
+        self.assertEqual(ipc("updates", "launch"), "started")
+        self.assertEqual(ipc("updates", "launch"), "running")
+        self.assertTrue(json.loads(ipc("updates", "status"))["updaterRunning"])
+
+        (self.base / "finish-updater").touch()
+        for _ in range(60):
+            status = json.loads(ipc("updates", "status"))
+            if not status["updaterRunning"] and not status["checking"] and status["count"] == 0:
+                break
+            time.sleep(0.05)
+        self.assertEqual(status["count"], 0)
+        self.assertFalse(status["updaterRunning"])
+        self.assertEqual((self.base / "updater-runs").read_text().splitlines(), ["started"])
+
+        self.assertEqual(ipc("lock", "lock"), "starting")
+        self.assertEqual(ipc("updates", "launch"), "locked")
