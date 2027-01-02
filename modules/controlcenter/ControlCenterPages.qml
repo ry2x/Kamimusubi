@@ -7,7 +7,7 @@ Column {
     required property string page
     required property string activePopup
     property string procSort: "cpu"
-    signal back()
+    signal back
     signal requestPopup(string name, real anchorY)
 
     // Effective visibility includes the parent's fade-out. Keep unfinished work
@@ -22,27 +22,36 @@ Column {
         Component.onCompleted: updateActive()
         onVisibleChanged: updateActive()
         // Let process completion handlers finish before destroying their page.
-        onKeepAliveChanged: if (!keepAlive) Qt.callLater(updateActive)
+        onKeepAliveChanged: if (!keepAlive)
+            Qt.callLater(updateActive)
     }
 
     PageLoader {
         visible: pages.page === "wifi"
-        sourceComponent: WifiPage { onBack: pages.back() }
+        sourceComponent: WifiPage {
+            onBack: pages.back()
+        }
     }
 
     PageLoader {
         visible: pages.page === "bluetooth"
-        sourceComponent: BluetoothPage { onBack: pages.back() }
+        sourceComponent: BluetoothPage {
+            onBack: pages.back()
+        }
     }
 
     PageLoader {
         visible: pages.page === "power-profile"
-        sourceComponent: PowerProfilePage { onBack: pages.back() }
+        sourceComponent: PowerProfilePage {
+            onBack: pages.back()
+        }
     }
 
     PageLoader {
         visible: pages.page === "caffeine"
-        sourceComponent: CaffeinePage { onBack: pages.back() }
+        sourceComponent: CaffeinePage {
+            onBack: pages.back()
+        }
     }
 
     PageLoader {
@@ -56,7 +65,9 @@ Column {
 
     PageLoader {
         visible: pages.page === "display"
-        sourceComponent: DisplayPage { onBack: pages.back() }
+        sourceComponent: DisplayPage {
+            onBack: pages.back()
+        }
     }
 
     PageLoader {
@@ -79,22 +90,30 @@ Column {
 
     PageLoader {
         visible: pages.page === "updates"
-        sourceComponent: UpdatesPage { onBack: pages.back() }
+        sourceComponent: UpdatesPage {
+            onBack: pages.back()
+        }
     }
 
     PageLoader {
         visible: pages.page === "battery"
-        sourceComponent: BatteryPage { onBack: pages.back() }
+        sourceComponent: BatteryPage {
+            onBack: pages.back()
+        }
     }
 
     PageLoader {
         visible: pages.page === "power"
-        sourceComponent: PowerPage { onBack: pages.back() }
+        sourceComponent: PowerPage {
+            onBack: pages.back()
+        }
     }
 
     PageLoader {
         visible: pages.page === "settings"
         keepAlive: !!item && (item.themeRefreshing || item.reloading || item.feedbackText.length > 0)
-        sourceComponent: SettingsPage { onBack: pages.back() }
+        sourceComponent: SettingsPage {
+            onBack: pages.back()
+        }
     }
 }

@@ -100,10 +100,14 @@ Rectangle {
                         radius: 5
                         opacity: slot.modelData.enabled ? 1.0 : 0.45
                         color: {
-                            if (!slot.modelData.enabled) return "transparent";
-                            if (entryMa.pressed && entryMa.containsMouse) return Theme.pressedSurface;
-                            if (root.activeSubmenuEntry === slot.modelData) return Theme.hoverSurface;
-                            if (entryMa.containsMouse) return Theme.hoverSurface;
+                            if (!slot.modelData.enabled)
+                                return "transparent";
+                            if (entryMa.pressed && entryMa.containsMouse)
+                                return Theme.pressedSurface;
+                            if (root.activeSubmenuEntry === slot.modelData)
+                                return Theme.hoverSurface;
+                            if (entryMa.containsMouse)
+                                return Theme.hoverSurface;
                             return "transparent";
                         }
 

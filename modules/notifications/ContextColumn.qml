@@ -28,9 +28,15 @@ Column {
         const isCurrentMonth = (now.getFullYear() === y && now.getMonth() === m);
         const cells = [];
         for (let i = 0; i < firstDay; i++)
-            cells.push({ label: "", isToday: false });
+            cells.push({
+                label: "",
+                isToday: false
+            });
         for (let d = 1; d <= daysInMonth; d++)
-            cells.push({ label: String(d), isToday: isCurrentMonth && d === now.getDate() });
+            cells.push({
+                label: String(d),
+                isToday: isCurrentMonth && d === now.getDate()
+            });
         return cells;
     }
 
@@ -58,14 +64,7 @@ Column {
             args.push(list[i].tz);
         if (worldClockProc.running)
             worldClockProc.running = false;
-        worldClockProc.command = [
-            "bash", "-c",
-            "LC_TIME=C date +'LOCAL|%z'; " +
-            "for tz in \"$@\"; do " +
-            "  LC_TIME=C TZ=\"$tz\" date +\"ROW|$tz|%H:%M|%b %-d|%Z|%z\"; " +
-            "done",
-            "--"
-        ].concat(args);
+        worldClockProc.command = ["bash", "-c", "LC_TIME=C date +'LOCAL|%z'; " + "for tz in \"$@\"; do " + "  LC_TIME=C TZ=\"$tz\" date +\"ROW|$tz|%H:%M|%b %-d|%Z|%z\"; " + "done", "--"].concat(args);
         worldClockProc.running = true;
     }
 

@@ -8,8 +8,8 @@ import "../common"
 Column {
     id: root
 
-    signal back()
-    signal closePanel()
+    signal back
+    signal closePanel
 
     spacing: 10
 
@@ -217,7 +217,11 @@ Column {
                         height: 20
                         radius: 10
                         color: "#ffffff"
-                        Behavior on x { NumberAnimation { duration: 120 } }
+                        Behavior on x {
+                            NumberAnimation {
+                                duration: 120
+                            }
+                        }
                     }
 
                     MouseArea {
@@ -245,7 +249,7 @@ Column {
         property string title: ""
         property string desc: ""
         property bool checked: false
-        signal toggled()
+        signal toggled
 
         height: Math.max(76, swCol.implicitHeight + 26)
         radius: 14
@@ -298,7 +302,11 @@ Column {
                 height: 20
                 radius: 10
                 color: "#ffffff"
-                Behavior on x { NumberAnimation { duration: 120 } }
+                Behavior on x {
+                    NumberAnimation {
+                        duration: 120
+                    }
+                }
             }
         }
 

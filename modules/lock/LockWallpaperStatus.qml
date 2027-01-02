@@ -27,10 +27,7 @@ Item {
             return null;
         let wildcard = null;
         for (const entry of assignments) {
-            if (!Array.isArray(entry?.outputs) || entry.ready === false ||
-                    (entry.layer && entry.layer !== "background") ||
-                    typeof entry.source?.path !== "string" || !entry.source.path.startsWith("/") ||
-                    !["we", "video", "static"].includes(entry.source.kind))
+            if (!Array.isArray(entry?.outputs) || entry.ready === false || (entry.layer && entry.layer !== "background") || typeof entry.source?.path !== "string" || !entry.source.path.startsWith("/") || !["we", "video", "static"].includes(entry.source.kind))
                 continue;
             if (entry.outputs.includes(name))
                 return entry;
@@ -52,13 +49,17 @@ Item {
 
     Connections {
         target: Quickshell
-        function onScreensChanged() { root.refresh(); }
+        function onScreensChanged() {
+            root.refresh();
+        }
     }
 
     Process {
         id: query
         command: ["timeout", "-k", "1s", "2s", "skwd-paper-v2", "status"]
-        stdout: StdioCollector { id: response }
+        stdout: StdioCollector {
+            id: response
+        }
         onExited: (code, status) => {
             if (!root.active)
                 return;

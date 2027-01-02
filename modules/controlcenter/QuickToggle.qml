@@ -13,20 +13,20 @@ Rectangle {
     property bool secondaryActive: false // e.g. Caffeine "Remote" mode
     property bool hasSubpage: false
 
-    signal toggled()
-    signal openSubpage()
+    signal toggled
+    signal openSubpage
 
     width: 188
     height: 56
     radius: 14
-    color: (mainMa.pressed || chevMa.pressed)
-        ? Theme.pressedSurface
-        : ((mainMa.containsMouse || chevMa.containsMouse) ? Theme.hoverSurface : Theme.cardSurface)
+    color: (mainMa.pressed || chevMa.pressed) ? Theme.pressedSurface : ((mainMa.containsMouse || chevMa.containsMouse) ? Theme.hoverSurface : Theme.cardSurface)
     border.width: 1
     border.color: root.active ? Theme.withAlpha(Theme.accent, 0.52) : Theme.cardBorder
 
     Behavior on color {
-        ColorAnimation { duration: 120 }
+        ColorAnimation {
+            duration: 120
+        }
     }
 
     MouseArea {
@@ -46,21 +46,19 @@ Rectangle {
         anchors.left: parent.left
         anchors.leftMargin: 12
         anchors.verticalCenter: parent.verticalCenter
-        color: root.active
-            ? Theme.accent
-            : (root.secondaryActive ? Theme.activeSurface : Theme.bgHover)
+        color: root.active ? Theme.accent : (root.secondaryActive ? Theme.activeSurface : Theme.bgHover)
 
         Behavior on color {
-            ColorAnimation { duration: 140 }
+            ColorAnimation {
+                duration: 140
+            }
         }
 
         LucideIcon {
             anchors.centerIn: parent
             name: root.iconName
             size: 16
-            color: root.active
-                ? Theme.fgOnAccent
-                : (root.secondaryActive ? Theme.accentSubtle : Theme.fg)
+            color: root.active ? Theme.fgOnAccent : (root.secondaryActive ? Theme.accentSubtle : Theme.fg)
         }
     }
 
@@ -103,9 +101,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
-        color: chevMa.pressed
-            ? Theme.pressedSurface
-            : (chevMa.containsMouse ? Theme.hoverSurface : "transparent")
+        color: chevMa.pressed ? Theme.pressedSurface : (chevMa.containsMouse ? Theme.hoverSurface : "transparent")
 
         LucideIcon {
             anchors.centerIn: parent

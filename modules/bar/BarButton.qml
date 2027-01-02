@@ -66,7 +66,9 @@ Rectangle {
     border.color: Theme.focusRing
 
     Behavior on color {
-        ColorAnimation { duration: 110 }
+        ColorAnimation {
+            duration: 110
+        }
     }
 
     // Left accent bar while panel is expanded (Penpot 31 / NC: 2px wide, flush left, 50% of module height)

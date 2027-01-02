@@ -57,13 +57,9 @@ Singleton {
         return monitors.length > 0 ? monitors[0] : null;
     }
 
-    readonly property bool selectedSupported: isAllSelected
-        ? available
-        : !!(activeMonitorInfo && activeMonitorInfo.supported)
+    readonly property bool selectedSupported: isAllSelected ? available : !!(activeMonitorInfo && activeMonitorInfo.supported)
 
-    readonly property string selectedMonitorName: isAllSelected
-        ? "All monitors"
-        : (activeMonitorInfo ? activeMonitorInfo.name : (selectedMonitor || (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "")))
+    readonly property string selectedMonitorName: isAllSelected ? "All monitors" : (activeMonitorInfo ? activeMonitorInfo.name : (selectedMonitor || (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "")))
 
     function selectMonitor(name) {
         if (!name)
@@ -176,11 +172,7 @@ Singleton {
                             buses.push(String(m.bus));
                     }
                     if (buses.length > 0) {
-                        Quickshell.execDetached([
-                            "bash", "-c",
-                            "val=\"$1\"; shift; for b in \"$@\"; do ddcutil --bus \"$b\" --noverify setvcp 10 \"$val\" >/dev/null 2>&1 & done; wait",
-                            "--", String(root.percent)
-                        ].concat(buses));
+                        Quickshell.execDetached(["bash", "-c", "val=\"$1\"; shift; for b in \"$@\"; do ddcutil --bus \"$b\" --noverify setvcp 10 \"$val\" >/dev/null 2>&1 & done; wait", "--", String(root.percent)].concat(buses));
                     } else {
                         Quickshell.execDetached(["ddcutil", "--noverify", "setvcp", "10", String(root.percent)]);
                     }
@@ -198,41 +190,7 @@ Singleton {
 
     Process {
         id: detectProc
-        command: ["bash", "-c",
-            "pref=\"$1\"; " +
-            "if [ \"$pref\" != 'ddcutil' ] && command -v brightnessctl >/dev/null 2>&1 && brightnessctl -l 2>/dev/null | grep -q backlight; then " +
-            "  val=$(brightnessctl -m 2>/dev/null | awk -F, '{gsub(/%/,\"\",$4); print $4; exit}'); " +
-            "  printf 'BACKEND\\tbrightnessctl\\nMON\\tBuilt-in\\t1\\t\\t%s\\tBacklight\\n' \"${val:-70}\"; exit 0; " +
-            "fi; " +
-            "if [ \"$pref\" != 'brightnessctl' ] && command -v ddcutil >/dev/null 2>&1; then " +
-            "  printf 'BACKEND\\tddcutil\\n'; " +
-            "  declare -A bus_map model_map; " +
-            "  cur_bus=''; cur_conn=''; cur_model=''; " +
-            "  while IFS= read -r line; do " +
-            "    case \"$line\" in " +
-            "      Display*) cur_bus=''; cur_conn=''; cur_model='';; " +
-            "      *'I2C bus:'*) cur_bus=$(echo \"$line\" | sed -E 's/.*i2c-([0-9]+).*/\\1/');; " +
-            "      *'DRM connector:'*) cur_conn=$(echo \"$line\" | sed -E 's/.*card[0-9]+-([^[:space:]]+).*/\\1/');; " +
-            "      *'Monitor:'*) cur_model=$(echo \"$line\" | sed -E 's/.*Monitor:[[:space:]]*//'); " +
-            "        if [ -n \"$cur_conn\" ] && [ -n \"$cur_bus\" ]; then bus_map[\"$cur_conn\"]=\"$cur_bus\"; model_map[\"$cur_conn\"]=\"$cur_model\"; fi;; " +
-            "    esac; " +
-            "  done < <(ddcutil detect --brief 2>/dev/null || true); " +
-            "  mons=$(hyprctl monitors -j 2>/dev/null | jq -r '.[].name' 2>/dev/null || printf '%s\\n' \"${!bus_map[@]}\"); " +
-            "  while IFS= read -r m; do " +
-            "    [ -z \"$m\" ] && continue; " +
-            "    [ \"$m\" = \"$2\" ] && continue; " +
-            "    b=\"${bus_map[$m]:-}\"; " +
-            "    if [ -n \"$b\" ]; then " +
-            "      val=$(ddcutil --bus \"$b\" --brief getvcp 10 2>/dev/null | awk '{print $4; exit}'); " +
-            "      if [ -n \"$val\" ]; then printf 'MON\\t%s\\t1\\t%s\\t%s\\t%s\\n' \"$m\" \"$b\" \"$val\" \"${model_map[$m]:-}\"; " +
-            "      else printf 'MON\\t%s\\t0\\t%s\\t-1\\t%s\\n' \"$m\" \"$b\" \"${model_map[$m]:-}\"; fi; " +
-            "    else " +
-            "      printf 'MON\\t%s\\t0\\t\\t-1\\t\\n' \"$m\"; " +
-            "    fi; " +
-            "  done <<< \"$mons\"; " +
-            "fi",
-            "--", Config.brightnessBackend, Config.remoteOutputName
-        ]
+        command: ["bash", "-c", "pref=\"$1\"; " + "if [ \"$pref\" != 'ddcutil' ] && command -v brightnessctl >/dev/null 2>&1 && brightnessctl -l 2>/dev/null | grep -q backlight; then " + "  val=$(brightnessctl -m 2>/dev/null | awk -F, '{gsub(/%/,\"\",$4); print $4; exit}'); " + "  printf 'BACKEND\\tbrightnessctl\\nMON\\tBuilt-in\\t1\\t\\t%s\\tBacklight\\n' \"${val:-70}\"; exit 0; " + "fi; " + "if [ \"$pref\" != 'brightnessctl' ] && command -v ddcutil >/dev/null 2>&1; then " + "  printf 'BACKEND\\tddcutil\\n'; " + "  declare -A bus_map model_map; " + "  cur_bus=''; cur_conn=''; cur_model=''; " + "  while IFS= read -r line; do " + "    case \"$line\" in " + "      Display*) cur_bus=''; cur_conn=''; cur_model='';; " + "      *'I2C bus:'*) cur_bus=$(echo \"$line\" | sed -E 's/.*i2c-([0-9]+).*/\\1/');; " + "      *'DRM connector:'*) cur_conn=$(echo \"$line\" | sed -E 's/.*card[0-9]+-([^[:space:]]+).*/\\1/');; " + "      *'Monitor:'*) cur_model=$(echo \"$line\" | sed -E 's/.*Monitor:[[:space:]]*//'); " + "        if [ -n \"$cur_conn\" ] && [ -n \"$cur_bus\" ]; then bus_map[\"$cur_conn\"]=\"$cur_bus\"; model_map[\"$cur_conn\"]=\"$cur_model\"; fi;; " + "    esac; " + "  done < <(ddcutil detect --brief 2>/dev/null || true); " + "  mons=$(hyprctl monitors -j 2>/dev/null | jq -r '.[].name' 2>/dev/null || printf '%s\\n' \"${!bus_map[@]}\"); " + "  while IFS= read -r m; do " + "    [ -z \"$m\" ] && continue; " + "    [ \"$m\" = \"$2\" ] && continue; " + "    b=\"${bus_map[$m]:-}\"; " + "    if [ -n \"$b\" ]; then " + "      val=$(ddcutil --bus \"$b\" --brief getvcp 10 2>/dev/null | awk '{print $4; exit}'); " + "      if [ -n \"$val\" ]; then printf 'MON\\t%s\\t1\\t%s\\t%s\\t%s\\n' \"$m\" \"$b\" \"$val\" \"${model_map[$m]:-}\"; " + "      else printf 'MON\\t%s\\t0\\t%s\\t-1\\t%s\\n' \"$m\" \"$b\" \"${model_map[$m]:-}\"; fi; " + "    else " + "      printf 'MON\\t%s\\t0\\t\\t-1\\t\\n' \"$m\"; " + "    fi; " + "  done <<< \"$mons\"; " + "fi", "--", Config.brightnessBackend, Config.remoteOutputName]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -247,7 +205,8 @@ Singleton {
                     } else if (p[0] === "MON" && p.length >= 5) {
                         const sup = p[2] === "1";
                         const val = parseInt(p[4], 10);
-                        if (sup) anySupported = true;
+                        if (sup)
+                            anySupported = true;
                         list.push({
                             name: p[1],
                             supported: sup,

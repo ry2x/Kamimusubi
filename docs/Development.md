@@ -27,6 +27,19 @@ Run the project-wide check for unqualified QML access with the Qt 6 linter:
 
 The check uses local type metadata for Quickshell's dynamically registered Hyprland API. Set `QMLLINT` or `QT_QML_IMPORT_PATH` if Qt 6 is installed outside the Arch Linux defaults.
 
+Format QML, Go, and shell files across the repository (or verify them without modifying files) using Qt 6 `qmlformat`, `gofmt`, and `shfmt`:
+
+```bash
+./tools/format.sh
+./tools/format.sh --check
+```
+
+QML formatting rules live in `.qmlformat.ini`. Set `QMLFORMAT`, `GOFMT`, or `SHFMT` to override the tool paths. To enable the repository's pre-commit formatting check locally, point Git at `.githooks`:
+
+```bash
+git config core.hooksPath .githooks
+```
+
 Both modes run the installed CLI. Rebuild it before using a checkout that changes the shell’s internal commands. It records the active QML directory in `$XDG_RUNTIME_DIR/kamimusubi/shell-dir`. Both `kamimusubi ipc` and Mikahayahi's keybindings use this path to reach the active shell.
 
 ## Rebuild the package
@@ -41,14 +54,14 @@ kamimusubi restart
 
 The restart preserves the selected mode. Python is required for package checks only. Package checks run Go tests, `go vet`, zsh completion validation and the Python test suite. To also run the opt-in isolated QML integration test against a compiled `mikahayahi` 0.3.0+ binary, set `MIKAHAYAHI_TEST_BIN=/path/to/mikahayahi` when running `python -B -m unittest discover -s tests`. The [PKGBUILD](https://github.com/ry2x/Kamimusubi/blob/main/packaging/kamimusubi/PKGBUILD) lists build, runtime and optional dependencies.
 
-| Installed path | Contents |
-| --- | --- |
-| `/usr/share/kamimusubi/` | QML entry points, modules, services, CAVA configuration and configuration template |
-| `/usr/bin/kamimusubi` | Go and Cobra CLI |
-| `/usr/lib/qt6/qml/Kamimusubi/Skwd/` | Private Qt Quick module for live lock wallpapers |
-| `/usr/lib/systemd/user/kamimusubi.service` | User service for the resident shell |
-| `/usr/share/zsh/site-functions/_kamimusubi` | Command, path, IPC and panel completion |
-| `/usr/share/doc/kamimusubi/` | README, guides and CLI development notes |
+| Installed path                              | Contents                                                                           |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `/usr/share/kamimusubi/`                    | QML entry points, modules, services, CAVA configuration and configuration template |
+| `/usr/bin/kamimusubi`                       | Go and Cobra CLI                                                                   |
+| `/usr/lib/qt6/qml/Kamimusubi/Skwd/`         | Private Qt Quick module for live lock wallpapers                                   |
+| `/usr/lib/systemd/user/kamimusubi.service`  | User service for the resident shell                                                |
+| `/usr/share/zsh/site-functions/_kamimusubi` | Command, path, IPC and panel completion                                            |
+| `/usr/share/doc/kamimusubi/`                | README, guides and CLI development notes                                           |
 
 ## Shell processes
 
@@ -66,15 +79,15 @@ The CLI selects OpenGL for the locker so the [skwd Qt item](https://github.com/l
 
 Mikahayahi supplies the desktop integrations. Check these packages when investigating a missing feature.
 
-| Feature | Packages |
-| --- | --- |
-| Wallpaper library, video and WE integration | `mikahayahi-cli` (`>= 0.3.0`; older or missing CLI uses static-image fallback), `libvips` for thumbnails |
-| Wallpaper transitions and motion playback | `skwd-paper-bin` (GPU transitions, video/WE playback and `capture-scenes`), optional `awww` fallback for static images |
-| Steam Workshop downloads | `steamcmd` (optional; individual downloads via `mikahayahi wallpaper workshop` without subscribing) |
-| Drawing transitions | `skwd-deck-bin` and `skwd-drawing-model` |
-| Screenshots and recording | `hyprcrop` and `wf-recorder` |
-| Clipboard previews | `cliphist`, `wl-clipboard`, `libvips` for `vipsthumbnail` |
-| Display brightness | `ddcutil` with access to the `i2c` group, or `brightnessctl` |
-| Wi-Fi and Bluetooth | `networkmanager`, `nm-connection-editor`, `bluez` and `blueman` |
-| Power profiles and fallback locker | `power-profiles-daemon` and `hyprlock` |
-| Package updates | `paru` and `par_tui` |
+| Feature                                     | Packages                                                                                                               |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Wallpaper library, video and WE integration | `mikahayahi-cli` (`>= 0.3.0`; older or missing CLI uses static-image fallback), `libvips` for thumbnails               |
+| Wallpaper transitions and motion playback   | `skwd-paper-bin` (GPU transitions, video/WE playback and `capture-scenes`), optional `awww` fallback for static images |
+| Steam Workshop downloads                    | `steamcmd` (optional; individual downloads via `mikahayahi wallpaper workshop` without subscribing)                    |
+| Drawing transitions                         | `skwd-deck-bin` and `skwd-drawing-model`                                                                               |
+| Screenshots and recording                   | `hyprcrop` and `wf-recorder`                                                                                           |
+| Clipboard previews                          | `cliphist`, `wl-clipboard`, `libvips` for `vipsthumbnail`                                                              |
+| Display brightness                          | `ddcutil` with access to the `i2c` group, or `brightnessctl`                                                           |
+| Wi-Fi and Bluetooth                         | `networkmanager`, `nm-connection-editor`, `bluez` and `blueman`                                                        |
+| Power profiles and fallback locker          | `power-profiles-daemon` and `hyprlock`                                                                                 |
+| Package updates                             | `paru` and `par_tui`                                                                                                   |

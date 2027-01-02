@@ -47,10 +47,14 @@ Scope {
     readonly property bool showSubmenu: !!(showAppMenu && activeSubmenuEntry && subMenuEntries.length > 0)
 
     function itemName(item) {
-        if (!item) return "Tray item";
-        if (item.title && item.title.trim().length > 0) return item.title.trim();
-        if (item.tooltipTitle && item.tooltipTitle.trim().length > 0) return item.tooltipTitle.trim();
-        if (item.id && item.id.trim().length > 0) return item.id.trim();
+        if (!item)
+            return "Tray item";
+        if (item.title && item.title.trim().length > 0)
+            return item.title.trim();
+        if (item.tooltipTitle && item.tooltipTitle.trim().length > 0)
+            return item.tooltipTitle.trim();
+        if (item.id && item.id.trim().length > 0)
+            return item.id.trim();
         return "Tray item";
     }
 
@@ -242,9 +246,7 @@ Scope {
                             width: trayList.width - (root.itemCount > 6 ? 6 : 0)
                             height: 32
                             radius: 6
-                            color: rowMa.pressed
-                                ? Theme.pressedSurface
-                                : (isMenuOpen ? Theme.activeSurface : (rowMa.containsMouse ? Theme.hoverSurface : "transparent"))
+                            color: rowMa.pressed ? Theme.pressedSurface : (isMenuOpen ? Theme.activeSurface : (rowMa.containsMouse ? Theme.hoverSurface : "transparent"))
 
                             Row {
                                 anchors.fill: parent

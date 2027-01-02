@@ -10,7 +10,7 @@ import "../common"
 Column {
     id: root
 
-    signal back()
+    signal back
 
     property string feedbackText: ""
     property bool themeRefreshing: themeRefreshProc.running
@@ -291,7 +291,8 @@ Column {
                             duration: 900
                             loops: Animation.Infinite
                             running: themeSpinner.visible
-                            onRunningChanged: if (!running) themeSpinner.rotation = 0
+                            onRunningChanged: if (!running)
+                                themeSpinner.rotation = 0
                         }
                     }
 
@@ -405,12 +406,42 @@ Column {
 
         Repeater {
             model: [
-                { label: "GTK Look", sub: "nwg-look", icon: "palette", cmd: Config.appGtkSettings },
-                { label: "Qt6 Style", sub: "qt6ct", icon: "sliders-horizontal", cmd: Config.appQtSettings },
-                { label: "Audio Mixer", sub: "Sound control", icon: "volume-2", cmd: Config.appAudioControl },
-                { label: "Bluetooth", sub: "Device manager", icon: "bluetooth", cmd: Config.appBluetoothSettings },
-                { label: "Network", sub: "Connections", icon: "wifi", cmd: Config.appWifiSettings },
-                { label: "System Monitor", sub: "System usage", icon: "activity", cmd: Config.appSystemMonitor }
+                {
+                    label: "GTK Look",
+                    sub: "nwg-look",
+                    icon: "palette",
+                    cmd: Config.appGtkSettings
+                },
+                {
+                    label: "Qt6 Style",
+                    sub: "qt6ct",
+                    icon: "sliders-horizontal",
+                    cmd: Config.appQtSettings
+                },
+                {
+                    label: "Audio Mixer",
+                    sub: "Sound control",
+                    icon: "volume-2",
+                    cmd: Config.appAudioControl
+                },
+                {
+                    label: "Bluetooth",
+                    sub: "Device manager",
+                    icon: "bluetooth",
+                    cmd: Config.appBluetoothSettings
+                },
+                {
+                    label: "Network",
+                    sub: "Connections",
+                    icon: "wifi",
+                    cmd: Config.appWifiSettings
+                },
+                {
+                    label: "System Monitor",
+                    sub: "System usage",
+                    icon: "activity",
+                    cmd: Config.appSystemMonitor
+                }
             ]
 
             delegate: Rectangle {
@@ -423,7 +454,11 @@ Column {
                 border.width: 1
                 border.color: Theme.cardBorder
 
-                Behavior on color { ColorAnimation { duration: 90 } }
+                Behavior on color {
+                    ColorAnimation {
+                        duration: 90
+                    }
+                }
 
                 Row {
                     anchors.fill: parent

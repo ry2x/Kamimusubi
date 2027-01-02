@@ -22,8 +22,8 @@ Rectangle {
     property string valueText: disabled ? "—" : (Math.round(value * 100) + "%")
 
     signal moved(real newValue)
-    signal iconClicked()
-    signal detailClicked()
+    signal iconClicked
+    signal detailClicked
 
     readonly property real normalized: disabled ? 0.0 : Math.max(0, Math.min(1, value / Math.max(0.01, maxValue)))
 
@@ -59,9 +59,7 @@ Rectangle {
             width: 32
             height: 32
             radius: 8
-            color: (!root.disabled && root.iconInteractive && iconMa.containsMouse)
-                ? Theme.hoverSurface
-                : (root.iconInteractive ? Theme.bgElevated : "transparent")
+            color: (!root.disabled && root.iconInteractive && iconMa.containsMouse) ? Theme.hoverSurface : (root.iconInteractive ? Theme.bgElevated : "transparent")
             opacity: root.disabled ? 0.45 : 1.0
 
             LucideIcon {

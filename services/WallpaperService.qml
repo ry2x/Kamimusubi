@@ -145,11 +145,7 @@ Singleton {
         if (path.startsWith("workshop:"))
             return false;
         const lower = path.toLowerCase();
-        return lower.endsWith(".png")
-            || lower.endsWith(".jpg")
-            || lower.endsWith(".jpeg")
-            || lower.endsWith(".webp")
-            || lower.endsWith(".jxl");
+        return lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".webp") || lower.endsWith(".jxl");
     }
 
     function kindLabelFor(kind, projectType) {
@@ -174,9 +170,7 @@ Singleton {
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i].trim();
             if (line.length > 0) {
-                return line
-                    .replace(/^mikahayahi:\s*/i, "")
-                    .replace(/^theme:\s*/i, "");
+                return line.replace(/^mikahayahi:\s*/i, "").replace(/^theme:\s*/i, "");
             }
         }
         return "";
@@ -206,8 +200,7 @@ Singleton {
     function _savedPosterFor(id, source) {
         if (!savedPoster || savedPoster.length === 0)
             return "";
-        if ((savedWallpaperId && id && savedWallpaperId === id)
-            || (savedWallpaperSource && source && savedWallpaperSource === source)) {
+        if ((savedWallpaperId && id && savedWallpaperId === id) || (savedWallpaperSource && source && savedWallpaperSource === source)) {
             return savedPoster;
         }
         return "";
@@ -219,9 +212,7 @@ Singleton {
         const kind = raw && raw.kind ? String(raw.kind).toLowerCase() : "static";
         const projectType = raw && raw.projectType ? String(raw.projectType).toLowerCase() : "";
         const baseName = _basename(source || id);
-        const title = (raw && raw.title && String(raw.title).trim().length > 0)
-            ? String(raw.title).trim()
-            : baseName;
+        const title = (raw && raw.title && String(raw.title).trim().length > 0) ? String(raw.title).trim() : baseName;
         const isWorkshop = id.startsWith("workshop:");
         const workshopId = isWorkshop ? id.slice("workshop:".length) : "";
         const kindLabel = kindLabelFor(kind, projectType);
@@ -238,18 +229,12 @@ Singleton {
             folder = parent.length > 0 ? parent : fallbackLabel;
         }
 
-        const thumbPath = (raw && typeof raw.thumbnail === "string" && raw.thumbnail.length > 0)
-            ? raw.thumbnail
-            : "";
-        let posterPath = (raw && typeof raw.poster === "string" && raw.poster.length > 0)
-            ? raw.poster
-            : "";
+        const thumbPath = (raw && typeof raw.thumbnail === "string" && raw.thumbnail.length > 0) ? raw.thumbnail : "";
+        let posterPath = (raw && typeof raw.poster === "string" && raw.poster.length > 0) ? raw.poster : "";
         if (kind === "static" && posterPath.length === 0 && source.length > 0)
             posterPath = source;
 
-        const savedFallback = (kind !== "static" && posterPath.length === 0)
-            ? _savedPosterFor(id, source)
-            : "";
+        const savedFallback = (kind !== "static" && posterPath.length === 0) ? _savedPosterFor(id, source) : "";
         const effectivePoster = posterPath || savedFallback;
 
         let thumbUrl = "";
@@ -259,23 +244,12 @@ Singleton {
             previewUrl = posterPath ? fileUrl(posterPath) : fileUrl(source);
         } else {
             // Never pass a video file or Wallpaper Engine project directory into a Qt Image.
-            thumbUrl = thumbPath
-                ? fileUrl(thumbPath)
-                : (effectivePoster ? fileUrl(effectivePoster) : "");
-            previewUrl = effectivePoster
-                ? fileUrl(effectivePoster)
-                : (thumbPath ? fileUrl(thumbPath) : "");
+            thumbUrl = thumbPath ? fileUrl(thumbPath) : (effectivePoster ? fileUrl(effectivePoster) : "");
+            previewUrl = effectivePoster ? fileUrl(effectivePoster) : (thumbPath ? fileUrl(thumbPath) : "");
         }
 
         const failedReason = _thumbFailedIds[id] || "";
-        const searchParts = [
-            title,
-            baseName,
-            folder,
-            kind,
-            projectType,
-            kindLabel
-        ];
+        const searchParts = [title, baseName, folder, kind, projectType, kindLabel];
         if (kind === "static")
             searchParts.push("image");
         if (kind === "we")
@@ -609,15 +583,9 @@ Singleton {
             return;
 
         const prev = items[idx];
-        const errMsg = (typeof entry.error === "string" && entry.error.trim().length > 0)
-            ? _firstErrorLine(entry.error)
-            : "";
-        const thumbPath = (typeof entry.thumbnail === "string" && entry.thumbnail.length > 0)
-            ? entry.thumbnail
-            : prev.thumbnailPath;
-        const posterPath = (typeof entry.poster === "string" && entry.poster.length > 0)
-            ? entry.poster
-            : prev.posterPath;
+        const errMsg = (typeof entry.error === "string" && entry.error.trim().length > 0) ? _firstErrorLine(entry.error) : "";
+        const thumbPath = (typeof entry.thumbnail === "string" && entry.thumbnail.length > 0) ? entry.thumbnail : prev.thumbnailPath;
+        const posterPath = (typeof entry.poster === "string" && entry.poster.length > 0) ? entry.poster : prev.posterPath;
 
         const failed = errMsg.length > 0 || (thumbPath.length === 0 && posterPath.length === 0);
         if (failed) {
@@ -630,9 +598,7 @@ Singleton {
             _thumbFailedIds = nextFailed;
         }
 
-        const savedFallback = (prev.kind !== "static" && posterPath.length === 0)
-            ? _savedPosterFor(prev.id, prev.source)
-            : "";
+        const savedFallback = (prev.kind !== "static" && posterPath.length === 0) ? _savedPosterFor(prev.id, prev.source) : "";
         const effectivePoster = posterPath || savedFallback;
 
         let thumbUrl = prev.thumbUrl;
@@ -641,12 +607,8 @@ Singleton {
             thumbUrl = thumbPath ? fileUrl(thumbPath) : fileUrl(prev.source);
             previewUrl = posterPath ? fileUrl(posterPath) : fileUrl(prev.source);
         } else {
-            thumbUrl = thumbPath
-                ? fileUrl(thumbPath)
-                : (effectivePoster ? fileUrl(effectivePoster) : "");
-            previewUrl = effectivePoster
-                ? fileUrl(effectivePoster)
-                : (thumbPath ? fileUrl(thumbPath) : "");
+            thumbUrl = thumbPath ? fileUrl(thumbPath) : (effectivePoster ? fileUrl(effectivePoster) : "");
+            previewUrl = effectivePoster ? fileUrl(effectivePoster) : (thumbPath ? fileUrl(thumbPath) : "");
         }
 
         const next = items.slice();
@@ -676,8 +638,7 @@ Singleton {
         }
         loading = true;
         scanProc.directory = wallpaperDir;
-        scanProc.exec([Config.cli, "__wallpaper-scan", "--",
-                       wallpaperDir, thumbCacheDir]);
+        scanProc.exec([Config.cli, "__wallpaper-scan", "--", wallpaperDir, thumbCacheDir]);
     }
 
     function _suspendPanelForPicker() {
@@ -710,12 +671,7 @@ Singleton {
         filePickerProc.pickedPath = "";
         filePickerProc.linkMode = false;
         filePickerProc.directoryMode = false;
-        filePickerProc.command = [
-            "zenity", "--file-selection",
-            "--title=Add Wallpaper Image or Video",
-            "--file-filter=Wallpapers (Images & Videos) | *.png *.jpg *.jpeg *.webp *.jxl *.mp4 *.webm *.mkv *.mov *.PNG *.JPG *.JPEG *.WEBP *.JXL *.MP4 *.WEBM *.MKV *.MOV",
-            "--file-filter=All files | *"
-        ];
+        filePickerProc.command = ["zenity", "--file-selection", "--title=Add Wallpaper Image or Video", "--file-filter=Wallpapers (Images & Videos) | *.png *.jpg *.jpeg *.webp *.jxl *.mp4 *.webm *.mkv *.mov *.PNG *.JPG *.JPEG *.WEBP *.JXL *.MP4 *.WEBM *.MKV *.MOV", "--file-filter=All files | *"];
         filePickerProc.running = true;
     }
 
@@ -728,12 +684,7 @@ Singleton {
         filePickerProc.pickedPath = "";
         filePickerProc.linkMode = true;
         filePickerProc.directoryMode = false;
-        filePickerProc.command = [
-            "zenity", "--file-selection",
-            "--title=Link Video or Wallpaper File",
-            "--file-filter=Videos & Images | *.mp4 *.webm *.mkv *.mov *.png *.jpg *.jpeg *.webp *.jxl *.MP4 *.WEBM *.MKV *.MOV *.PNG *.JPG *.JPEG *.WEBP *.JXL",
-            "--file-filter=All files | *"
-        ];
+        filePickerProc.command = ["zenity", "--file-selection", "--title=Link Video or Wallpaper File", "--file-filter=Videos & Images | *.mp4 *.webm *.mkv *.mov *.png *.jpg *.jpeg *.webp *.jxl *.MP4 *.WEBM *.MKV *.MOV *.PNG *.JPG *.JPEG *.WEBP *.JXL", "--file-filter=All files | *"];
         filePickerProc.running = true;
     }
 
@@ -746,10 +697,7 @@ Singleton {
         filePickerProc.pickedPath = "";
         filePickerProc.linkMode = true;
         filePickerProc.directoryMode = true;
-        filePickerProc.command = [
-            "zenity", "--file-selection", "--directory",
-            "--title=Link Wallpaper Engine Project Directory"
-        ];
+        filePickerProc.command = ["zenity", "--file-selection", "--directory", "--title=Link Wallpaper Engine Project Directory"];
         filePickerProc.running = true;
     }
 
@@ -765,15 +713,7 @@ Singleton {
             args.push("--link");
         args.push("--");
         args.push(cleanPath);
-        _startImport(
-            useLink ? "link" : "add",
-            useLink ? "Linking wallpaper…" : "Adding wallpaper…",
-            cleanPath,
-            useLink,
-            "",
-            "",
-            args
-        );
+        _startImport(useLink ? "link" : "add", useLink ? "Linking wallpaper…" : "Adding wallpaper…", cleanPath, useLink, "", "", args);
     }
 
     function _hasEmbeddedCredentials(value) {
@@ -951,20 +891,7 @@ Singleton {
         if (cliMode === "wallpaper") {
             applyProc.command = [_mikahayahiBin, "wallpaper", "set", "--", id];
         } else {
-            applyProc.command = ["bash", "-c",
-                "if command -v mikahayahi-theme >/dev/null 2>&1; then " +
-                "  mikahayahi-theme set \"$1\"; " +
-                "elif [ -x \"$HOME/.local/bin/mikahayahi-theme\" ]; then " +
-                "  \"$HOME/.local/bin/mikahayahi-theme\" set \"$1\"; " +
-                "elif command -v skwd-paper-v2 >/dev/null 2>&1; then " +
-                "  skwd-paper-v2 apply '*' \"$1\" --transition --effect \"$2\"; " +
-                "elif command -v awww >/dev/null 2>&1; then " +
-                "  awww img \"$1\" --transition-type grow --transition-fps 60 --transition-duration 0.8; " +
-                "else " +
-                "  echo 'Wallpaper service unavailable' >&2; exit 1; " +
-                "fi",
-                "--", id, Config.wallpaperTransition || "random"
-            ];
+            applyProc.command = ["bash", "-c", "if command -v mikahayahi-theme >/dev/null 2>&1; then " + "  mikahayahi-theme set \"$1\"; " + "elif [ -x \"$HOME/.local/bin/mikahayahi-theme\" ]; then " + "  \"$HOME/.local/bin/mikahayahi-theme\" set \"$1\"; " + "elif command -v skwd-paper-v2 >/dev/null 2>&1; then " + "  skwd-paper-v2 apply '*' \"$1\" --transition --effect \"$2\"; " + "elif command -v awww >/dev/null 2>&1; then " + "  awww img \"$1\" --transition-type grow --transition-fps 60 --transition-duration 0.8; " + "else " + "  echo 'Wallpaper service unavailable' >&2; exit 1; " + "fi", "--", id, Config.wallpaperTransition || "random"];
         }
         applyProc.running = true;
     }
@@ -1002,15 +929,9 @@ Singleton {
                     continue;
                 const outs = Array.isArray(a.outputs) && a.outputs.length > 0 ? a.outputs : ["*"];
                 const matchesSaved = !!(saved && (srcPath === sSource || (fallback && srcPath === sPoster)));
-                const itemMatch = matchesSaved
-                    ? (findItemById(sId) || findItemBySource(sSource))
-                    : findItemBySource(srcPath);
-                const resolvedId = matchesSaved
-                    ? (sId || sSource)
-                    : (itemMatch ? itemMatch.id : srcPath);
-                const displayName = itemMatch
-                    ? itemMatch.title
-                    : (matchesSaved && sId.startsWith("workshop:") ? sId : _basename(srcPath));
+                const itemMatch = matchesSaved ? (findItemById(sId) || findItemBySource(sSource)) : findItemBySource(srcPath);
+                const resolvedId = matchesSaved ? (sId || sSource) : (itemMatch ? itemMatch.id : srcPath);
+                const displayName = itemMatch ? itemMatch.title : (matchesSaved && sId.startsWith("workshop:") ? sId : _basename(srcPath));
 
                 for (let j = 0; j < outs.length; j++) {
                     const mon = String(outs[j]).trim();
@@ -1128,10 +1049,7 @@ Singleton {
     // Opt-in Drawing transition probe (requires skwd-deck-bin + skwd-drawing-model)
     Process {
         id: drawingProbeProc
-        command: ["bash", "-c",
-            "pack=\"${SKWD_DRAWING_HOME:-/usr/share/skwd-deck/models/drawing}/pack.json\"; " +
-            "command -v skwd-wall-draw >/dev/null 2>&1 && [ -r \"$pack\" ] && echo yes || echo no"
-        ]
+        command: ["bash", "-c", "pack=\"${SKWD_DRAWING_HOME:-/usr/share/skwd-deck/models/drawing}/pack.json\"; " + "command -v skwd-wall-draw >/dev/null 2>&1 && [ -r \"$pack\" ] && echo yes || echo no"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: root.drawingAvailable = (this.text.trim() === "yes")
@@ -1261,10 +1179,7 @@ Singleton {
         }
         stdout: SplitParser {
             onRead: line => {
-                if (thumbsProc.cancelled
-                    || thumbsProc.generation !== root._listGeneration
-                    || thumbsProc.batchId !== root._activeThumbBatchId
-                    || thumbsProc.directory !== root.wallpaperDir) {
+                if (thumbsProc.cancelled || thumbsProc.generation !== root._listGeneration || thumbsProc.batchId !== root._activeThumbBatchId || thumbsProc.directory !== root.wallpaperDir) {
                     return;
                 }
                 const trimmed = line.trim();
@@ -1365,12 +1280,7 @@ Singleton {
                 root.refresh();
             } else {
                 root.importError = true;
-                root.importErrorReason = root._firstErrorLine(stderrText)
-                    || (action === "fetch" ? "Could not fetch Workshop item"
-                        : action === "update" ? "Could not update Workshop item"
-                        : action === "remove" ? "Could not remove Workshop item"
-                        : action === "link" ? "Could not link wallpaper"
-                        : "Could not add wallpaper");
+                root.importErrorReason = root._firstErrorLine(stderrText) || (action === "fetch" ? "Could not fetch Workshop item" : action === "update" ? "Could not update Workshop item" : action === "remove" ? "Could not remove Workshop item" : action === "link" ? "Could not link wallpaper" : "Could not add wallpaper");
                 root.importFailed(action, root.importErrorReason);
             }
         }
@@ -1389,22 +1299,7 @@ Singleton {
     // Legacy fallback: detect per-monitor wallpaper state via `skwd-paper-v2 status` (or `awww query`)
     Process {
         id: currentProc
-        command: ["bash", "-c",
-            "if command -v skwd-paper-v2 >/dev/null 2>&1; then " +
-            "  out=$(skwd-paper-v2 status 2>/dev/null || true); " +
-            "  if [ -n \"$out\" ] && printf '%s' \"$out\" | grep -q '\"assignments\"'; then " +
-            "    printf 'SKWD\\n%s\\n' \"$out\"; exit 0; " +
-            "  fi; " +
-            "fi; " +
-            "if command -v awww >/dev/null 2>&1; then " +
-            "  out=$(awww query 2>/dev/null || true); " +
-            "  if [ -n \"$out\" ]; then printf 'AWWW\\n%s\\n' \"$out\"; exit 0; fi; " +
-            "fi; " +
-            "for f in \"$HOME/.local/state/mikahayahi/theme/current-wallpaper\" \"$HOME/.local/state/rystal-shell/theme/current-wallpaper\"; do " +
-            "  if [ -s \"$f\" ]; then printf 'SINGLE\\n'; cat \"$f\"; exit 0; fi; " +
-            "done; " +
-            "[ -L \"$HOME/.local/share/bg\" ] && { printf 'SINGLE\\n'; readlink -f -- \"$HOME/.local/share/bg\"; } || true"
-        ]
+        command: ["bash", "-c", "if command -v skwd-paper-v2 >/dev/null 2>&1; then " + "  out=$(skwd-paper-v2 status 2>/dev/null || true); " + "  if [ -n \"$out\" ] && printf '%s' \"$out\" | grep -q '\"assignments\"'; then " + "    printf 'SKWD\\n%s\\n' \"$out\"; exit 0; " + "  fi; " + "fi; " + "if command -v awww >/dev/null 2>&1; then " + "  out=$(awww query 2>/dev/null || true); " + "  if [ -n \"$out\" ]; then printf 'AWWW\\n%s\\n' \"$out\"; exit 0; fi; " + "fi; " + "for f in \"$HOME/.local/state/mikahayahi/theme/current-wallpaper\" \"$HOME/.local/state/rystal-shell/theme/current-wallpaper\"; do " + "  if [ -s \"$f\" ]; then printf 'SINGLE\\n'; cat \"$f\"; exit 0; fi; " + "done; " + "[ -L \"$HOME/.local/share/bg\" ] && { printf 'SINGLE\\n'; readlink -f -- \"$HOME/.local/share/bg\"; } || true"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
@@ -1429,9 +1324,7 @@ Singleton {
                 if (kind === "SKWD") {
                     try {
                         const data = JSON.parse(payload);
-                        const assigns = (data && data.result && Array.isArray(data.result.assignments))
-                            ? data.result.assignments
-                            : [];
+                        const assigns = (data && data.result && Array.isArray(data.result.assignments)) ? data.result.assignments : [];
                         const entries = [];
                         const unique = {};
                         let uniqueCount = 0;
@@ -1441,13 +1334,21 @@ Singleton {
                             const a = assigns[i];
                             const path = a && a.source && a.source.path ? String(a.source.path).trim() : "";
                             const srcKind = a && a.source && a.source.kind ? String(a.source.kind).trim().toLowerCase() : "";
-                            if (!path) continue;
+                            if (!path)
+                                continue;
                             const outs = Array.isArray(a.outputs) && a.outputs.length > 0 ? a.outputs : ["*"];
                             const name = path.split("/").pop();
                             for (let j = 0; j < outs.length; j++) {
                                 const mon = String(outs[j]).trim();
-                                if (mon === Config.remoteOutputName) continue;
-                                entries.push({ monitor: mon, name: name, path: path, id: path, kind: srcKind || "static" });
+                                if (mon === Config.remoteOutputName)
+                                    continue;
+                                entries.push({
+                                    monitor: mon,
+                                    name: name,
+                                    path: path,
+                                    id: path,
+                                    kind: srcKind || "static"
+                                });
                                 if (!unique[path]) {
                                     unique[path] = true;
                                     uniqueCount++;
@@ -1470,9 +1371,7 @@ Singleton {
                             root.currentWallpaper = singlePath;
                             root.currentWallpaperId = singlePath;
                             root.currentWallpaperSource = singlePath;
-                            root.currentPoster = ((singleKind === "" || singleKind === "static") && root.isStaticImagePath(singlePath))
-                                ? singlePath
-                                : "";
+                            root.currentPoster = ((singleKind === "" || singleKind === "static") && root.isStaticImagePath(singlePath)) ? singlePath : "";
                             return;
                         }
                     } catch (e) {}
@@ -1487,12 +1386,20 @@ Singleton {
                     for (let i = 0; i < lines.length; i++) {
                         // Format: ": DP-1: 2560x1440, scale: 1, currently displaying: image: /path/to/img"
                         const m = lines[i].match(/^\s*:?\s*([^:\s]+):.*currently displaying:\s*image:\s*(.+)$/);
-                        if (!m) continue;
+                        if (!m)
+                            continue;
                         const mon = m[1].trim();
                         const path = m[2].trim();
-                        if (mon === Config.remoteOutputName) continue;
+                        if (mon === Config.remoteOutputName)
+                            continue;
                         const name = path.split("/").pop();
-                        entries.push({ monitor: mon, name: name, path: path, id: path, kind: "static" });
+                        entries.push({
+                            monitor: mon,
+                            name: name,
+                            path: path,
+                            id: path,
+                            kind: "static"
+                        });
                         if (!unique[path]) {
                             unique[path] = true;
                             uniqueCount++;
@@ -1611,7 +1518,9 @@ Singleton {
             const chosen = pickedPath;
             pickedPath = "";
             if (code === 0 && chosen.length > 0)
-                Config.saveWallpaperSettings({ directory: chosen });
+                Config.saveWallpaperSettings({
+                    directory: chosen
+                });
             if (root._reopenAfterPick)
                 reopenTimer.restart();
         }

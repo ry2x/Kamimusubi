@@ -33,9 +33,12 @@ BarButton {
 
     // Keep Penpot card pill color at rest (#2b3340)
     color: {
-        if (pressedInside) return Theme.pressedSurface;
-        if (active) return Theme.activeSurface;
-        if (hovered) return Theme.hoverSurface;
+        if (pressedInside)
+            return Theme.pressedSurface;
+        if (active)
+            return Theme.activeSurface;
+        if (hovered)
+            return Theme.hoverSurface;
         return Theme.pillSurface;
     }
 

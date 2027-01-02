@@ -47,11 +47,16 @@ Singleton {
     }
 
     readonly property string stateLabel: {
-        if (!ready) return "Unavailable";
-        if (isFullyCharged) return "Fully charged";
-        if (isCharging) return "Charging";
-        if (isPluggedPaused) return "Plugged in (paused)";
-        if (isDischarging) return "Discharging";
+        if (!ready)
+            return "Unavailable";
+        if (isFullyCharged)
+            return "Fully charged";
+        if (isCharging)
+            return "Charging";
+        if (isPluggedPaused)
+            return "Plugged in (paused)";
+        if (isDischarging)
+            return "Discharging";
         return "Unknown";
     }
 
@@ -78,7 +83,11 @@ Singleton {
 
     Connections {
         target: root.dev
-        function onPercentageChanged() { root.refresh(); }
-        function onStateChanged() { root.refresh(); }
+        function onPercentageChanged() {
+            root.refresh();
+        }
+        function onStateChanged() {
+            root.refresh();
+        }
     }
 }

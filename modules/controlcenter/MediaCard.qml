@@ -16,7 +16,7 @@ Rectangle {
     property bool showDetailsButton: true
     property bool sourcePopupOpen: false
 
-    signal openDetails()
+    signal openDetails
     signal requestSourcePopup(real triggerBottomY)
 
     readonly property var player: MediaService.player
@@ -35,10 +35,12 @@ Rectangle {
     // Resolve player icon directly from icon theme names to avoid loading DesktopEntries
     // (and watching all .desktop files) into the resident shell process.
     function resolvePlayerIcon(p) {
-        if (!p) return "";
+        if (!p)
+            return "";
         const cands = [];
         function addCand(v) {
-            if (!v || cands.indexOf(v) >= 0) return;
+            if (!v || cands.indexOf(v) >= 0)
+                return;
             cands.push(v);
         }
         if (p.desktopEntry) {
@@ -56,7 +58,8 @@ Rectangle {
         }
         for (let i = 0; i < cands.length; i++) {
             const direct = Quickshell.iconPath(cands[i], true);
-            if (direct) return direct;
+            if (direct)
+                return direct;
         }
         return "";
     }
@@ -97,9 +100,7 @@ Rectangle {
                     width: Math.max(3, (parent.width - (CavaService.barCount - 1) * 4) / CavaService.barCount)
                     height: parent.height
 
-                    readonly property real level: (CavaService.bars && index < CavaService.bars.length)
-                        ? CavaService.bars[index]
-                        : 0.0
+                    readonly property real level: (CavaService.bars && index < CavaService.bars.length) ? CavaService.bars[index] : 0.0
 
                     Rectangle {
                         anchors.bottom: parent.bottom
@@ -108,12 +109,20 @@ Rectangle {
                         radius: Math.min(2.5, width / 2)
 
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: Theme.withAlpha(Theme.blend(Theme.accentSubtle, Theme.fg, 0.28), 0.90) }
-                            GradientStop { position: 1.0; color: Theme.withAlpha(Theme.accent, 0.28) }
+                            GradientStop {
+                                position: 0.0
+                                color: Theme.withAlpha(Theme.blend(Theme.accentSubtle, Theme.fg, 0.28), 0.90)
+                            }
+                            GradientStop {
+                                position: 1.0
+                                color: Theme.withAlpha(Theme.accent, 0.28)
+                            }
                         }
 
                         Behavior on height {
-                            NumberAnimation { duration: 45 }
+                            NumberAnimation {
+                                duration: 45
+                            }
                         }
                     }
                 }
@@ -262,9 +271,7 @@ Rectangle {
                 width: Math.min(126, Math.max(88, srcRow.implicitWidth + 18))
                 height: 32
                 radius: 8
-                color: srcMa.pressed
-                    ? Theme.pressedSurface
-                    : (srcMa.containsMouse || root.sourcePopupOpen ? Theme.hoverSurface : Theme.bgElevated)
+                color: srcMa.pressed ? Theme.pressedSurface : (srcMa.containsMouse || root.sourcePopupOpen ? Theme.hoverSurface : Theme.bgElevated)
                 border.width: 1
                 border.color: root.sourcePopupOpen ? Theme.focusRing : Theme.cardBorder
 
@@ -339,13 +346,15 @@ Rectangle {
                     iconName: "shuffle"
                     active: !!(root.player && root.player.shuffle)
                     enabled: !!(root.player && root.player.canControl)
-                    onClicked: if (root.player) root.player.shuffle = !root.player.shuffle
+                    onClicked: if (root.player)
+                        root.player.shuffle = !root.player.shuffle
                 }
 
                 MediaCtrlBtn {
                     iconName: "skip-back"
                     enabled: !!(root.player && root.player.canGoPrevious)
-                    onClicked: if (root.player) root.player.previous()
+                    onClicked: if (root.player)
+                        root.player.previous()
                 }
 
                 Rectangle {
@@ -353,9 +362,7 @@ Rectangle {
                     height: 36
                     radius: 18
                     anchors.verticalCenter: parent.verticalCenter
-                    color: playMa.pressed
-                        ? Theme.pressedSurface
-                        : (playMa.containsMouse ? Theme.hoverSurface : Theme.bgHover)
+                    color: playMa.pressed ? Theme.pressedSurface : (playMa.containsMouse ? Theme.hoverSurface : Theme.bgHover)
 
                     LucideIcon {
                         anchors.centerIn: parent
@@ -369,14 +376,16 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying()
+                        onClicked: if (root.player && root.player.canTogglePlaying)
+                            root.player.togglePlaying()
                     }
                 }
 
                 MediaCtrlBtn {
                     iconName: "skip-forward"
                     enabled: !!(root.player && root.player.canGoNext)
-                    onClicked: if (root.player) root.player.next()
+                    onClicked: if (root.player)
+                        root.player.next()
                 }
 
                 MediaCtrlBtn {
@@ -384,10 +393,9 @@ Rectangle {
                     active: !!(root.player && root.player.loopState !== MprisLoopState.None)
                     enabled: !!(root.player && root.player.canControl)
                     onClicked: {
-                        if (!root.player) return;
-                        root.player.loopState = (root.player.loopState === MprisLoopState.None)
-                            ? MprisLoopState.Playlist
-                            : MprisLoopState.None;
+                        if (!root.player)
+                            return;
+                        root.player.loopState = (root.player.loopState === MprisLoopState.None) ? MprisLoopState.Playlist : MprisLoopState.None;
                     }
                 }
             }
@@ -439,9 +447,7 @@ Rectangle {
                     radius: 1.5
                     color: Theme.bgPressed
 
-                    readonly property real frac: (root.player && root.player.length > 0)
-                        ? Math.max(0, Math.min(1, root.player.position / root.player.length))
-                        : 0
+                    readonly property real frac: (root.player && root.player.length > 0) ? Math.max(0, Math.min(1, root.player.position / root.player.length)) : 0
 
                     Rectangle {
                         width: Math.round(progTrack.width * progTrack.frac)
@@ -503,7 +509,7 @@ Rectangle {
         id: mBtn
         property string iconName: "play"
         property bool active: false
-        signal clicked()
+        signal clicked
 
         width: 30
         height: 30

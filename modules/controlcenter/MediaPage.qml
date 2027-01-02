@@ -10,7 +10,7 @@ Column {
 
     property bool sourcePopupOpen: false
 
-    signal back()
+    signal back
     signal requestSourcePopup(real triggerBottomY)
 
     spacing: 10
@@ -112,7 +112,8 @@ Column {
                     MarqueeText {
                         width: parent.width
                         text: {
-                            if (!playerItem.modelData) return "";
+                            if (!playerItem.modelData)
+                                return "";
                             if (playerItem.modelData.isPlaying && playerItem.modelData.trackTitle)
                                 return playerItem.modelData.trackTitle + (playerItem.modelData.trackArtist ? (" · " + playerItem.modelData.trackArtist) : "");
                             return playerItem.modelData.isPlaying ? "Playing" : "Paused";

@@ -12,12 +12,7 @@ FileView {
 
     property var snapshot: null
     property double nowMs: Date.now()
-    readonly property bool available: !!snapshot && snapshot.available === true
-        && snapshot.locationKey === Config.weatherLocationKey
-        && Number.isFinite(snapshot.updatedMs) && snapshot.updatedMs > 0
-        && snapshot.updatedMs <= nowMs && nowMs - snapshot.updatedMs < Config.weatherStaleMs
-        && typeof snapshot.tempText === "string" && snapshot.tempText.trim().length > 0
-        && typeof snapshot.iconName === "string" && snapshot.iconName.length > 0
+    readonly property bool available: !!snapshot && snapshot.available === true && snapshot.locationKey === Config.weatherLocationKey && Number.isFinite(snapshot.updatedMs) && snapshot.updatedMs > 0 && snapshot.updatedMs <= nowMs && nowMs - snapshot.updatedMs < Config.weatherStaleMs && typeof snapshot.tempText === "string" && snapshot.tempText.trim().length > 0 && typeof snapshot.iconName === "string" && snapshot.iconName.length > 0
     readonly property string tempText: available ? snapshot.tempText : ""
     readonly property string iconName: available ? snapshot.iconName : "cloud"
 

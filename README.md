@@ -34,11 +34,11 @@ Open **Control Center → Settings** to find your configuration file. Its defaul
 
 ## Documentation
 
-| Guide | What you can do |
-| --- | --- |
-| [Desktop](docs/Desktop.md) | Explore the sidebar, manage devices, control media and use the lock screen |
-| [Configuration](docs/Configuration.md) | Set up weather, notifications, wallpapers and external apps |
-| [Commands](docs/Commands.md) | Control panels, check lock status and script the shell over IPC |
-| [Troubleshooting](docs/Troubleshooting.md) | Diagnose startup, configuration and connectivity problems |
-| [Development](docs/Development.md) | Switch between packaged and local QML, rebuild the package and run checks |
-| [CLI development](lib/kamimusubi-cli/README.md) | Build and test the Go CLI |
+| Guide                                           | What you can do                                                            |
+| ----------------------------------------------- | -------------------------------------------------------------------------- |
+| [Desktop](docs/Desktop.md)                      | Explore the sidebar, manage devices, control media and use the lock screen |
+| [Configuration](docs/Configuration.md)          | Set up weather, notifications, wallpapers and external apps                |
+| [Commands](docs/Commands.md)                    | Control panels, check lock status and script the shell over IPC            |
+| [Troubleshooting](docs/Troubleshooting.md)      | Diagnose startup, configuration and connectivity problems                  |
+| [Development](docs/Development.md)              | Switch between packaged and local QML, rebuild the package and run checks  |
+| [CLI development](lib/kamimusubi-cli/README.md) | Build and test the Go CLI                                                  |

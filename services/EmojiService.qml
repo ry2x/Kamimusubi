@@ -12,16 +12,66 @@ Singleton {
 
     // Category definitions matching Penpot 12 / Emoji Picker tab order (0 = Recent, 1..9 = Unicode groups)
     readonly property var categories: [
-        { id: 0, key: "recent",     label: "Recently used",     icon: "clock" },
-        { id: 1, key: "smileys",    label: "Smileys & emotion", icon: "smile" },
-        { id: 2, key: "people",     label: "People & body",     icon: "hand" },
-        { id: 3, key: "animals",    label: "Animals & nature",  icon: "cat" },
-        { id: 4, key: "food",       label: "Food & drink",      icon: "apple" },
-        { id: 5, key: "activities", label: "Activities",        icon: "dribbble" },
-        { id: 6, key: "travel",     label: "Travel & places",   icon: "plane" },
-        { id: 7, key: "objects",    label: "Objects",           icon: "lightbulb" },
-        { id: 8, key: "symbols",    label: "Symbols",           icon: "heart" },
-        { id: 9, key: "flags",      label: "Flags",             icon: "flag" }
+        {
+            id: 0,
+            key: "recent",
+            label: "Recently used",
+            icon: "clock"
+        },
+        {
+            id: 1,
+            key: "smileys",
+            label: "Smileys & emotion",
+            icon: "smile"
+        },
+        {
+            id: 2,
+            key: "people",
+            label: "People & body",
+            icon: "hand"
+        },
+        {
+            id: 3,
+            key: "animals",
+            label: "Animals & nature",
+            icon: "cat"
+        },
+        {
+            id: 4,
+            key: "food",
+            label: "Food & drink",
+            icon: "apple"
+        },
+        {
+            id: 5,
+            key: "activities",
+            label: "Activities",
+            icon: "dribbble"
+        },
+        {
+            id: 6,
+            key: "travel",
+            label: "Travel & places",
+            icon: "plane"
+        },
+        {
+            id: 7,
+            key: "objects",
+            label: "Objects",
+            icon: "lightbulb"
+        },
+        {
+            id: 8,
+            key: "symbols",
+            label: "Symbols",
+            icon: "heart"
+        },
+        {
+            id: 9,
+            key: "flags",
+            label: "Flags",
+            icon: "flag"
+        }
     ]
 
     // Default starter recents matching Penpot 12 / Dark / Browse on first launch
@@ -198,7 +248,11 @@ Singleton {
             if (recentRank[item.emoji])
                 score += 20 + recentRank[item.emoji];
             score -= Math.min(40, item.name.length);
-            scored.push({ item: item, score: score, order: i });
+            scored.push({
+                item: item,
+                score: score,
+                order: i
+            });
         }
 
         scored.sort((a, b) => {
@@ -248,11 +302,7 @@ Singleton {
         copyInFlight = true;
         _recordRecent(glyph);
         copyProc.targetGlyph = glyph;
-        copyProc.command = [
-            "bash", "-c",
-            "printf '%s' \"$1\" | wl-copy",
-            "--", glyph
-        ];
+        copyProc.command = ["bash", "-c", "printf '%s' \"$1\" | wl-copy", "--", glyph];
         copyProc.running = true;
         return true;
     }

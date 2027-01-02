@@ -10,7 +10,9 @@ PanelWindow {
 
     property bool shown: false
 
-    Component.onCompleted: Qt.callLater(() => { win.shown = ShellState.osdVisible; })
+    Component.onCompleted: Qt.callLater(() => {
+        win.shown = ShellState.osdVisible;
+    })
 
     Connections {
         target: ShellState
@@ -52,7 +54,10 @@ PanelWindow {
         border.color: Theme.windowBorder
 
         Behavior on width {
-            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: 150
+                easing.type: Easing.OutCubic
+            }
         }
 
         opacity: win.shown ? 1.0 : 0.0
@@ -98,8 +103,20 @@ PanelWindow {
 
                 SequentialAnimation {
                     id: iconPulseAnim
-                    NumberAnimation { target: osdIconItem; property: "scale"; to: 1.2; duration: 90; easing.type: Easing.OutQuad }
-                    NumberAnimation { target: osdIconItem; property: "scale"; to: 1.0; duration: 130; easing.type: Easing.OutCubic }
+                    NumberAnimation {
+                        target: osdIconItem
+                        property: "scale"
+                        to: 1.2
+                        duration: 90
+                        easing.type: Easing.OutQuad
+                    }
+                    NumberAnimation {
+                        target: osdIconItem
+                        property: "scale"
+                        to: 1.0
+                        duration: 130
+                        easing.type: Easing.OutCubic
+                    }
                 }
             }
 

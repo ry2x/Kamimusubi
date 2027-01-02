@@ -38,7 +38,9 @@ Item {
         target: "launcher"
 
         function record(desktopId: string): string {
-            return AppHistoryService.recordLaunch({ id: desktopId }) ? "queued" : "invalid desktop ID";
+            return AppHistoryService.recordLaunch({
+                id: desktopId
+            }) ? "queued" : "invalid desktop ID";
         }
     }
 

@@ -97,15 +97,21 @@ Singleton {
     }
 
     function setPrefShowBanners(v) {
-        Config.saveNotificationSettings({ showBanners: !!v });
+        Config.saveNotificationSettings({
+            showBanners: !!v
+        });
     }
 
     function setPrefPlaySounds(v) {
-        Config.saveNotificationSettings({ playSounds: !!v });
+        Config.saveNotificationSettings({
+            playSounds: !!v
+        });
     }
 
     function setPrefAllowCriticalInDnd(v) {
-        Config.saveNotificationSettings({ allowCriticalInDnd: !!v });
+        Config.saveNotificationSettings({
+            allowCriticalInDnd: !!v
+        });
     }
 
     Connections {
@@ -138,11 +144,7 @@ Singleton {
         const n = _queuedCount;
         _queuedCount = -1;
         _lastPublishedCount = n;
-        countPublishProc.command = [
-            "bash", "-c",
-            "path=\"$1\"; val=\"$2\"; mkdir -p \"$(dirname \"$path\")\"; tmp=\"$path.tmp.$$\"; printf '%s\\n' \"$val\" > \"$tmp\" && mv -f \"$tmp\" \"$path\"",
-            "--", Config.notificationCountStatePath, String(n)
-        ];
+        countPublishProc.command = ["bash", "-c", "path=\"$1\"; val=\"$2\"; mkdir -p \"$(dirname \"$path\")\"; tmp=\"$path.tmp.$$\"; printf '%s\\n' \"$val\" > \"$tmp\" && mv -f \"$tmp\" \"$path\"", "--", Config.notificationCountStatePath, String(n)];
         countPublishProc.running = true;
     }
 
@@ -179,11 +181,16 @@ Singleton {
     }
 
     function toggleAppMuted(appName) {
-        if (!appName) return;
+        if (!appName)
+            return;
         const next = Object.assign({}, mutedApps);
-        if (next[appName]) delete next[appName];
-        else next[appName] = true;
-        Config.saveNotificationSettings({ mutedApps: Object.keys(next).sort() });
+        if (next[appName])
+            delete next[appName];
+        else
+            next[appName] = true;
+        Config.saveNotificationSettings({
+            mutedApps: Object.keys(next).sort()
+        });
     }
 
     function setDndDuration(mode) {
@@ -229,7 +236,9 @@ Singleton {
         const next = items.map(it => {
             if (it.id === id && it.unread) {
                 changed = true;
-                return Object.assign({}, it, { unread: false });
+                return Object.assign({}, it, {
+                    unread: false
+                });
             }
             return it;
         });
@@ -240,7 +249,9 @@ Singleton {
     }
 
     function markAllRead() {
-        const next = items.map(it => Object.assign({}, it, { unread: false }));
+        const next = items.map(it => Object.assign({}, it, {
+                unread: false
+            }));
         items = next;
         _syncUnread();
     }
@@ -269,13 +280,17 @@ Singleton {
         if (tIdx >= 0) {
             const target = transientPopups[tIdx];
             if (target && target.notif) {
-                try { target.notif.dismiss(); } catch (e) {}
+                try {
+                    target.notif.dismiss();
+                } catch (e) {}
             }
             transientPopups = transientPopups.filter(it => it.id !== id);
             return;
         }
         // Penpot contract: closing a persistent banner leaves history untouched & does not mark read
-        const next = items.map(it => it.id === id ? Object.assign({}, it, { popupVisible: false }) : it);
+        const next = items.map(it => it.id === id ? Object.assign({}, it, {
+                popupVisible: false
+            }) : it);
         items = next;
     }
 
@@ -285,7 +300,9 @@ Singleton {
         if (transientPopups.length > 0) {
             for (let i = 0; i < transientPopups.length; i++) {
                 if (transientPopups[i].notif) {
-                    try { transientPopups[i].notif.dismiss(); } catch (e) {}
+                    try {
+                        transientPopups[i].notif.dismiss();
+                    } catch (e) {}
                 }
             }
             transientPopups = [];
@@ -294,7 +311,9 @@ Singleton {
         const next = items.map(it => {
             if (it.popupVisible) {
                 changed = true;
-                return Object.assign({}, it, { popupVisible: false });
+                return Object.assign({}, it, {
+                    popupVisible: false
+                });
             }
             return it;
         });
@@ -307,7 +326,9 @@ Singleton {
         _recomputeRunningPopups();
         const target = items.find(it => it.id === id);
         if (target && target.notif) {
-            try { target.notif.dismiss(); } catch (e) {}
+            try {
+                target.notif.dismiss();
+            } catch (e) {}
         }
         items = items.filter(it => it.id !== id);
         _syncUnread();
@@ -324,7 +345,9 @@ Singleton {
         _recomputeRunningPopups();
         for (let i = 0; i < items.length; i++) {
             if (set[items[i].id] && items[i].notif) {
-                try { items[i].notif.dismiss(); } catch (e) {}
+                try {
+                    items[i].notif.dismiss();
+                } catch (e) {}
             }
         }
         items = items.filter(it => !set[it.id]);
@@ -337,7 +360,9 @@ Singleton {
         _popupTimers = ({});
         _hasRunningPopups = false;
         // Snapshot for 5s Undo (Penpot GUIDE / Data states)
-        _undoSnapshot = items.map(it => Object.assign({}, it, { popupVisible: false }));
+        _undoSnapshot = items.map(it => Object.assign({}, it, {
+                popupVisible: false
+            }));
         undoClearedCount = _undoSnapshot.length;
         undoTimer.restart();
         items = [];
@@ -392,19 +417,20 @@ Singleton {
     function isToday(ts) {
         const now = new Date();
         const d = new Date(ts);
-        return now.getFullYear() === d.getFullYear()
-            && now.getMonth() === d.getMonth()
-            && now.getDate() === d.getDate();
+        return now.getFullYear() === d.getFullYear() && now.getMonth() === d.getMonth() && now.getDate() === d.getDate();
     }
 
     function relativeTime(ts) {
         const _dep = timeTick; // reactive refresh every 30s
         const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-        if (sec < 60) return "Just now";
+        if (sec < 60)
+            return "Just now";
         const min = Math.floor(sec / 60);
-        if (min < 60) return min + "m ago";
+        if (min < 60)
+            return min + "m ago";
         const hr = Math.floor(min / 60);
-        if (hr < 24) return hr + "h ago";
+        if (hr < 24)
+            return hr + "h ago";
         return Math.floor(hr / 24) + "d ago";
     }
 
@@ -415,7 +441,9 @@ Singleton {
         onTriggered: {
             for (let i = 0; i < root._undoSnapshot.length; i++) {
                 if (root._undoSnapshot[i].notif) {
-                    try { root._undoSnapshot[i].notif.dismiss(); } catch (e) {}
+                    try {
+                        root._undoSnapshot[i].notif.dismiss();
+                    } catch (e) {}
                 }
             }
             root._undoSnapshot = [];
@@ -454,7 +482,9 @@ Singleton {
                     if (expSet[t.id]) {
                         transientChanged = true;
                         if (t.notif) {
-                            try { t.notif.dismiss(); } catch (e) {}
+                            try {
+                                t.notif.dismiss();
+                            } catch (e) {}
                         }
                     } else {
                         keptTransient.push(t);
@@ -467,7 +497,9 @@ Singleton {
                 const nextItems = root.items.map(it => {
                     if (expSet[it.id] && it.popupVisible) {
                         itemsChanged = true;
-                        return Object.assign({}, it, { popupVisible: false });
+                        return Object.assign({}, it, {
+                            popupVisible: false
+                        });
                     }
                     return it;
                 });
@@ -546,7 +578,9 @@ Singleton {
             // Freedesktop spec: transient notifications bypass server persistence; if banner is suppressed, drop immediately.
             if (isTransient && !showBanner) {
                 notif.tracked = false;
-                try { notif.dismiss(); } catch (e) {}
+                try {
+                    notif.dismiss();
+                } catch (e) {}
                 return;
             }
 
@@ -564,9 +598,7 @@ Singleton {
             // Penpot GUIDE / Interaction & timing: 5s normal, 8s long text, persistent critical (-1)
             const bodyStr = notif.body || "";
             const defaultMs = bodyStr.length > 90 ? 8000 : 5000;
-            const timeoutMs = isCritical
-                ? -1
-                : ((notif.expireTimeout > 0 && notif.expireTimeout <= 15000) ? notif.expireTimeout : defaultMs);
+            const timeoutMs = isCritical ? -1 : ((notif.expireTimeout > 0 && notif.expireTimeout <= 15000) ? notif.expireTimeout : defaultMs);
 
             // Normalize file-path icon vs image cleanly (fixes qrc:/home/... IconImage error)
             let iconStr = notif.appIcon || "";
@@ -595,7 +627,10 @@ Singleton {
             };
 
             if (showBanner && timeoutMs > 0) {
-                root._popupTimers[String(notif.id)] = { remainingMs: timeoutMs, hovered: false };
+                root._popupTimers[String(notif.id)] = {
+                    remainingMs: timeoutMs,
+                    hovered: false
+                };
                 root._recomputeRunningPopups();
             } else {
                 delete root._popupTimers[String(notif.id)];
@@ -615,7 +650,9 @@ Singleton {
                     for (let i = 0; i < dropped.length; i++) {
                         delete root._popupTimers[String(dropped[i].id)];
                         if (dropped[i].notif) {
-                            try { dropped[i].notif.dismiss(); } catch (e) {}
+                            try {
+                                dropped[i].notif.dismiss();
+                            } catch (e) {}
                         }
                     }
                     root._recomputeRunningPopups();

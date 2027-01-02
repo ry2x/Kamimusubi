@@ -11,7 +11,7 @@ Rectangle {
     property string mode: "output" // "output" | "input"
     property string query: ""
 
-    signal dismissed()
+    signal dismissed
 
     readonly property bool isInput: mode === "input"
     readonly property var currentDev: isInput ? Pipewire.defaultAudioSource : Pipewire.defaultAudioSink
@@ -213,9 +213,7 @@ Rectangle {
                     height: 48
                     verticalAlignment: Text.AlignVCenter
                     horizontalAlignment: Text.AlignHCenter
-                    text: root.allDevices.length === 0
-                        ? (root.isInput ? "No input devices" : "No output devices")
-                        : "No matching devices"
+                    text: root.allDevices.length === 0 ? (root.isInput ? "No input devices" : "No output devices") : "No matching devices"
                     font.family: Theme.fontJp
                     font.pixelSize: 12
                     color: Theme.fgMuted
@@ -232,11 +230,13 @@ Rectangle {
                         width: devCol.width
                         height: 56
                         radius: 8
-                        color: isDefault
-                            ? Theme.activeSurface
-                            : (dRowMa.pressed ? Theme.pressedSurface : (dRowMa.containsMouse ? Theme.hoverSurface : "transparent"))
+                        color: isDefault ? Theme.activeSurface : (dRowMa.pressed ? Theme.pressedSurface : (dRowMa.containsMouse ? Theme.hoverSurface : "transparent"))
 
-                        Behavior on color { ColorAnimation { duration: 100 } }
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: 100
+                            }
+                        }
 
                         Row {
                             anchors.fill: parent

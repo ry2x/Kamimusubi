@@ -45,8 +45,8 @@ Singleton {
     property bool _verifyingMutation: false
     property bool _clearModalPendingClose: false
 
-    signal clearSucceeded()
-    signal copySucceeded()
+    signal clearSucceeded
+    signal copySucceeded
 
     function formatBytes(bytes) {
         if (bytes < 1024)
@@ -62,10 +62,15 @@ Singleton {
         let len = 0;
         for (let i = 0; i < str.length; i++) {
             const c = str.charCodeAt(i);
-            if (c < 0x80) len += 1;
-            else if (c < 0x800) len += 2;
-            else if (c >= 0xd800 && c <= 0xdbff) { len += 4; i++; }
-            else len += 3;
+            if (c < 0x80)
+                len += 1;
+            else if (c < 0x800)
+                len += 2;
+            else if (c >= 0xd800 && c <= 0xdbff) {
+                len += 4;
+                i++;
+            } else
+                len += 3;
         }
         return len;
     }
@@ -76,8 +81,7 @@ Singleton {
             return "Plain text";
         if (/^https?:\/\/\S+$/i.test(t))
             return "Text · web address";
-        if (/^(?:sudo\s+)?(?:wl-copy|wl-paste|cliphist|hyprctl|systemctl|pacman|yay|paru|git|docker|npm|pnpm|cargo|python3?|bash|sh|curl|ssh|rg|fd|nvim|qs|mikahayahi)\b/.test(t)
-            || (/^[a-z0-9._-]+\s+--?[a-z0-9]/i.test(t) && t.indexOf("\n") < 0)) {
+        if (/^(?:sudo\s+)?(?:wl-copy|wl-paste|cliphist|hyprctl|systemctl|pacman|yay|paru|git|docker|npm|pnpm|cargo|python3?|bash|sh|curl|ssh|rg|fd|nvim|qs|mikahayahi)\b/.test(t) || (/^[a-z0-9._-]+\s+--?[a-z0-9]/i.test(t) && t.indexOf("\n") < 0)) {
             return "Text · command";
         }
         return "Plain text";
@@ -196,24 +200,7 @@ Singleton {
             return;
         if (thumbProc.running)
             thumbProc.running = false;
-        thumbProc.command = [
-            "bash", "-c",
-            "dir=\"$1\"; shift; mkdir -p \"$dir\"; " +
-            "for id in \"$@\"; do " +
-            "  out=\"$dir/$id.webp\"; " +
-            "  if [ -s \"$out\" ]; then printf '%s\\t%s\\n' \"$id\" \"$out\"; continue; fi; " +
-            "  if command -v vipsthumbnail >/dev/null 2>&1; then " +
-            "    if cliphist decode \"$id\" 2>/dev/null | vipsthumbnail stdin -s 72x72 --smartcrop centre -o \"${out}[Q=80]\" 2>/dev/null && [ -s \"$out\" ]; then " +
-            "      printf '%s\\t%s\\n' \"$id\" \"$out\"; continue; " +
-            "    fi; " +
-            "  fi; " +
-            "  fb=\"$dir/$id.img\"; " +
-            "  if cliphist decode \"$id\" > \"$fb\" 2>/dev/null && [ -s \"$fb\" ]; then " +
-            "    printf '%s\\t%s\\n' \"$id\" \"$fb\"; " +
-            "  fi; " +
-            "done",
-            "--", thumbDir
-        ].concat(ids);
+        thumbProc.command = ["bash", "-c", "dir=\"$1\"; shift; mkdir -p \"$dir\"; " + "for id in \"$@\"; do " + "  out=\"$dir/$id.webp\"; " + "  if [ -s \"$out\" ]; then printf '%s\\t%s\\n' \"$id\" \"$out\"; continue; fi; " + "  if command -v vipsthumbnail >/dev/null 2>&1; then " + "    if cliphist decode \"$id\" 2>/dev/null | vipsthumbnail stdin -s 72x72 --smartcrop centre -o \"${out}[Q=80]\" 2>/dev/null && [ -s \"$out\" ]; then " + "      printf '%s\\t%s\\n' \"$id\" \"$out\"; continue; " + "    fi; " + "  fi; " + "  fb=\"$dir/$id.img\"; " + "  if cliphist decode \"$id\" > \"$fb\" 2>/dev/null && [ -s \"$fb\" ]; then " + "    printf '%s\\t%s\\n' \"$id\" \"$fb\"; " + "  fi; " + "done", "--", thumbDir].concat(ids);
         thumbProc.running = true;
     }
 
@@ -241,11 +228,7 @@ Singleton {
                 decodeImgProc.running = false;
             decodeImgProc.targetId = entry.id;
             decodeImgProc.targetPath = outPath;
-            decodeImgProc.command = [
-                "bash", "-c",
-                "mkdir -p \"$1\" && cliphist decode \"$2\" > \"$3\"",
-                "--", previewDir, entry.id, outPath
-            ];
+            decodeImgProc.command = ["bash", "-c", "mkdir -p \"$1\" && cliphist decode \"$2\" > \"$3\"", "--", previewDir, entry.id, outPath];
             decodeImgProc.running = true;
         } else {
             previewImagePath = "";
@@ -262,11 +245,7 @@ Singleton {
             return;
         copyError = "";
         copyInFlight = true;
-        copyProc.command = [
-            "bash", "-c",
-            "set -o pipefail; cliphist decode \"$1\" | wl-copy",
-            "--", entry.id
-        ];
+        copyProc.command = ["bash", "-c", "set -o pipefail; cliphist decode \"$1\" | wl-copy", "--", entry.id];
         copyProc.running = true;
     }
 
@@ -277,11 +256,7 @@ Singleton {
         deleteInFlight = true;
         pendingDeleteId = entry.id;
         delProc.targetId = entry.id;
-        delProc.command = [
-            "bash", "-c",
-            "printf '%s\\n' \"$1\" | cliphist delete",
-            "--", entry.raw
-        ];
+        delProc.command = ["bash", "-c", "printf '%s\\n' \"$1\" | cliphist delete", "--", entry.raw];
         delProc.running = true;
     }
 

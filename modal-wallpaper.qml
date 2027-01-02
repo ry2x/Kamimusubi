@@ -11,8 +11,7 @@ ShellRoot {
     id: root
 
     function resolveScreen() {
-        const wanted = Quickshell.env("KAMIMUSUBI_MONITOR")
-            || (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "");
+        const wanted = Quickshell.env("KAMIMUSUBI_MONITOR") || (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "");
         const screens = Quickshell.screens;
         if (wanted && screens) {
             for (let i = 0; i < screens.length; i++) {
@@ -24,15 +23,7 @@ ShellRoot {
     }
 
     readonly property var targetScreen: resolveScreen()
-    readonly property bool readyToQuit: !ShellState.isPanelOpen("wallpaper")
-        && !WallpaperService.pickingFolder
-        && !WallpaperService.pickingFile
-        && !WallpaperService.reopeningAfterPick
-        && !WallpaperService.hasPendingPickImport
-        && !WallpaperService.applying
-        && WallpaperService.queuedApplyId.length === 0
-        && !WallpaperService.importing
-        && !Config.saving
+    readonly property bool readyToQuit: !ShellState.isPanelOpen("wallpaper") && !WallpaperService.pickingFolder && !WallpaperService.pickingFile && !WallpaperService.reopeningAfterPick && !WallpaperService.hasPendingPickImport && !WallpaperService.applying && WallpaperService.queuedApplyId.length === 0 && !WallpaperService.importing && !Config.saving
 
     onReadyToQuitChanged: {
         if (readyToQuit)

@@ -15,8 +15,7 @@ Singleton {
     property bool standaloneModal: false
     property string _observedLock: "unlocked"
     property string _lockError: ""
-    readonly property string lockStatus: _observedLock === "locked" || _observedLock === "fallback"
-        ? _observedLock : (_lockError || (lockRequest.running ? "starting" : _observedLock))
+    readonly property string lockStatus: _observedLock === "locked" || _observedLock === "fallback" ? _observedLock : (_lockError || (lockRequest.running ? "starting" : _observedLock))
     // Suppress banners from the start of the request, including during fallback.
     property bool locked: lockRequest.running || _observedLock !== "unlocked"
 
@@ -104,14 +103,7 @@ Singleton {
 
     function _launchModal(name, screenName) {
         modalProc.modalName = name;
-        modalProc.command = [
-            "env",
-            "QSG_RHI_BACKEND=" + (Quickshell.env("QSG_RHI_BACKEND") || "vulkan"),
-            "QSG_RENDER_LOOP=" + (Quickshell.env("QSG_RENDER_LOOP") || "basic"),
-            "MALLOC_CONF=narenas:2,dirty_decay_ms:500,muzzy_decay_ms:500",
-            "KAMIMUSUBI_MONITOR=" + (screenName || ""),
-            "/usr/bin/qs", "-p", Quickshell.shellPath("modal-" + name + ".qml")
-        ];
+        modalProc.command = ["env", "QSG_RHI_BACKEND=" + (Quickshell.env("QSG_RHI_BACKEND") || "vulkan"), "QSG_RENDER_LOOP=" + (Quickshell.env("QSG_RENDER_LOOP") || "basic"), "MALLOC_CONF=narenas:2,dirty_decay_ms:500,muzzy_decay_ms:500", "KAMIMUSUBI_MONITOR=" + (screenName || ""), "/usr/bin/qs", "-p", Quickshell.shellPath("modal-" + name + ".qml")];
         modalProc.running = true;
     }
 
@@ -151,7 +143,8 @@ Singleton {
     property var barWindows: []
 
     function registerBarWindow(win) {
-        if (!win) return;
+        if (!win)
+            return;
         const next = barWindows.filter(w => w && w !== win);
         next.push(win);
         barWindows = next;
@@ -164,7 +157,8 @@ Singleton {
     function focusGrabWindows(ownWindows) {
         const list = [];
         for (let i = 0; i < ownWindows.length; i++) {
-            if (ownWindows[i]) list.push(ownWindows[i]);
+            if (ownWindows[i])
+                list.push(ownWindows[i]);
         }
         for (let j = 0; j < barWindows.length; j++) {
             if (barWindows[j] && list.indexOf(barWindows[j]) < 0)
@@ -199,18 +193,24 @@ Singleton {
     property string _queuedCaffeineMode: ""
     readonly property bool caffeineActive: caffeineMode !== "inactive"
     readonly property string caffeineLabel: {
-        if (caffeineMode === "active") return "Active";
-        if (caffeineMode === "remote") return "Remote";
+        if (caffeineMode === "active")
+            return "Active";
+        if (caffeineMode === "remote")
+            return "Remote";
         return "Inactive";
     }
     readonly property string caffeineIcon: {
-        if (caffeineMode === "active") return "coffee";
-        if (caffeineMode === "remote") return "server";
+        if (caffeineMode === "active")
+            return "coffee";
+        if (caffeineMode === "remote")
+            return "server";
         return "moon";
     }
     readonly property string caffeineDescription: {
-        if (caffeineMode === "active") return "Keep display awake · no auto-sleep";
-        if (caffeineMode === "remote") return "Allow display off · no auto-sleep";
+        if (caffeineMode === "active")
+            return "Keep display awake · no auto-sleep";
+        if (caffeineMode === "remote")
+            return "Allow display off · no auto-sleep";
         return "Default display & sleep behavior";
     }
 
@@ -238,35 +238,14 @@ Singleton {
             return;
         }
         _queuedCaffeineMode = "";
-        caffeineApplyProc.command = [
-            "bash", "-c",
-            "mode=\"$1\"; path=\"$2\"; mkdir -p \"$(dirname \"$path\")\"; " +
-            "tmp=\"$path.tmp.$$\"; printf '%s\\n' \"$mode\" > \"$tmp\" && mv -f \"$tmp\" \"$path\"; " +
-            "if [ \"$mode\" = 'active' ]; then " +
-            "  systemctl --user stop hypridle.service 2>/dev/null || true; " +
-            "else " +
-            "  systemctl --user start hypridle.service 2>/dev/null || true; " +
-            "fi",
-            "--", mode, Config.caffeineStatePath
-        ];
+        caffeineApplyProc.command = ["bash", "-c", "mode=\"$1\"; path=\"$2\"; mkdir -p \"$(dirname \"$path\")\"; " + "tmp=\"$path.tmp.$$\"; printf '%s\\n' \"$mode\" > \"$tmp\" && mv -f \"$tmp\" \"$path\"; " + "if [ \"$mode\" = 'active' ]; then " + "  systemctl --user stop hypridle.service 2>/dev/null || true; " + "else " + "  systemctl --user start hypridle.service 2>/dev/null || true; " + "fi", "--", mode, Config.caffeineStatePath];
         caffeineApplyProc.running = true;
     }
 
     Process {
         id: caffeineInitProc
         running: false
-        command: [
-            "bash", "-c",
-            "path=\"$1\"; " +
-            "if [ -s \"$path\" ]; then " +
-            "  tr -d '[:space:]' < \"$path\"; " +
-            "elif systemctl --user is-active --quiet hypridle.service 2>/dev/null; then " +
-            "  printf 'inactive'; " +
-            "else " +
-            "  printf 'active'; " +
-            "fi",
-            "--", Config.caffeineStatePath
-        ]
+        command: ["bash", "-c", "path=\"$1\"; " + "if [ -s \"$path\" ]; then " + "  tr -d '[:space:]' < \"$path\"; " + "elif systemctl --user is-active --quiet hypridle.service 2>/dev/null; then " + "  printf 'inactive'; " + "else " + "  printf 'active'; " + "fi", "--", Config.caffeineStatePath]
         stdout: StdioCollector {
             onStreamFinished: {
                 const val = this.text.trim();
@@ -469,7 +448,10 @@ Singleton {
             panelScreenName = targetScreen;
             activePanel = name;
             if (modalProc.running) {
-                _pendingModal = { name: name, screen: targetScreen };
+                _pendingModal = {
+                    name: name,
+                    screen: targetScreen
+                };
                 modalProc.running = false;
             } else {
                 _launchModal(name, targetScreen);

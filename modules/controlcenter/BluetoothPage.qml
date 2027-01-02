@@ -8,7 +8,7 @@ import "../common"
 Column {
     id: root
 
-    signal back()
+    signal back
 
     readonly property var adapter: ConnectivityService.adapter
     readonly property bool btEnabled: ConnectivityService.btEnabled
@@ -112,7 +112,11 @@ Column {
                     height: 20
                     radius: 10
                     color: "#ffffff"
-                    Behavior on x { NumberAnimation { duration: 120 } }
+                    Behavior on x {
+                        NumberAnimation {
+                            duration: 120
+                        }
+                    }
                 }
             }
         }
@@ -123,7 +127,8 @@ Column {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: if (root.adapter) root.adapter.enabled = !root.adapter.enabled
+            onClicked: if (root.adapter)
+                root.adapter.enabled = !root.adapter.enabled
         }
     }
 
@@ -179,9 +184,7 @@ Column {
                     }
 
                     Text {
-                        text: connectedDevice.modelData.batteryAvailable
-                            ? ("Connected · Battery " + Math.round(connectedDevice.modelData.battery * 100) + "%")
-                            : "Connected"
+                        text: connectedDevice.modelData.batteryAvailable ? ("Connected · Battery " + Math.round(connectedDevice.modelData.battery * 100) + "%") : "Connected"
                         font.family: Theme.fontJp
                         font.pixelSize: 11
                         color: Theme.accentSubtle
@@ -378,7 +381,8 @@ Column {
                     duration: 900
                     loops: Animation.Infinite
                     running: btScanLoader.visible
-                    onRunningChanged: if (!running) btScanLoader.rotation = 0
+                    onRunningChanged: if (!running)
+                        btScanLoader.rotation = 0
                 }
             }
 

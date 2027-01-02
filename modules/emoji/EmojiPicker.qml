@@ -44,7 +44,11 @@ PanelWindow {
                 emojiRowIndices.push(rowIdx);
                 for (let c = 0; c < slice.length; c++) {
                     flat.push(slice[c]);
-                    flatToPos.push({ rowIdx: rowIdx, emojiRowPos: emojiRowIndices.length - 1, col: c });
+                    flatToPos.push({
+                        rowIdx: rowIdx,
+                        emojiRowPos: emojiRowIndices.length - 1,
+                        col: c
+                    });
                 }
                 rows.push({
                     type: "row",
@@ -79,9 +83,7 @@ PanelWindow {
 
     readonly property var flatItems: (viewModel && viewModel.flat) ? viewModel.flat : []
     readonly property bool hasResults: flatItems.length > 0
-    readonly property var selectedEntry: (selectedFlatIndex >= 0 && selectedFlatIndex < flatItems.length)
-        ? flatItems[selectedFlatIndex]
-        : null
+    readonly property var selectedEntry: (selectedFlatIndex >= 0 && selectedFlatIndex < flatItems.length) ? flatItems[selectedFlatIndex] : null
 
     function ensureSelectionVisible(flatIdx) {
         const pos = viewModel.flatToPos[flatIdx];
@@ -209,8 +211,20 @@ PanelWindow {
 
         ParallelAnimation {
             id: enterAnim
-            NumberAnimation { target: outerPanel; property: "opacity"; to: 1.0; duration: 140; easing.type: Easing.OutCubic }
-            NumberAnimation { target: outerPanel; property: "scale"; to: 1.0; duration: 160; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                target: outerPanel
+                property: "opacity"
+                to: 1.0
+                duration: 140
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: outerPanel
+                property: "scale"
+                to: 1.0
+                duration: 160
+                easing.type: Easing.OutCubic
+            }
         }
 
         // ============================================================
@@ -271,7 +285,11 @@ PanelWindow {
                 border.width: 1.5
                 border.color: searchInput.activeFocus ? Theme.focusRing : Theme.cardBorder
 
-                Behavior on border.color { ColorAnimation { duration: 120 } }
+                Behavior on border.color {
+                    ColorAnimation {
+                        duration: 120
+                    }
+                }
 
                 MouseArea {
                     anchors.fill: parent
@@ -322,8 +340,16 @@ PanelWindow {
                             id: caretBlink
                             running: customCaret.visible
                             loops: Animation.Infinite
-                            NumberAnimation { from: 1.0; to: 1.0; duration: 530 }
-                            NumberAnimation { from: 0.0; to: 0.0; duration: 530 }
+                            NumberAnimation {
+                                from: 1.0
+                                to: 1.0
+                                duration: 530
+                            }
+                            NumberAnimation {
+                                from: 0.0
+                                to: 0.0
+                                duration: 530
+                            }
                         }
 
                         Connections {
@@ -414,11 +440,13 @@ PanelWindow {
                     width: 32
                     height: 32
                     radius: 8
-                    color: clearSearchMa.pressed
-                        ? Theme.pressedSurface
-                        : (clearSearchMa.containsMouse ? Theme.hoverSurface : "transparent")
+                    color: clearSearchMa.pressed ? Theme.pressedSurface : (clearSearchMa.containsMouse ? Theme.hoverSurface : "transparent")
 
-                    Behavior on color { ColorAnimation { duration: 100 } }
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: 100
+                        }
+                    }
 
                     LucideIcon {
                         anchors.centerIn: parent
@@ -445,11 +473,13 @@ PanelWindow {
                 width: 36
                 height: 36
                 radius: 10
-                color: closeMa.pressed
-                    ? Theme.pressedSurface
-                    : (closeMa.containsMouse ? Theme.hoverSurface : "transparent")
+                color: closeMa.pressed ? Theme.pressedSurface : (closeMa.containsMouse ? Theme.hoverSurface : "transparent")
 
-                Behavior on color { ColorAnimation { duration: 100 } }
+                Behavior on color {
+                    ColorAnimation {
+                        duration: 100
+                    }
+                }
 
                 LucideIcon {
                     anchors.centerIn: parent
@@ -518,21 +548,19 @@ PanelWindow {
                             width: 44
                             height: 36
                             radius: 9
-                            color: activeTab
-                                ? Theme.bgControl
-                                : (catMa.pressed
-                                    ? Theme.pressedSurface
-                                    : (catMa.containsMouse ? Theme.hoverSurface : "transparent"))
+                            color: activeTab ? Theme.bgControl : (catMa.pressed ? Theme.pressedSurface : (catMa.containsMouse ? Theme.hoverSurface : "transparent"))
 
-                            Behavior on color { ColorAnimation { duration: 110 } }
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: 110
+                                }
+                            }
 
                             LucideIcon {
                                 anchors.centerIn: parent
                                 name: modelData.icon
                                 size: 20
-                                color: activeTab
-                                    ? Theme.accentSubtle
-                                    : (catMa.containsMouse ? Theme.fg : Theme.fgMuted)
+                                color: activeTab ? Theme.accentSubtle : (catMa.containsMouse ? Theme.fg : Theme.fgMuted)
                             }
 
                             MouseArea {
@@ -633,11 +661,7 @@ PanelWindow {
                                     width: 46
                                     height: 46
                                     radius: 10
-                                    color: isSelected
-                                        ? Theme.bgControl
-                                        : (cellMa.pressed
-                                            ? Theme.pressedSurface
-                                            : (cellMa.containsMouse ? Theme.hoverSurface : "transparent"))
+                                    color: isSelected ? Theme.bgControl : (cellMa.pressed ? Theme.pressedSurface : (cellMa.containsMouse ? Theme.hoverSurface : "transparent"))
                                     border.width: isSelected ? 1.5 : 0
                                     border.color: isSelected ? Theme.focusRing : "transparent"
 
@@ -703,7 +727,10 @@ PanelWindow {
                         color: Theme.fgMuted
                     }
 
-                    Item { width: 1; height: 6 }
+                    Item {
+                        width: 1
+                        height: 6
+                    }
 
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -723,7 +750,10 @@ PanelWindow {
                         color: Theme.fgMuted
                     }
 
-                    Item { width: 1; height: 12 }
+                    Item {
+                        width: 1
+                        height: 12
+                    }
 
                     Rectangle {
                         id: clearBtn
@@ -731,11 +761,13 @@ PanelWindow {
                         width: 132
                         height: 38
                         radius: 10
-                        color: clearResetMa.pressed
-                            ? Theme.pressedSurface
-                            : (clearResetMa.containsMouse ? Theme.blend(Theme.bgControl, Theme.fg, 0.08) : Theme.bgControl)
+                        color: clearResetMa.pressed ? Theme.pressedSurface : (clearResetMa.containsMouse ? Theme.blend(Theme.bgControl, Theme.fg, 0.08) : Theme.bgControl)
 
-                        Behavior on color { ColorAnimation { duration: 100 } }
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: 100
+                            }
+                        }
 
                         Text {
                             anchors.centerIn: parent
@@ -859,12 +891,14 @@ PanelWindow {
                         anchors.rightMargin: 16
                         height: 46
                         radius: 10
-                        color: copyMa.pressed
-                            ? Theme.withAlpha(Theme.accent, 0.80)
-                            : (copyMa.containsMouse ? Theme.blend(Theme.accent, Theme.fg, 0.10) : Theme.accent)
+                        color: copyMa.pressed ? Theme.withAlpha(Theme.accent, 0.80) : (copyMa.containsMouse ? Theme.blend(Theme.accent, Theme.fg, 0.10) : Theme.accent)
                         opacity: EmojiService.copyInFlight ? 0.72 : 1.0
 
-                        Behavior on color { ColorAnimation { duration: 100 } }
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: 100
+                            }
+                        }
 
                         Row {
                             anchors.centerIn: parent
@@ -949,42 +983,6 @@ PanelWindow {
             anchors.rightMargin: 24
             height: 26
 
-            component ShortcutHint: Row {
-                id: hintRoot
-                property string keyText: ""
-                property string labelText: ""
-                property int keyWidth: 38
-                spacing: 8
-
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: hintRoot.keyWidth
-                    height: 24
-                    radius: 6
-                    color: Theme.bgElevated
-                    border.width: 1
-                    border.color: Theme.border
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: hintRoot.keyText
-                        font.family: Theme.fontUi
-                        font.pixelSize: 12
-                        font.weight: Font.DemiBold
-                        color: Theme.fg
-                    }
-                }
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: hintRoot.labelText
-                    font.family: Theme.fontUi
-                    font.pixelSize: 12
-                    font.weight: Font.Medium
-                    color: Theme.fgMuted
-                }
-            }
-
             Row {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
@@ -1018,6 +1016,42 @@ PanelWindow {
                 keyWidth: 38
                 labelText: "Close"
             }
+        }
+    }
+
+    component ShortcutHint: Row {
+        id: hintRoot
+        property string keyText: ""
+        property string labelText: ""
+        property int keyWidth: 38
+        spacing: 8
+
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: hintRoot.keyWidth
+            height: 24
+            radius: 6
+            color: Theme.bgElevated
+            border.width: 1
+            border.color: Theme.border
+
+            Text {
+                anchors.centerIn: parent
+                text: hintRoot.keyText
+                font.family: Theme.fontUi
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+                color: Theme.fg
+            }
+        }
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: hintRoot.labelText
+            font.family: Theme.fontUi
+            font.pixelSize: 12
+            font.weight: Font.Medium
+            color: Theme.fgMuted
         }
     }
 }

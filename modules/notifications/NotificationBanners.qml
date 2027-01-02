@@ -40,7 +40,9 @@ PanelWindow {
                 }
             }
             if (existingIdx < 0) {
-                bannerModel.insert(Math.min(i, bannerModel.count), { notifId: id });
+                bannerModel.insert(Math.min(i, bannerModel.count), {
+                    notifId: id
+                });
             } else if (existingIdx !== i) {
                 bannerModel.move(existingIdx, Math.min(i, bannerModel.count - 1), 1);
             }

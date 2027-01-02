@@ -8,7 +8,7 @@ import "../common"
 Rectangle {
     id: root
 
-    signal dismissed()
+    signal dismissed
 
     width: 300
     height: contentCol.implicitHeight + 24
@@ -43,9 +43,18 @@ Rectangle {
 
         Repeater {
             model: [
-                { id: "manual", label: "Until turned off" },
-                { id: "1h", label: "For 1 hour" },
-                { id: "tomorrow", label: "Until tomorrow, 07:00" }
+                {
+                    id: "manual",
+                    label: "Until turned off"
+                },
+                {
+                    id: "1h",
+                    label: "For 1 hour"
+                },
+                {
+                    id: "tomorrow",
+                    label: "Until tomorrow, 07:00"
+                }
             ]
 
             delegate: Rectangle {
@@ -56,9 +65,7 @@ Rectangle {
                 width: contentCol.width
                 height: 44
                 radius: 10
-                color: selected
-                    ? Theme.activeSurface
-                    : (optMa.pressed ? Theme.pressedSurface : (optMa.containsMouse ? Theme.hoverSurface : "transparent"))
+                color: selected ? Theme.activeSurface : (optMa.pressed ? Theme.pressedSurface : (optMa.containsMouse ? Theme.hoverSurface : "transparent"))
 
                 Row {
                     anchors.fill: parent

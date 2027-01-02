@@ -13,7 +13,12 @@ Singleton {
     property var monitorState: ({})
 
     function infoFor(monitorName) {
-        return monitorState[monitorName] || { visible: isScrollingLayout, current: 0, total: 0, activeTitle: "" };
+        return monitorState[monitorName] || {
+            visible: isScrollingLayout,
+            current: 0,
+            total: 0,
+            activeTitle: ""
+        };
     }
 
     function toggleOverview(monitorName) {
@@ -59,24 +64,30 @@ Singleton {
                 try {
                     const clients = JSON.parse(this.text);
                     const next = {};
-                    const activeAddr = Hyprland.activeToplevel && Hyprland.activeToplevel.address
-                        ? ("0x" + Hyprland.activeToplevel.address.replace(/^0x/, ""))
-                        : "";
+                    const activeAddr = Hyprland.activeToplevel && Hyprland.activeToplevel.address ? ("0x" + Hyprland.activeToplevel.address.replace(/^0x/, "")) : "";
                     const mons = Hyprland.monitors.values;
 
                     for (let i = 0; i < mons.length; i++) {
                         const mon = mons[i];
                         const ws = mon.activeWorkspace;
                         if (!ws || !root.isScrollingLayout) {
-                            next[mon.name] = { visible: false, current: 0, total: 0, activeTitle: "" };
+                            next[mon.name] = {
+                                visible: false,
+                                current: 0,
+                                total: 0,
+                                activeTitle: ""
+                            };
                             continue;
                         }
-                        const wsClients = clients
-                            .filter(c => c.workspace && c.workspace.id === ws.id && !c.floating && c.mapped)
-                            .sort((a, b) => (a.at[0] - b.at[0]) || (a.at[1] - b.at[1]));
+                        const wsClients = clients.filter(c => c.workspace && c.workspace.id === ws.id && !c.floating && c.mapped).sort((a, b) => (a.at[0] - b.at[0]) || (a.at[1] - b.at[1]));
 
                         if (wsClients.length === 0) {
-                            next[mon.name] = { visible: true, current: 0, total: 0, activeTitle: "" };
+                            next[mon.name] = {
+                                visible: true,
+                                current: 0,
+                                total: 0,
+                                activeTitle: ""
+                            };
                             continue;
                         }
                         let idx = -1;
@@ -116,12 +127,7 @@ Singleton {
                     layoutProc.running = true;
                 return;
             }
-            if (name === "workspace" || name === "workspacev2" ||
-                name === "focusedmon" || name === "focusedmonv2" ||
-                name === "activewindow" || name === "activewindowv2" ||
-                name === "openwindow" || name === "closewindow" ||
-                name === "movewindow" || name === "movewindowv2" ||
-                name === "changefloatingmode") {
+            if (name === "workspace" || name === "workspacev2" || name === "focusedmon" || name === "focusedmonv2" || name === "activewindow" || name === "activewindowv2" || name === "openwindow" || name === "closewindow" || name === "movewindow" || name === "movewindowv2" || name === "changefloatingmode") {
                 root.refresh();
             }
         }

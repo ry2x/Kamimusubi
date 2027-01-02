@@ -66,10 +66,22 @@ Singleton {
     // Ported & extended from Rystal-shell config.json schema
     // ============================================================
     readonly property var defaultWorldClocks: [
-        { label: "London", tz: "Europe/London" },
-        { label: "Brisbane", tz: "Australia/Brisbane" },
-        { label: "New York", tz: "America/New_York" },
-        { label: "Los Angeles", tz: "America/Los_Angeles" }
+        {
+            label: "London",
+            tz: "Europe/London"
+        },
+        {
+            label: "Brisbane",
+            tz: "Australia/Brisbane"
+        },
+        {
+            label: "New York",
+            tz: "America/New_York"
+        },
+        {
+            label: "Los Angeles",
+            tz: "America/Los_Angeles"
+        }
     ]
 
     property string brightnessBackend: _defaults.brightnessBackend // "auto" | "ddcutil" | "brightnessctl"
@@ -162,42 +174,42 @@ Singleton {
     }
 
     readonly property var _defaults: ({
-        brightnessBackend: "auto",
-        batteryShow: "auto",
-        weatherLocation: Quickshell.env("KAMIMUSUBI_WEATHER_LOCATION") || "",
-        notificationsMaxCount: 30,
-        notificationsShowBanners: true,
-        notificationsPlaySounds: true,
-        notificationsAllowCriticalInDnd: false,
-        notificationsMutedApps: [],
-        appAudioControl: "pavucontrol",
-        appBluetoothSettings: "blueman-manager",
-        appWifiSettings: "nm-connection-editor",
-        appUpdateManager: "kitty --title PacUpdate par_tui",
-        appSystemMonitor: "missioncenter",
-        appConfigEditor: "kitty -e nvim",
-        appGtkSettings: "nwg-look",
-        appQtSettings: "qt6ct",
-        worldClocks: defaultWorldClocks,
-        recorderSavePath: homeDir + "/Videos/recordings",
-        recorderFilenameFormat: "recording_%Y-%m-%d_%H.%M.%S.mp4",
-        recorderRecordAudio: true,
-        recorderAudioSource: "system",
-        profileAvatarPath: homeDir + "/.face",
-        profileHandle: "",
-        profileOs: "",
-        wallpaperDir: wallpaperDirOverride || (homeDir + "/Pictures/Wallpapers"),
-        wallpaperAutoRandom: false,
-        wallpaperIntervalMinutes: 60,
-        _configWallpaperTransition: "random",
-        _configWallpaperTransitionDurationMs: 0,
-        lockLiveWallpaper: true,
-        lockLiveWallpaperIdleSeconds: 30,
-        lockQuoteIcon: "\u{F0674}",
-        lockQuoteTitle: "The Only Neat Thing To Do",
-        lockQuoteSubtitle: "The Starry Rift",
-        remoteOutputName: "RMT-1"
-    })
+            brightnessBackend: "auto",
+            batteryShow: "auto",
+            weatherLocation: Quickshell.env("KAMIMUSUBI_WEATHER_LOCATION") || "",
+            notificationsMaxCount: 30,
+            notificationsShowBanners: true,
+            notificationsPlaySounds: true,
+            notificationsAllowCriticalInDnd: false,
+            notificationsMutedApps: [],
+            appAudioControl: "pavucontrol",
+            appBluetoothSettings: "blueman-manager",
+            appWifiSettings: "nm-connection-editor",
+            appUpdateManager: "kitty --title PacUpdate par_tui",
+            appSystemMonitor: "missioncenter",
+            appConfigEditor: "kitty -e nvim",
+            appGtkSettings: "nwg-look",
+            appQtSettings: "qt6ct",
+            worldClocks: defaultWorldClocks,
+            recorderSavePath: homeDir + "/Videos/recordings",
+            recorderFilenameFormat: "recording_%Y-%m-%d_%H.%M.%S.mp4",
+            recorderRecordAudio: true,
+            recorderAudioSource: "system",
+            profileAvatarPath: homeDir + "/.face",
+            profileHandle: "",
+            profileOs: "",
+            wallpaperDir: wallpaperDirOverride || (homeDir + "/Pictures/Wallpapers"),
+            wallpaperAutoRandom: false,
+            wallpaperIntervalMinutes: 60,
+            _configWallpaperTransition: "random",
+            _configWallpaperTransitionDurationMs: 0,
+            lockLiveWallpaper: true,
+            lockLiveWallpaperIdleSeconds: 30,
+            lockQuoteIcon: "\u{F0674}",
+            lockQuoteTitle: "The Only Neat Thing To Do",
+            lockQuoteSubtitle: "The Starry Rift",
+            remoteOutputName: "RMT-1"
+        })
 
     signal loadFinished(bool success)
 
@@ -284,8 +296,7 @@ Singleton {
                 const parsedClocks = [];
                 for (let i = 0; i < data.worldClocks.length && parsedClocks.length < 8; i++) {
                     const entry = data.worldClocks[i];
-                    if (entry && typeof entry.label === "string" && typeof entry.tz === "string"
-                        && entry.label.trim().length > 0 && entry.tz.trim().length > 0) {
+                    if (entry && typeof entry.label === "string" && typeof entry.tz === "string" && entry.label.trim().length > 0 && entry.tz.trim().length > 0) {
                         parsedClocks.push({
                             label: entry.label.trim(),
                             tz: entry.tz.trim()
@@ -412,8 +423,7 @@ Singleton {
         const patch = {};
         if (!wallpaperDirOverride && typeof opts.directory === "string" && opts.directory.trim()) {
             wallpaperDir = expandPath(opts.directory);
-            patch.directory = (homeDir && wallpaperDir.startsWith(homeDir + "/"))
-                ? ("~" + wallpaperDir.slice(homeDir.length)) : wallpaperDir;
+            patch.directory = (homeDir && wallpaperDir.startsWith(homeDir + "/")) ? ("~" + wallpaperDir.slice(homeDir.length)) : wallpaperDir;
         }
         if (typeof opts.autoRandom === "boolean") {
             wallpaperAutoRandom = opts.autoRandom;
@@ -452,12 +462,7 @@ Singleton {
             return;
         const payload = JSON.stringify(_queuedTransitionPayload);
         _queuedTransitionPayload = null;
-        saveTransitionProc.command = [
-            "bash", "-c",
-            "path=\"$1\"; body=\"$2\"; mkdir -p \"$(dirname \"$path\")\"; " +
-            "tmp=\"$path.tmp.$$\"; printf '%s\\n' \"$body\" > \"$tmp\" && mv -f \"$tmp\" \"$path\"",
-            "--", root.wallpaperTransitionStatePath, payload
-        ];
+        saveTransitionProc.command = ["bash", "-c", "path=\"$1\"; body=\"$2\"; mkdir -p \"$(dirname \"$path\")\"; " + "tmp=\"$path.tmp.$$\"; printf '%s\\n' \"$body\" > \"$tmp\" && mv -f \"$tmp\" \"$path\"", "--", root.wallpaperTransitionStatePath, payload];
         saveTransitionProc.running = true;
     }
 
@@ -498,10 +503,7 @@ Singleton {
         saveFailed = false;
         _writing = _pendingPatches;
         _pendingPatches = ({});
-        saveConfigProc.command = [
-            root.cli, "__config-patch", "--",
-            configPath, JSON.stringify(_writing)
-        ];
+        saveConfigProc.command = [root.cli, "__config-patch", "--", configPath, JSON.stringify(_writing)];
         saveConfigProc.running = true;
     }
 

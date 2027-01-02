@@ -77,26 +77,7 @@ Singleton {
         const fmt = Config.recorderFilenameFormat || "recording_%Y-%m-%d_%H.%M.%S.mp4";
         const audioSrc = Config.recorderAudioSource || "system";
         lastOutputDir = outDir;
-        recordProc.command = ["bash", "-c",
-            "sleep 0.2; dir=\"$1\"; fmt=\"$2\"; use_audio=\"$3\"; audio_src=\"$4\"; mkdir -p \"$dir\"; " +
-            "file=\"$dir/$(date +\"$fmt\")\"; " +
-            "geom=$(slurp) || { echo 'CANCELLED'; exit 0; }; " +
-            "audio_opt=(); " +
-            "if [ \"$use_audio\" = '1' ]; then " +
-            "  if [ \"$audio_src\" = 'mic' ]; then " +
-            "    src=$(pactl get-default-source 2>/dev/null || true); [ -n \"$src\" ] && audio_opt=(\"--audio=$src\"); " +
-            "  else " +
-            "    sink=$(pactl get-default-sink 2>/dev/null || true); [ -n \"$sink\" ] && audio_opt=(\"--audio=${sink}.monitor\"); " +
-            "  fi; " +
-            "fi; " +
-            "wf-recorder --pixel-format yuv420p \"${audio_opt[@]}\" -g \"$geom\" -f \"$file\"; " +
-            "if [ -s \"$file\" ]; then " +
-            "  notify-send -a 'Kamimusubi' 'Recording saved' \"$(basename \"$file\")\"; exit 0; " +
-            "else " +
-            "  echo 'SAVE_FAIL_TEMP'; exit 2; " +
-            "fi",
-            "--", outDir, fmt, useAudio ? "1" : "0", audioSrc
-        ];
+        recordProc.command = ["bash", "-c", "sleep 0.2; dir=\"$1\"; fmt=\"$2\"; use_audio=\"$3\"; audio_src=\"$4\"; mkdir -p \"$dir\"; " + "file=\"$dir/$(date +\"$fmt\")\"; " + "geom=$(slurp) || { echo 'CANCELLED'; exit 0; }; " + "audio_opt=(); " + "if [ \"$use_audio\" = '1' ]; then " + "  if [ \"$audio_src\" = 'mic' ]; then " + "    src=$(pactl get-default-source 2>/dev/null || true); [ -n \"$src\" ] && audio_opt=(\"--audio=$src\"); " + "  else " + "    sink=$(pactl get-default-sink 2>/dev/null || true); [ -n \"$sink\" ] && audio_opt=(\"--audio=${sink}.monitor\"); " + "  fi; " + "fi; " + "wf-recorder --pixel-format yuv420p \"${audio_opt[@]}\" -g \"$geom\" -f \"$file\"; " + "if [ -s \"$file\" ]; then " + "  notify-send -a 'Kamimusubi' 'Recording saved' \"$(basename \"$file\")\"; exit 0; " + "else " + "  echo 'SAVE_FAIL_TEMP'; exit 2; " + "fi", "--", outDir, fmt, useAudio ? "1" : "0", audioSrc];
         recordProc.running = true;
     }
 
@@ -118,26 +99,7 @@ Singleton {
         const fmt = Config.recorderFilenameFormat || "recording_%Y-%m-%d_%H.%M.%S.mp4";
         const audioSrc = Config.recorderAudioSource || "system";
         lastOutputDir = outDir;
-        recordProc.command = ["bash", "-c",
-            "sleep 0.2; dir=\"$1\"; fmt=\"$2\"; use_audio=\"$3\"; audio_src=\"$4\"; mon=\"$5\"; mkdir -p \"$dir\"; " +
-            "file=\"$dir/$(date +\"$fmt\")\"; " +
-            "audio_opt=(); " +
-            "if [ \"$use_audio\" = '1' ]; then " +
-            "  if [ \"$audio_src\" = 'mic' ]; then " +
-            "    src=$(pactl get-default-source 2>/dev/null || true); [ -n \"$src\" ] && audio_opt=(\"--audio=$src\"); " +
-            "  else " +
-            "    sink=$(pactl get-default-sink 2>/dev/null || true); [ -n \"$sink\" ] && audio_opt=(\"--audio=${sink}.monitor\"); " +
-            "  fi; " +
-            "fi; " +
-            "mon_opt=(); [ -n \"$mon\" ] && mon_opt=(\"-o\" \"$mon\"); " +
-            "wf-recorder --pixel-format yuv420p \"${audio_opt[@]}\" \"${mon_opt[@]}\" -f \"$file\"; " +
-            "if [ -s \"$file\" ]; then " +
-            "  notify-send -a 'Kamimusubi' 'Recording saved' \"$(basename \"$file\")\"; exit 0; " +
-            "else " +
-            "  echo 'SAVE_FAIL_TEMP'; exit 2; " +
-            "fi",
-            "--", outDir, fmt, useAudio ? "1" : "0", audioSrc, mon
-        ];
+        recordProc.command = ["bash", "-c", "sleep 0.2; dir=\"$1\"; fmt=\"$2\"; use_audio=\"$3\"; audio_src=\"$4\"; mon=\"$5\"; mkdir -p \"$dir\"; " + "file=\"$dir/$(date +\"$fmt\")\"; " + "audio_opt=(); " + "if [ \"$use_audio\" = '1' ]; then " + "  if [ \"$audio_src\" = 'mic' ]; then " + "    src=$(pactl get-default-source 2>/dev/null || true); [ -n \"$src\" ] && audio_opt=(\"--audio=$src\"); " + "  else " + "    sink=$(pactl get-default-sink 2>/dev/null || true); [ -n \"$sink\" ] && audio_opt=(\"--audio=${sink}.monitor\"); " + "  fi; " + "fi; " + "mon_opt=(); [ -n \"$mon\" ] && mon_opt=(\"-o\" \"$mon\"); " + "wf-recorder --pixel-format yuv420p \"${audio_opt[@]}\" \"${mon_opt[@]}\" -f \"$file\"; " + "if [ -s \"$file\" ]; then " + "  notify-send -a 'Kamimusubi' 'Recording saved' \"$(basename \"$file\")\"; exit 0; " + "else " + "  echo 'SAVE_FAIL_TEMP'; exit 2; " + "fi", "--", outDir, fmt, useAudio ? "1" : "0", audioSrc, mon];
         recordProc.running = true;
     }
 

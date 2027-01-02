@@ -49,18 +49,25 @@ Item {
         visible: !root.frameReady && image.status !== Image.Ready
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: Theme.bgPanel }
-            GradientStop { position: 0.55; color: Theme.bgCard }
-            GradientStop { position: 1.0; color: Theme.bgControl }
+            GradientStop {
+                position: 0.0
+                color: Theme.bgPanel
+            }
+            GradientStop {
+                position: 0.55
+                color: Theme.bgCard
+            }
+            GradientStop {
+                position: 1.0
+                color: Theme.bgControl
+            }
         }
     }
 
     Image {
         id: image
         anchors.fill: parent
-        source: root.entry?.source.kind === "static"
-            ? "file://" + root.entry.source.path.split("/").map(seg => encodeURIComponent(seg)).join("/")
-            : root.poster
+        source: root.entry?.source.kind === "static" ? "file://" + root.entry.source.path.split("/").map(seg => encodeURIComponent(seg)).join("/") : root.poster
         fillMode: Image.PreserveAspectCrop
         smooth: true
         cache: false

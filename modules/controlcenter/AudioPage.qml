@@ -11,7 +11,7 @@ Column {
 
     property string openPopupMode: "" // "" | "output" | "input"
 
-    signal back()
+    signal back
     signal requestDevicePopup(string mode, real triggerBottomY)
 
     readonly property var sink: Pipewire.defaultAudioSink
@@ -26,11 +26,7 @@ Column {
     readonly property string sourceName: source ? (source.name || "") : ""
 
     // On-demand real-time microphone VU meter (runs ONLY while Sound subpage is open & unmuted)
-    readonly property bool shouldMonitorMic: root.visible
-        && root.hasSource
-        && !root.sourceMuted
-        && ShellState.isPanelOpen("control-center")
-        && ShellState.controlCenterSubpage === "audio"
+    readonly property bool shouldMonitorMic: root.visible && root.hasSource && !root.sourceMuted && ShellState.isPanelOpen("control-center") && ShellState.controlCenterSubpage === "audio"
     property real inputLevel: 0.0
     property real inputPeak: 0.0
 
@@ -428,9 +424,7 @@ Column {
                     font.family: Theme.fontUi
                     font.pixelSize: 12
                     font.weight: Font.Medium
-                    color: (!root.hasSource || root.sourceMuted)
-                        ? Theme.fgMuted
-                        : (root.inputLevel >= 0.85 ? Theme.criticalFg : Theme.accentSubtle)
+                    color: (!root.hasSource || root.sourceMuted) ? Theme.fgMuted : (root.inputLevel >= 0.85 ? Theme.criticalFg : Theme.accentSubtle)
                 }
             }
 
@@ -450,10 +444,15 @@ Column {
                     color: root.inputLevel >= 0.85 ? Theme.danger : Theme.accent
 
                     Behavior on width {
-                        NumberAnimation { duration: 45; easing.type: Easing.OutQuad }
+                        NumberAnimation {
+                            duration: 45
+                            easing.type: Easing.OutQuad
+                        }
                     }
                     Behavior on color {
-                        ColorAnimation { duration: 120 }
+                        ColorAnimation {
+                            duration: 120
+                        }
                     }
                 }
 
@@ -472,11 +471,7 @@ Column {
     Text {
         width: parent.width
         wrapMode: Text.WordWrap
-        text: !root.hasSource
-            ? "Volume is —. Connect a device to select."
-            : (root.sourceMuted
-                ? ("Muted while preserving " + Math.round(root.sourceVol * 100) + "% level.")
-                : "Volume and mute apply to the selected device.")
+        text: !root.hasSource ? "Volume is —. Connect a device to select." : (root.sourceMuted ? ("Muted while preserving " + Math.round(root.sourceVol * 100) + "% level.") : "Volume and mute apply to the selected device.")
         font.family: Theme.fontJp
         font.pixelSize: 11
         color: Theme.fgMuted

@@ -9,14 +9,49 @@ import "../common"
 Column {
     id: root
 
-    signal back()
+    signal back
 
     readonly property var actions: [
-        { id: "lock", label: "Lock", desc: "Lock current session", icon: "lock", confirm: false, danger: false },
-        { id: "logout", label: "Log out", desc: "End session after confirmation", icon: "log-out", confirm: true, danger: false },
-        { id: "suspend", label: "Suspend", desc: "Keep state and enter sleep", icon: "moon", confirm: false, danger: false },
-        { id: "reboot", label: "Restart", desc: "Restart system after confirmation", icon: "rotate-ccw", confirm: true, danger: false },
-        { id: "shutdown", label: "Shut down", desc: "Power off after confirmation", icon: "power", confirm: true, danger: true }
+        {
+            id: "lock",
+            label: "Lock",
+            desc: "Lock current session",
+            icon: "lock",
+            confirm: false,
+            danger: false
+        },
+        {
+            id: "logout",
+            label: "Log out",
+            desc: "End session after confirmation",
+            icon: "log-out",
+            confirm: true,
+            danger: false
+        },
+        {
+            id: "suspend",
+            label: "Suspend",
+            desc: "Keep state and enter sleep",
+            icon: "moon",
+            confirm: false,
+            danger: false
+        },
+        {
+            id: "reboot",
+            label: "Restart",
+            desc: "Restart system after confirmation",
+            icon: "rotate-ccw",
+            confirm: true,
+            danger: false
+        },
+        {
+            id: "shutdown",
+            label: "Shut down",
+            desc: "Power off after confirmation",
+            icon: "power",
+            confirm: true,
+            danger: true
+        }
     ]
 
     property var pending: null
@@ -154,9 +189,7 @@ Column {
                     width: (parent.width - 10) / 2
                     height: 40
                     radius: 10
-                    color: root.pendingDanger
-                        ? (confirmMa.containsMouse ? Theme.withAlpha(Theme.danger, 0.88) : Theme.danger)
-                        : (confirmMa.containsMouse ? Theme.withAlpha(Theme.accent, 0.88) : Theme.accent)
+                    color: root.pendingDanger ? (confirmMa.containsMouse ? Theme.withAlpha(Theme.danger, 0.88) : Theme.danger) : (confirmMa.containsMouse ? Theme.withAlpha(Theme.accent, 0.88) : Theme.accent)
 
                     Text {
                         anchors.centerIn: parent

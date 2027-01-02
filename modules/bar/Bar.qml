@@ -12,8 +12,10 @@ PanelWindow {
 
     readonly property string monitorName: screen ? screen.name : ""
     readonly property string densityMode: {
-        if (height < Config.minimalHeightThreshold) return "minimal";
-        if (height < Config.regularHeightThreshold) return "compact";
+        if (height < Config.minimalHeightThreshold)
+            return "minimal";
+        if (height < Config.regularHeightThreshold)
+            return "compact";
         return "regular";
     }
 
@@ -153,8 +155,7 @@ PanelWindow {
                             if (!WeatherService.available)
                                 return "Weather unavailable\nCheck your network connection";
                             const staleNote = WeatherService.stale ? " · Stale" : "";
-                            return WeatherService.description + " · " + WeatherService.tempText + staleNote + "\n"
-                                + WeatherService.region + " · " + WeatherService.ageLabel();
+                            return WeatherService.description + " · " + WeatherService.tempText + staleNote + "\n" + WeatherService.region + " · " + WeatherService.ageLabel();
                         }
                         tooltipFooter: "Click for details & refresh"
                         onClicked: ShellState.togglePanel("notifications", win.monitorName)
@@ -202,10 +203,7 @@ PanelWindow {
                             tooltipScreen: win.monitorName
                             tooltipIcon: ShellState.dndEnabled ? "bell-off" : "bell"
                             tooltipTitle: "Notifications"
-                            tooltipBody: (ShellState.unreadNotifications > 0
-                                ? (ShellState.unreadNotifications + " unread")
-                                : "No unread notifications")
-                                + "\n" + (ShellState.dndEnabled ? "Do Not Disturb: On" : "Do Not Disturb: Off")
+                            tooltipBody: (ShellState.unreadNotifications > 0 ? (ShellState.unreadNotifications + " unread") : "No unread notifications") + "\n" + (ShellState.dndEnabled ? "Do Not Disturb: On" : "Do Not Disturb: Off")
                             tooltipFooter: active ? "Click to close" : "Click to open Notification Center"
                             onClicked: ShellState.togglePanel("notifications", win.monitorName)
 
@@ -234,8 +232,7 @@ PanelWindow {
                         BarButton {
                             height: 40
                             radius: 10
-                            active: ShellState.isPanelOpen("control-center")
-                                && !(win.densityMode === "regular" && (ShellState.controlCenterSubpage === "wifi" || ShellState.controlCenterSubpage === "updates"))
+                            active: ShellState.isPanelOpen("control-center") && !(win.densityMode === "regular" && (ShellState.controlCenterSubpage === "wifi" || ShellState.controlCenterSubpage === "updates"))
                             tooltipScreen: win.monitorName
                             tooltipIcon: "sliders-horizontal"
                             tooltipTitle: "Control Center"
@@ -365,15 +362,14 @@ PanelWindow {
                                         duration: 900
                                         loops: Animation.Infinite
                                         running: barUpdSpinner.visible
-                                        onRunningChanged: if (!running) barUpdSpinner.rotation = 0
+                                        onRunningChanged: if (!running)
+                                            barUpdSpinner.rotation = 0
                                     }
                                 }
 
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    text: UpdatesService.checking
-                                        ? "…"
-                                        : (UpdatesService.checkFailed ? "!" : String(UpdatesService.count))
+                                    text: UpdatesService.checking ? "…" : (UpdatesService.checkFailed ? "!" : String(UpdatesService.count))
                                     font.family: Theme.fontUi
                                     font.pixelSize: 11
                                     font.weight: Font.DemiBold

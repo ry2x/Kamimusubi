@@ -9,15 +9,17 @@ import "../common"
 Rectangle {
     id: root
 
-    signal dismissed()
+    signal dismissed
 
     // Resolve player icon directly from icon theme names to avoid loading DesktopEntries
     // into the resident shell process.
     function resolveIcon(p) {
-        if (!p) return "";
+        if (!p)
+            return "";
         const cands = [];
         function addCand(v) {
-            if (!v || cands.indexOf(v) >= 0) return;
+            if (!v || cands.indexOf(v) >= 0)
+                return;
             cands.push(v);
         }
         if (p.desktopEntry) {
@@ -35,7 +37,8 @@ Rectangle {
         }
         for (let i = 0; i < cands.length; i++) {
             const direct = Quickshell.iconPath(cands[i], true);
-            if (direct) return direct;
+            if (direct)
+                return direct;
         }
         return "";
     }
@@ -94,11 +97,13 @@ Rectangle {
                 width: contentCol.width
                 height: 44
                 radius: 8
-                color: selected
-                    ? Theme.activeSurface
-                    : (optMa.pressed ? Theme.pressedSurface : (optMa.containsMouse ? Theme.hoverSurface : "transparent"))
+                color: selected ? Theme.activeSurface : (optMa.pressed ? Theme.pressedSurface : (optMa.containsMouse ? Theme.hoverSurface : "transparent"))
 
-                Behavior on color { ColorAnimation { duration: 100 } }
+                Behavior on color {
+                    ColorAnimation {
+                        duration: 100
+                    }
+                }
 
                 Row {
                     anchors.fill: parent

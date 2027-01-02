@@ -10,7 +10,7 @@ Rectangle {
     property color baseColor: Theme.bgElevated
     property bool active: false
 
-    signal clicked()
+    signal clicked
 
     width: 36
     height: 36
@@ -18,7 +18,9 @@ Rectangle {
     color: active ? Theme.activeSurface : (ma.containsMouse ? Theme.hoverSurface : baseColor)
 
     Behavior on color {
-        ColorAnimation { duration: 120 }
+        ColorAnimation {
+            duration: 120
+        }
     }
 
     LucideIcon {

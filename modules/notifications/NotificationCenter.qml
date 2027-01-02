@@ -133,13 +133,24 @@ PanelWindow {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
 
-                onEnabledChanged: if (enabled) contentY = 0
+                onEnabledChanged: if (enabled)
+                    contentY = 0
 
                 transform: Translate {
                     x: win.subview === "settings" ? 0 : 32
-                    Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    Behavior on x {
+                        NumberAnimation {
+                            duration: 220
+                            easing.type: Easing.OutCubic
+                        }
+                    }
                 }
-                Behavior on opacity { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 190
+                        easing.type: Easing.OutCubic
+                    }
+                }
 
                 Loader {
                     id: settingsPageLoader
@@ -166,9 +177,19 @@ PanelWindow {
 
                 transform: Translate {
                     x: win.subview === "today" ? 0 : 32
-                    Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    Behavior on x {
+                        NumberAnimation {
+                            duration: 220
+                            easing.type: Easing.OutCubic
+                        }
+                    }
                 }
-                Behavior on opacity { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 190
+                        easing.type: Easing.OutCubic
+                    }
+                }
 
                 Item {
                     id: todayHeader
@@ -240,9 +261,19 @@ PanelWindow {
 
                 transform: Translate {
                     x: win.subview === "list" ? 0 : -28
-                    Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    Behavior on x {
+                        NumberAnimation {
+                            duration: 220
+                            easing.type: Easing.OutCubic
+                        }
+                    }
                 }
-                Behavior on opacity { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 190
+                        easing.type: Easing.OutCubic
+                    }
+                }
 
                 // Header
                 Item {
@@ -266,9 +297,7 @@ PanelWindow {
                         }
 
                         Text {
-                            text: NotificationService.items.length
-                                + (NotificationService.items.length === 1 ? " notification · " : " notifications · ")
-                                + NotificationService.unreadCount + " unread"
+                            text: NotificationService.items.length + (NotificationService.items.length === 1 ? " notification · " : " notifications · ") + NotificationService.unreadCount + " unread"
                             font.family: Theme.fontUi
                             font.pixelSize: 12
                             color: Theme.fgMuted
@@ -309,7 +338,11 @@ PanelWindow {
                     color: Theme.cardSurface
                     border.width: 1
                     border.color: ShellState.dndEnabled ? Theme.withAlpha(Theme.accent, 0.52) : Theme.cardBorder
-                    Behavior on border.color { ColorAnimation { duration: 180 } }
+                    Behavior on border.color {
+                        ColorAnimation {
+                            duration: 180
+                        }
+                    }
 
                     Row {
                         anchors.fill: parent
@@ -324,13 +357,35 @@ PanelWindow {
                             radius: 17
                             anchors.verticalCenter: parent.verticalCenter
                             color: ShellState.dndEnabled ? Theme.accent : Theme.bgElevated
-                            Behavior on color { ColorAnimation { duration: 180 } }
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: 180
+                                }
+                            }
 
                             SequentialAnimation {
                                 id: dndBadgePop
-                                NumberAnimation { target: dndBadge; property: "scale"; to: 0.86; duration: 75; easing.type: Easing.OutQuad }
-                                NumberAnimation { target: dndBadge; property: "scale"; to: 1.08; duration: 110; easing.type: Easing.OutBack }
-                                NumberAnimation { target: dndBadge; property: "scale"; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+                                NumberAnimation {
+                                    target: dndBadge
+                                    property: "scale"
+                                    to: 0.86
+                                    duration: 75
+                                    easing.type: Easing.OutQuad
+                                }
+                                NumberAnimation {
+                                    target: dndBadge
+                                    property: "scale"
+                                    to: 1.08
+                                    duration: 110
+                                    easing.type: Easing.OutBack
+                                }
+                                NumberAnimation {
+                                    target: dndBadge
+                                    property: "scale"
+                                    to: 1.0
+                                    duration: 110
+                                    easing.type: Easing.OutCubic
+                                }
                             }
 
                             DndBellIcon {
@@ -381,7 +436,11 @@ PanelWindow {
                             color: (dndMenuMa.containsMouse || win.dndPopupOpen) ? Theme.hoverSurface : Theme.bgElevated
                             border.width: win.dndPopupOpen ? 1 : 0
                             border.color: Theme.focusRing
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: 120
+                                }
+                            }
 
                             LucideIcon {
                                 anchors.centerIn: parent
@@ -389,7 +448,12 @@ PanelWindow {
                                 size: 15
                                 color: Theme.fgMuted
                                 rotation: win.dndPopupOpen ? 180 : 0
-                                Behavior on rotation { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                Behavior on rotation {
+                                    NumberAnimation {
+                                        duration: 160
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
                             }
 
                             MouseArea {
@@ -441,7 +505,10 @@ PanelWindow {
                             color: Theme.activeSurface
 
                             Behavior on x {
-                                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                                NumberAnimation {
+                                    duration: 180
+                                    easing.type: Easing.OutCubic
+                                }
                             }
                         }
 
@@ -452,8 +519,16 @@ PanelWindow {
 
                             Repeater {
                                 model: [
-                                    { id: "all", label: "All  " + NotificationService.items.length, disabled: false },
-                                    { id: "unread", label: "Unread  " + NotificationService.unreadCount, disabled: NotificationService.items.length === 0 }
+                                    {
+                                        id: "all",
+                                        label: "All  " + NotificationService.items.length,
+                                        disabled: false
+                                    },
+                                    {
+                                        id: "unread",
+                                        label: "Unread  " + NotificationService.unreadCount,
+                                        disabled: NotificationService.items.length === 0
+                                    }
                                 ]
 
                                 delegate: Item {
@@ -469,7 +544,11 @@ PanelWindow {
                                         anchors.fill: parent
                                         radius: 8
                                         color: (!filterTab.selected && !filterTab.modelData.disabled && tabMa.containsMouse) ? Theme.hoverSurface : "transparent"
-                                        Behavior on color { ColorAnimation { duration: 110 } }
+                                        Behavior on color {
+                                            ColorAnimation {
+                                                duration: 110
+                                            }
+                                        }
                                     }
 
                                     Text {
@@ -479,7 +558,11 @@ PanelWindow {
                                         font.pixelSize: 12
                                         font.weight: filterTab.selected ? Font.DemiBold : Font.Medium
                                         color: filterTab.selected ? Theme.accentSubtle : Theme.fgMuted
-                                        Behavior on color { ColorAnimation { duration: 140 } }
+                                        Behavior on color {
+                                            ColorAnimation {
+                                                duration: 140
+                                            }
+                                        }
                                     }
 
                                     MouseArea {
@@ -504,13 +587,15 @@ PanelWindow {
                         width: 112
                         height: 36
                         radius: 10
-                        color: (NotificationService.items.length > 0 && clearMa.containsMouse)
-                            ? Theme.hoverSurface
-                            : Theme.cardSurface
+                        color: (NotificationService.items.length > 0 && clearMa.containsMouse) ? Theme.hoverSurface : Theme.cardSurface
                         border.width: 1
                         border.color: Theme.cardBorder
                         opacity: NotificationService.items.length > 0 ? 1.0 : 0.45
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: 120
+                            }
+                        }
 
                         Row {
                             anchors.centerIn: parent
@@ -561,9 +646,24 @@ PanelWindow {
                     border.color: Theme.cardBorder
                     clip: true
 
-                    Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                    Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                    Behavior on anchors.topMargin { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                    Behavior on height {
+                        NumberAnimation {
+                            duration: 200
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: 160
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+                    Behavior on anchors.topMargin {
+                        NumberAnimation {
+                            duration: 200
+                            easing.type: Easing.OutCubic
+                        }
+                    }
 
                     Row {
                         anchors.fill: parent
@@ -577,8 +677,7 @@ PanelWindow {
                             spacing: 1
 
                             Text {
-                                text: NotificationService.undoClearedCount
-                                    + (NotificationService.undoClearedCount === 1 ? " notification cleared" : " notifications cleared")
+                                text: NotificationService.undoClearedCount + (NotificationService.undoClearedCount === 1 ? " notification cleared" : " notifications cleared")
                                 font.family: Theme.fontUi
                                 font.pixelSize: 12
                                 font.weight: Font.DemiBold
@@ -601,7 +700,11 @@ PanelWindow {
                             color: undoMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
                             border.width: 1
                             border.color: Theme.cardBorder
-                            Behavior on color { ColorAnimation { duration: 110 } }
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: 110
+                                }
+                            }
 
                             Row {
                                 anchors.centerIn: parent
@@ -650,7 +753,12 @@ PanelWindow {
                         opacity: (win.filteredItems.length === 0 && !win.detailEntry) ? 1.0 : 0.0
                         anchors.fill: parent
 
-                        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: 200
+                                easing.type: Easing.OutCubic
+                            }
+                        }
 
                         Column {
                             anchors.centerIn: parent
@@ -674,12 +782,7 @@ PanelWindow {
 
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                text: ShellState.dndEnabled
-                                    ? (NotificationService.prefAllowCriticalInDnd
-                                       && (NotificationService.prefShowBanners || NotificationService.prefPlaySounds)
-                                        ? "Only critical alerts can interrupt you."
-                                        : "Banners and sounds are paused.")
-                                    : "New notifications will appear here."
+                                text: ShellState.dndEnabled ? (NotificationService.prefAllowCriticalInDnd && (NotificationService.prefShowBanners || NotificationService.prefPlaySounds) ? "Only critical alerts can interrupt you." : "Banners and sounds are paused.") : "New notifications will appear here."
                                 font.family: Theme.fontUi
                                 font.pixelSize: 12
                                 color: Theme.fgMuted
@@ -698,7 +801,12 @@ PanelWindow {
                             win.detailId = id;
                         }
 
-                        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: 150
+                                easing.type: Easing.OutCubic
+                            }
+                        }
                     }
 
                     // Inline Expanded Detail View
@@ -713,9 +821,19 @@ PanelWindow {
 
                         transform: Translate {
                             x: !!win.detailEntry ? 0 : 24
-                            Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on x {
+                                NumberAnimation {
+                                    duration: 180
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
                         }
-                        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: 160
+                                easing.type: Easing.OutCubic
+                            }
+                        }
 
                         Column {
                             id: detailCol
@@ -729,7 +847,11 @@ PanelWindow {
                                 color: colBtnMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface
                                 border.width: 1
                                 border.color: Theme.cardBorder
-                                Behavior on color { ColorAnimation { duration: 110 } }
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: 110
+                                    }
+                                }
 
                                 Row {
                                     anchors.fill: parent
@@ -834,7 +956,12 @@ PanelWindow {
                 color: Qt.rgba(0, 0, 0, win.dndPopupOpen ? 0.30 : 0.0)
                 z: 100
 
-                Behavior on color { ColorAnimation { duration: 170; easing.type: Easing.OutCubic } }
+                Behavior on color {
+                    ColorAnimation {
+                        duration: 170
+                        easing.type: Easing.OutCubic
+                    }
+                }
 
                 MouseArea {
                     anchors.fill: parent
@@ -860,10 +987,25 @@ PanelWindow {
 
                     transform: Translate {
                         y: win.dndPopupOpen ? 0 : -10
-                        Behavior on y { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                        Behavior on y {
+                            NumberAnimation {
+                                duration: 190
+                                easing.type: Easing.OutCubic
+                            }
+                        }
                     }
-                    Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: 160
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+                    Behavior on scale {
+                        NumberAnimation {
+                            duration: 190
+                            easing.type: Easing.OutCubic
+                        }
+                    }
                 }
             }
         }

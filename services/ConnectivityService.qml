@@ -52,12 +52,12 @@ Singleton {
         triggeredOnStart: true
         repeat: true
         interval: 5000
-        onTriggered: if (!serviceProbe.running) serviceProbe.running = true
+        onTriggered: if (!serviceProbe.running)
+            serviceProbe.running = true
     }
     Process {
         id: serviceProbe
-        command: ["busctl", "--system", "--timeout=2s", "call", "org.freedesktop.DBus",
-                  "/org/freedesktop/DBus", "org.freedesktop.DBus", "ListNames"]
+        command: ["busctl", "--system", "--timeout=2s", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ListNames"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.bluezPresent = text.includes('"org.bluez"');

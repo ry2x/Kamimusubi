@@ -49,12 +49,7 @@ Singleton {
     }
 
     function blend(a, b, t) {
-        return Qt.rgba(
-            a.r + (b.r - a.r) * t,
-            a.g + (b.g - a.g) * t,
-            a.b + (b.b - a.b) * t,
-            a.a + (b.a - a.a) * t
-        );
+        return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t);
     }
 
     readonly property color panelSurface: withAlpha(bgPanel, panelOpacity)
@@ -83,8 +78,7 @@ Singleton {
 
             // Resolve all supplied colors before changing the live palette.
             const palette = {};
-            for (const key of ["bgPanel", "bgCard", "bgElevated", "bgControl", "border", "track",
-                              "accent", "accentSubtle", "fgOnAccent", "fg", "fgMuted", "danger", "fgOnDanger"]) {
+            for (const key of ["bgPanel", "bgCard", "bgElevated", "bgControl", "border", "track", "accent", "accentSubtle", "fgOnAccent", "fg", "fgMuted", "danger", "fgOnDanger"]) {
                 if (key in data)
                     palette[key] = Qt.color(data[key]);
             }

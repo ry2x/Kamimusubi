@@ -26,8 +26,10 @@ PanelWindow {
     readonly property var filteredItems: {
         const q = query.trim().toLowerCase();
         return ClipboardService.items.filter(it => {
-            if (typeFilter === "text" && it.isImage) return false;
-            if (typeFilter === "image" && !it.isImage) return false;
+            if (typeFilter === "text" && it.isImage)
+                return false;
+            if (typeFilter === "image" && !it.isImage)
+                return false;
             if (q.length > 0) {
                 const hay = (it.title + " " + it.subtitle + " " + it.preview).toLowerCase();
                 if (hay.indexOf(q) < 0)
@@ -37,9 +39,7 @@ PanelWindow {
         });
     }
 
-    readonly property var currentEntry: (selectedIndex >= 0 && selectedIndex < filteredItems.length)
-        ? filteredItems[selectedIndex]
-        : null
+    readonly property var currentEntry: (selectedIndex >= 0 && selectedIndex < filteredItems.length) ? filteredItems[selectedIndex] : null
 
     readonly property string headerSubtitle: {
         if (!ClipboardService.available)
@@ -284,31 +284,50 @@ PanelWindow {
 
                     // Penpot 09 Rule 02 & 03: IME preedit takes precedence over navigation/copy/close
                     Keys.onUpPressed: event => {
-                        if (searchInput.inputMethodComposing) { event.accepted = false; return; }
-                        if (win.confirmClear) return;
+                        if (searchInput.inputMethodComposing) {
+                            event.accepted = false;
+                            return;
+                        }
+                        if (win.confirmClear)
+                            return;
                         if (win.filteredItems.length > 0)
                             win.selectIndex((win.selectedIndex - 1 + win.filteredItems.length) % win.filteredItems.length);
                     }
                     Keys.onDownPressed: event => {
-                        if (searchInput.inputMethodComposing) { event.accepted = false; return; }
-                        if (win.confirmClear) return;
+                        if (searchInput.inputMethodComposing) {
+                            event.accepted = false;
+                            return;
+                        }
+                        if (win.confirmClear)
+                            return;
                         if (win.filteredItems.length > 0)
                             win.selectIndex((win.selectedIndex + 1) % win.filteredItems.length);
                     }
                     Keys.onReturnPressed: event => {
-                        if (searchInput.inputMethodComposing) { event.accepted = false; return; }
-                        if (win.confirmClear) return;
+                        if (searchInput.inputMethodComposing) {
+                            event.accepted = false;
+                            return;
+                        }
+                        if (win.confirmClear)
+                            return;
                         if (win.currentEntry)
                             ClipboardService.copyEntry(win.currentEntry);
                     }
                     Keys.onEnterPressed: event => {
-                        if (searchInput.inputMethodComposing) { event.accepted = false; return; }
-                        if (win.confirmClear) return;
+                        if (searchInput.inputMethodComposing) {
+                            event.accepted = false;
+                            return;
+                        }
+                        if (win.confirmClear)
+                            return;
                         if (win.currentEntry)
                             ClipboardService.copyEntry(win.currentEntry);
                     }
                     Keys.onEscapePressed: event => {
-                        if (searchInput.inputMethodComposing) { event.accepted = false; return; }
+                        if (searchInput.inputMethodComposing) {
+                            event.accepted = false;
+                            return;
+                        }
                         if (win.confirmClear)
                             win.closeClearModal();
                         else
@@ -359,8 +378,18 @@ PanelWindow {
                     radius: 8
                     color: Theme.activeSurface
 
-                    Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                    Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Behavior on x {
+                        NumberAnimation {
+                            duration: 180
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+                    Behavior on width {
+                        NumberAnimation {
+                            duration: 180
+                            easing.type: Easing.OutCubic
+                        }
+                    }
                 }
 
                 Row {
@@ -368,9 +397,21 @@ PanelWindow {
 
                     Repeater {
                         model: [
-                            { id: "all", w: 88, label: "All  " + win.totalCount },
-                            { id: "text", w: 108, label: "Text  " + win.textCount },
-                            { id: "image", w: 120, label: "Images  " + win.imageCount }
+                            {
+                                id: "all",
+                                w: 88,
+                                label: "All  " + win.totalCount
+                            },
+                            {
+                                id: "text",
+                                w: 108,
+                                label: "Text  " + win.textCount
+                            },
+                            {
+                                id: "image",
+                                w: 120,
+                                label: "Images  " + win.imageCount
+                            }
                         ]
 
                         delegate: Item {
@@ -385,7 +426,11 @@ PanelWindow {
                                 anchors.margins: 3
                                 radius: 8
                                 color: (!parent.selected && fMa.containsMouse) ? Theme.hoverSurface : "transparent"
-                                Behavior on color { ColorAnimation { duration: 90 } }
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: 90
+                                    }
+                                }
                             }
 
                             Text {
@@ -426,7 +471,11 @@ PanelWindow {
                 border.color: (enabledState && clearMa.containsMouse) ? Theme.withAlpha(Theme.danger, 0.55) : Theme.cardBorder
                 opacity: enabledState ? 1.0 : 0.45
 
-                Behavior on color { ColorAnimation { duration: 100 } }
+                Behavior on color {
+                    ColorAnimation {
+                        duration: 100
+                    }
+                }
 
                 LucideIcon {
                     x: 12
@@ -499,9 +548,7 @@ PanelWindow {
                     Text {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
-                        text: !ClipboardService.available
-                            ? "Could not load history"
-                            : (win.totalCount === 0 ? "Your history is empty" : "No matches")
+                        text: !ClipboardService.available ? "Could not load history" : (win.totalCount === 0 ? "Your history is empty" : "No matches")
                         font.family: Theme.fontUi
                         font.pixelSize: 15
                         font.weight: Font.DemiBold
@@ -512,11 +559,7 @@ PanelWindow {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WordWrap
-                        text: !ClipboardService.available
-                            ? "Try again to load your saved items."
-                            : (win.totalCount === 0
-                                ? "Copied text and images will appear here."
-                                : "Try another word or clear the search.")
+                        text: !ClipboardService.available ? "Try again to load your saved items." : (win.totalCount === 0 ? "Copied text and images will appear here." : "Try another word or clear the search.")
                         font.family: Theme.fontUi
                         font.pixelSize: 12
                         color: Theme.fgMuted
@@ -584,13 +627,15 @@ PanelWindow {
                         width: clipList.width
                         height: 62
                         radius: 10
-                        color: selected
-                            ? Theme.activeSurface
-                            : (rowMa.containsMouse ? Theme.hoverSurface : "transparent")
+                        color: selected ? Theme.activeSurface : (rowMa.containsMouse ? Theme.hoverSurface : "transparent")
                         border.width: selected ? 1 : 0
                         border.color: selected ? Theme.focusRing : "transparent"
 
-                        Behavior on color { ColorAnimation { duration: 90 } }
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: 90
+                            }
+                        }
 
                         // Penpot 09: Selected leading accent mark (x:0, y:13, 2x36, r:1, accent)
                         Rectangle {
@@ -759,9 +804,7 @@ PanelWindow {
                     Text {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
-                        text: !ClipboardService.available
-                            ? "Your clipboard history could not be loaded."
-                            : "Its full content will appear here."
+                        text: !ClipboardService.available ? "Your clipboard history could not be loaded." : "Its full content will appear here."
                         font.family: Theme.fontUi
                         font.pixelSize: 13
                         color: Theme.fgMuted
@@ -850,7 +893,11 @@ PanelWindow {
                             color: (enabledState && delBtnMa.containsMouse) ? Theme.withAlpha(Theme.danger, 0.2) : "transparent"
                             opacity: enabledState ? 1.0 : 0.4
 
-                            Behavior on color { ColorAnimation { duration: 100 } }
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: 100
+                                }
+                            }
 
                             LucideIcon {
                                 anchors.centerIn: parent
@@ -896,9 +943,7 @@ PanelWindow {
                             Text {
                                 id: previewTextItem
                                 width: textPreviewFlick.width - 12
-                                text: ClipboardService.previewText.length > 0
-                                    ? ClipboardService.previewText
-                                    : (win.currentEntry ? win.currentEntry.preview : "")
+                                text: ClipboardService.previewText.length > 0 ? ClipboardService.previewText : (win.currentEntry ? win.currentEntry.preview : "")
                                 wrapMode: Text.Wrap
                                 lineHeight: 1.35
                                 font.family: Theme.fontJp
@@ -1137,12 +1182,14 @@ PanelWindow {
                             width: 152
                             height: 40
                             radius: 10
-                            color: enabledState
-                                ? (copyMa.containsMouse ? Theme.blend(Theme.accent, Theme.fg, 0.12) : Theme.accent)
-                                : Theme.bgElevated
+                            color: enabledState ? (copyMa.containsMouse ? Theme.blend(Theme.accent, Theme.fg, 0.12) : Theme.accent) : Theme.bgElevated
                             opacity: enabledState ? 1.0 : 0.45
 
-                            Behavior on color { ColorAnimation { duration: 100 } }
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: 100
+                                }
+                            }
 
                             LucideIcon {
                                 x: 14
@@ -1204,18 +1251,14 @@ PanelWindow {
                 spacing: 32
 
                 Text {
-                    text: win.confirmClear
-                        ? "Tab  Move focus"
-                        : (ClipboardService.unverified ? "Last saved view" : "↑ ↓  Select")
+                    text: win.confirmClear ? "Tab  Move focus" : (ClipboardService.unverified ? "Last saved view" : "↑ ↓  Select")
                     font.family: Theme.fontUi
                     font.pixelSize: 12
                     color: Theme.fgMuted
                 }
 
                 Text {
-                    text: win.confirmClear
-                        ? "Enter  Focused button"
-                        : (ClipboardService.unverified ? "Refresh to verify history" : "Enter  Copy & close")
+                    text: win.confirmClear ? "Enter  Focused button" : (ClipboardService.unverified ? "Refresh to verify history" : "Enter  Copy & close")
                     font.family: Theme.fontUi
                     font.pixelSize: 12
                     color: Theme.fgMuted
@@ -1423,9 +1466,7 @@ PanelWindow {
                             width: 126
                             height: 40
                             radius: 10
-                            color: modalConfirmMa.containsMouse
-                                ? Theme.blend(Theme.criticalFg, Theme.fg, 0.1)
-                                : Theme.criticalFg
+                            color: modalConfirmMa.containsMouse ? Theme.blend(Theme.criticalFg, Theme.fg, 0.1) : Theme.criticalFg
                             border.width: win.modalFocusIndex === 1 ? 1.5 : 0
                             border.color: Theme.fg
                             opacity: ClipboardService.clearInFlight ? 0.6 : 1.0

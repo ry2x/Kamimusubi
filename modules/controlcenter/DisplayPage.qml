@@ -9,7 +9,7 @@ import "../common"
 Column {
     id: root
 
-    signal back()
+    signal back
 
     readonly property string focusedName: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
 
@@ -98,8 +98,7 @@ Column {
                         if (BrightnessService.isAllSelected) {
                             if (!BrightnessService.available)
                                 return "No supported monitors";
-                            return BrightnessService.supportedMonitorCount
-                                + (BrightnessService.supportedMonitorCount === 1 ? " monitor · Selected" : " monitors · Selected");
+                            return BrightnessService.supportedMonitorCount + (BrightnessService.supportedMonitorCount === 1 ? " monitor · Selected" : " monitors · Selected");
                         }
                         const isFoc = BrightnessService.selectedMonitorName === root.focusedName;
                         if (!BrightnessService.selectedSupported)
@@ -131,9 +130,7 @@ Column {
         disabled: !BrightnessService.selectedSupported
         value: (BrightnessService.isAllSelected ? BrightnessService.allPercent : BrightnessService.percent) / 100.0
         maxValue: 1.0
-        valueText: BrightnessService.selectedSupported
-            ? ((BrightnessService.isAllSelected ? BrightnessService.allPercent : BrightnessService.percent) + "%")
-            : "—"
+        valueText: BrightnessService.selectedSupported ? ((BrightnessService.isAllSelected ? BrightnessService.allPercent : BrightnessService.percent) + "%") : "—"
         onMoved: v => {
             const pct = Math.round(v * 100);
             BrightnessService.setPercent(pct);
@@ -197,9 +194,7 @@ Column {
                 }
 
                 Text {
-                    text: BrightnessService.available
-                        ? (BrightnessService.supportedMonitorCount + " supported · " + BrightnessService.allPercent + "%")
-                        : "Brightness unsupported"
+                    text: BrightnessService.available ? (BrightnessService.supportedMonitorCount + " supported · " + BrightnessService.allPercent + "%") : "Brightness unsupported"
                     font.family: Theme.fontJp
                     font.pixelSize: 12
                     color: Theme.fgMuted
@@ -259,9 +254,7 @@ Column {
                     }
 
                     Text {
-                        text: monitorItem.modelData.supported
-                            ? ((monitorItem.modelData.name === root.focusedName ? "Current monitor · " : "") + monitorItem.modelData.percent + "%")
-                            : "Brightness unsupported"
+                        text: monitorItem.modelData.supported ? ((monitorItem.modelData.name === root.focusedName ? "Current monitor · " : "") + monitorItem.modelData.percent + "%") : "Brightness unsupported"
                         font.family: Theme.fontJp
                         font.pixelSize: 12
                         color: Theme.fgMuted
@@ -282,9 +275,7 @@ Column {
     Text {
         width: parent.width
         wrapMode: Text.WordWrap
-        text: BrightnessService.isAllSelected
-            ? "Brightness applies to all supported monitors."
-            : "Brightness applies only to the selected monitor."
+        text: BrightnessService.isAllSelected ? "Brightness applies to all supported monitors." : "Brightness applies only to the selected monitor."
         font.family: Theme.fontJp
         font.pixelSize: 12
         color: Theme.fgMuted

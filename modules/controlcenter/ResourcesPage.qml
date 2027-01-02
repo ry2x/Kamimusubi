@@ -10,7 +10,7 @@ import "../common"
 Column {
     id: root
 
-    signal back()
+    signal back
 
     property string procSort: "cpu" // "cpu" | "mem"
     property int cpuTempC: -1
@@ -60,43 +60,17 @@ Column {
         running: false
         command: ["bash", "-c",
             // 1. CPU Temp (k10temp / coretemp / zenpower)
-            "cpu_t=-1; " +
-            "for d in /sys/class/hwmon/hwmon*; do " +
-            "  n=$(cat \"$d/name\" 2>/dev/null); " +
-            "  case \"$n\" in k10temp|coretemp|zenpower|cpu_thermal) " +
-            "    v=$(cat \"$d/temp1_input\" 2>/dev/null); [ -n \"$v\" ] && { cpu_t=$((v / 1000)); break; };; " +
-            "  esac; " +
-            "done; " +
-            "printf 'CPUTEMP\\t%s\\n' \"$cpu_t\"; " +
+            "cpu_t=-1; " + "for d in /sys/class/hwmon/hwmon*; do " + "  n=$(cat \"$d/name\" 2>/dev/null); " + "  case \"$n\" in k10temp|coretemp|zenpower|cpu_thermal) " + "    v=$(cat \"$d/temp1_input\" 2>/dev/null); [ -n \"$v\" ] && { cpu_t=$((v / 1000)); break; };; " + "  esac; " + "done; " + "printf 'CPUTEMP\\t%s\\n' \"$cpu_t\"; " +
             // 2. Load avg
             "read -r l1 l5 l15 _ < /proc/loadavg 2>/dev/null && printf 'LOAD\\t%s / %s / %s\\n' \"$l1\" \"$l5\" \"$l15\"; " +
             // 3. Swap from /proc/meminfo
             "awk '/^SwapTotal:/{t=$2} /^SwapFree:/{f=$2} END{printf \"SWAP\\t%d\\t%d\\n\", (t-f), t}' /proc/meminfo 2>/dev/null; " +
             // 4. Primary dGPU (largest VRAM DRM card) VRAM + Temp
-            "best_c=''; best_tot=0; " +
-            "for c in /sys/class/drm/card[0-9]; do " +
-            "  [ -r \"$c/device/mem_info_vram_total\" ] || continue; " +
-            "  vt=$(cat \"$c/device/mem_info_vram_total\" 2>/dev/null || echo 0); " +
-            "  if [ \"${vt:-0}\" -gt \"$best_tot\" ]; then best_tot=\"$vt\"; best_c=\"$c\"; fi; " +
-            "done; " +
-            "if [ -n \"$best_c\" ]; then " +
-            "  vu=$(cat \"$best_c/device/mem_info_vram_used\" 2>/dev/null || echo 0); " +
-            "  gt=-1; " +
-            "  for h in \"$best_c\"/device/hwmon/hwmon*/temp1_input; do " +
-            "    [ -r \"$h\" ] && { gv=$(cat \"$h\" 2>/dev/null); [ -n \"$gv\" ] && gt=$((gv / 1000)); break; }; " +
-            "  done; " +
-            "  printf 'GPU\\t%s\\t%s\\t%s\\n' \"$vu\" \"$best_tot\" \"$gt\"; " +
-            "fi; " +
+            "best_c=''; best_tot=0; " + "for c in /sys/class/drm/card[0-9]; do " + "  [ -r \"$c/device/mem_info_vram_total\" ] || continue; " + "  vt=$(cat \"$c/device/mem_info_vram_total\" 2>/dev/null || echo 0); " + "  if [ \"${vt:-0}\" -gt \"$best_tot\" ]; then best_tot=\"$vt\"; best_c=\"$c\"; fi; " + "done; " + "if [ -n \"$best_c\" ]; then " + "  vu=$(cat \"$best_c/device/mem_info_vram_used\" 2>/dev/null || echo 0); " + "  gt=-1; " + "  for h in \"$best_c\"/device/hwmon/hwmon*/temp1_input; do " + "    [ -r \"$h\" ] && { gv=$(cat \"$h\" 2>/dev/null); [ -n \"$gv\" ] && gt=$((gv / 1000)); break; }; " + "  done; " + "  printf 'GPU\\t%s\\t%s\\t%s\\n' \"$vu\" \"$best_tot\" \"$gt\"; " + "fi; " +
             // 5. Real storage mounts (exclude /boot, /efi, pseudo filesystems)
-            "df -B1 -x tmpfs -x devtmpfs -x efivarfs -x squashfs -x overlay --output=target,used,size,pcent 2>/dev/null | tail -n +2 | " +
-            "while read -r m u s p; do " +
-            "  case \"$m\" in /boot|/boot/*|/efi|/run|/run/*|/dev|/dev/*|/sys|/sys/*|/proc|/proc/*) continue;; esac; " +
-            "  p=${p%%%}; printf 'DISK\\t%s\\t%s\\t%s\\t%s\\n' \"$m\" \"$u\" \"$s\" \"$p\"; " +
-            "done; " +
+            "df -B1 -x tmpfs -x devtmpfs -x efivarfs -x squashfs -x overlay --output=target,used,size,pcent 2>/dev/null | tail -n +2 | " + "while read -r m u s p; do " + "  case \"$m\" in /boot|/boot/*|/efi|/run|/run/*|/dev|/dev/*|/sys|/sys/*|/proc|/proc/*) continue;; esac; " + "  p=${p%%%}; printf 'DISK\\t%s\\t%s\\t%s\\t%s\\n' \"$m\" \"$u\" \"$s\" \"$p\"; " + "done; " +
             // 6. Top 5 CPU & Top 5 RAM processes (numeric column first so spaces in comm like "Isolated Web Co" stay intact)
-            "ps -eo pcpu=,comm= --sort=-pcpu 2>/dev/null | awk '{pct=$1; $1=\"\"; sub(/^[ \\t]+/, \"\"); if ($0!=\"ps\" && $0!=\"bash\" && $0!=\"awk\"){printf \"PCPU\\t%s\\t%s\\n\", $0, pct; if (++c>=5) exit}}'; " +
-            "ps -eo rss=,comm= --sort=-rss 2>/dev/null | awk '{rss=$1; $1=\"\"; sub(/^[ \\t]+/, \"\"); if ($0!=\"ps\" && $0!=\"bash\" && $0!=\"awk\"){printf \"PMEM\\t%s\\t%s\\n\", $0, rss; if (++c>=5) exit}}'"
-        ]
+            "ps -eo pcpu=,comm= --sort=-pcpu 2>/dev/null | awk '{pct=$1; $1=\"\"; sub(/^[ \\t]+/, \"\"); if ($0!=\"ps\" && $0!=\"bash\" && $0!=\"awk\"){printf \"PCPU\\t%s\\t%s\\n\", $0, pct; if (++c>=5) exit}}'; " + "ps -eo rss=,comm= --sort=-rss 2>/dev/null | awk '{rss=$1; $1=\"\"; sub(/^[ \\t]+/, \"\"); if ($0!=\"ps\" && $0!=\"bash\" && $0!=\"awk\"){printf \"PMEM\\t%s\\t%s\\n\", $0, rss; if (++c>=5) exit}}'"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = this.text.trim().split("\n").filter(l => l.length > 0);
@@ -134,11 +108,17 @@ Column {
                             });
                         }
                     } else if (p[0] === "PCPU" && p.length >= 3) {
-                        nextCpu.push({ name: p[1], value: p[2] + "%" });
+                        nextCpu.push({
+                            name: p[1],
+                            value: p[2] + "%"
+                        });
                     } else if (p[0] === "PMEM" && p.length >= 3) {
                         const rssGb = (parseFloat(p[2]) || 0) / (1024 * 1024);
                         const label = rssGb >= 10 ? (rssGb.toFixed(1) + " GB") : (rssGb.toFixed(2) + " GB");
-                        nextMem.push({ name: p[1], value: label });
+                        nextMem.push({
+                            name: p[1],
+                            value: label
+                        });
                     }
                 }
                 root.disks = nextDisks.slice(0, 4);
@@ -268,7 +248,12 @@ Column {
                         height: parent.height
                         radius: 3
                         color: SystemMetrics.cpuPercent >= 85 ? Theme.danger : Theme.accent
-                        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                        Behavior on width {
+                            NumberAnimation {
+                                duration: 220
+                                easing.type: Easing.OutCubic
+                            }
+                        }
                     }
                 }
 
@@ -310,9 +295,7 @@ Column {
 
                     Text {
                         anchors.right: parent.right
-                        text: SystemMetrics.ramReady
-                            ? (SystemMetrics.ramUsedGb.toFixed(1) + " / " + SystemMetrics.ramTotalGb.toFixed(1) + " GB")
-                            : "—"
+                        text: SystemMetrics.ramReady ? (SystemMetrics.ramUsedGb.toFixed(1) + " / " + SystemMetrics.ramTotalGb.toFixed(1) + " GB") : "—"
                         font.family: Theme.fontUi
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
@@ -330,14 +313,17 @@ Column {
                         height: parent.height
                         radius: 3
                         color: SystemMetrics.ramPercent >= 85 ? Theme.danger : Theme.accent
-                        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                        Behavior on width {
+                            NumberAnimation {
+                                duration: 220
+                                easing.type: Easing.OutCubic
+                            }
+                        }
                     }
                 }
 
                 Text {
-                    text: root.swapTotalGb > 0
-                        ? ("Swap: " + root.swapUsedGb.toFixed(1) + " / " + root.swapTotalGb.toFixed(1) + " GB (" + root.swapPercent + "%)")
-                        : "Swap: Disabled"
+                    text: root.swapTotalGb > 0 ? ("Swap: " + root.swapUsedGb.toFixed(1) + " / " + root.swapTotalGb.toFixed(1) + " GB (" + root.swapPercent + "%)") : "Swap: Disabled"
                     font.family: Theme.fontUi
                     font.pixelSize: 11
                     color: Theme.fgMuted
@@ -411,7 +397,12 @@ Column {
                         height: parent.height
                         radius: 3
                         color: SystemMetrics.gpuPercent >= 85 ? Theme.danger : Theme.accent
-                        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                        Behavior on width {
+                            NumberAnimation {
+                                duration: 220
+                                easing.type: Easing.OutCubic
+                            }
+                        }
                     }
                 }
 
@@ -447,7 +438,12 @@ Column {
                         height: parent.height
                         radius: 2
                         color: root.vramPercent >= 85 ? Theme.danger : Theme.accentSubtle
-                        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                        Behavior on width {
+                            NumberAnimation {
+                                duration: 220
+                                easing.type: Easing.OutCubic
+                            }
+                        }
                     }
                 }
             }
@@ -594,8 +590,14 @@ Column {
 
                         Repeater {
                             model: [
-                                { id: "cpu", label: "CPU" },
-                                { id: "mem", label: "RAM" }
+                                {
+                                    id: "cpu",
+                                    label: "CPU"
+                                },
+                                {
+                                    id: "mem",
+                                    label: "RAM"
+                                }
                             ]
                             delegate: Rectangle {
                                 id: sortOption

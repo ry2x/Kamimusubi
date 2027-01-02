@@ -9,7 +9,7 @@ Rectangle {
     property bool open: false
     property Item anchorTarget: null
     property Item hostContainer: null
-    signal closeRequested()
+    signal closeRequested
 
     property real anchorX: 16
     property real anchorY: 64
@@ -83,7 +83,12 @@ Rectangle {
     color: Qt.rgba(0, 0, 0, open ? 0.30 : 0.0)
     z: 310
 
-    Behavior on color { ColorAnimation { duration: 170; easing.type: Easing.OutCubic } }
+    Behavior on color {
+        ColorAnimation {
+            duration: 170
+            easing.type: Easing.OutCubic
+        }
+    }
 
     MouseArea {
         anchors.fill: parent
@@ -111,10 +116,25 @@ Rectangle {
 
         transform: Translate {
             y: root.open ? 0 : -10
-            Behavior on y { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+            Behavior on y {
+                NumberAnimation {
+                    duration: 190
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
-        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 160
+                easing.type: Easing.OutCubic
+            }
+        }
+        Behavior on scale {
+            NumberAnimation {
+                duration: 190
+                easing.type: Easing.OutCubic
+            }
+        }
 
         MouseArea {
             anchors.fill: parent
@@ -327,17 +347,26 @@ Rectangle {
                                 event.accepted = true;
                             }
                             Keys.onReturnPressed: event => {
-                                if (workshopInput.inputMethodComposing) { event.accepted = false; return; }
+                                if (workshopInput.inputMethodComposing) {
+                                    event.accepted = false;
+                                    return;
+                                }
                                 root.submitWorkshopFetch();
                                 event.accepted = true;
                             }
                             Keys.onEnterPressed: event => {
-                                if (workshopInput.inputMethodComposing) { event.accepted = false; return; }
+                                if (workshopInput.inputMethodComposing) {
+                                    event.accepted = false;
+                                    return;
+                                }
                                 root.submitWorkshopFetch();
                                 event.accepted = true;
                             }
                             Keys.onEscapePressed: event => {
-                                if (workshopInput.inputMethodComposing) { event.accepted = false; return; }
+                                if (workshopInput.inputMethodComposing) {
+                                    event.accepted = false;
+                                    return;
+                                }
                                 root.closeRequested();
                                 event.accepted = true;
                             }
@@ -416,17 +445,26 @@ Rectangle {
                                         event.accepted = true;
                                     }
                                     Keys.onReturnPressed: event => {
-                                        if (steamUserInput.inputMethodComposing) { event.accepted = false; return; }
+                                        if (steamUserInput.inputMethodComposing) {
+                                            event.accepted = false;
+                                            return;
+                                        }
                                         root.submitWorkshopFetch();
                                         event.accepted = true;
                                     }
                                     Keys.onEnterPressed: event => {
-                                        if (steamUserInput.inputMethodComposing) { event.accepted = false; return; }
+                                        if (steamUserInput.inputMethodComposing) {
+                                            event.accepted = false;
+                                            return;
+                                        }
                                         root.submitWorkshopFetch();
                                         event.accepted = true;
                                     }
                                     Keys.onEscapePressed: event => {
-                                        if (steamUserInput.inputMethodComposing) { event.accepted = false; return; }
+                                        if (steamUserInput.inputMethodComposing) {
+                                            event.accepted = false;
+                                            return;
+                                        }
                                         root.closeRequested();
                                         event.accepted = true;
                                     }
@@ -481,9 +519,7 @@ Rectangle {
                             Text {
                                 width: parent.width - 22
                                 wrapMode: Text.WordWrap
-                                text: WallpaperService.importing
-                                    ? (WallpaperService.importStatusText || "Working…")
-                                    : WallpaperService.importErrorReason
+                                text: WallpaperService.importing ? (WallpaperService.importStatusText || "Working…") : WallpaperService.importErrorReason
                                 font.family: Theme.fontUi
                                 font.pixelSize: 11
                                 color: WallpaperService.importing ? Theme.accentSubtle : Theme.criticalFg
@@ -498,9 +534,7 @@ Rectangle {
                         height: 34
                         radius: 8
                         readonly property bool canSubmit: !WallpaperService.importing && !WallpaperService.pickingAny && workshopInput.text.trim().length > 0
-                        color: !canSubmit
-                            ? Theme.pillSurface
-                            : (fetchMa.pressed ? Theme.pressedSurface : (fetchMa.containsMouse ? Theme.hoverSurface : Theme.activeSurface))
+                        color: !canSubmit ? Theme.pillSurface : (fetchMa.pressed ? Theme.pressedSurface : (fetchMa.containsMouse ? Theme.hoverSurface : Theme.activeSurface))
                         border.width: 1
                         border.color: canSubmit ? Theme.focusRing : Theme.border
                         opacity: canSubmit ? 1.0 : 0.55
@@ -526,9 +560,7 @@ Rectangle {
 
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: WallpaperService.importing
-                                    ? "Fetching…"
-                                    : (WallpaperService.importError ? "Retry Workshop fetch" : "Fetch from Workshop")
+                                text: WallpaperService.importing ? "Fetching…" : (WallpaperService.importError ? "Retry Workshop fetch" : "Fetch from Workshop")
                                 font.family: Theme.fontUi
                                 font.pixelSize: 12
                                 font.weight: Font.DemiBold
@@ -555,18 +587,20 @@ Rectangle {
         property string iconName: "image"
         property string title: ""
         property string subtitle: ""
-        signal clicked()
+        signal clicked
 
         height: 44
         radius: 9
-        color: !enabled
-            ? Theme.cardSurface
-            : (rowMa.pressed ? Theme.pressedSurface : (rowMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface))
+        color: !enabled ? Theme.cardSurface : (rowMa.pressed ? Theme.pressedSurface : (rowMa.containsMouse ? Theme.hoverSurface : Theme.cardSurface))
         border.width: 1
         border.color: rowMa.containsMouse && enabled ? Theme.focusRing : Theme.cardBorder
         opacity: enabled ? 1.0 : 0.5
 
-        Behavior on color { ColorAnimation { duration: 110 } }
+        Behavior on color {
+            ColorAnimation {
+                duration: 110
+            }
+        }
 
         Row {
             anchors.fill: parent

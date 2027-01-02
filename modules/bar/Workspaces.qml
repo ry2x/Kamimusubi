@@ -28,7 +28,8 @@ Item {
             return list;
 
         let activeIdx = list.findIndex(w => w.active);
-        if (activeIdx < 0) activeIdx = 0;
+        if (activeIdx < 0)
+            activeIdx = 0;
         let start = Math.max(0, activeIdx - Math.floor(maxVisible / 2));
         if (start + maxVisible > list.length)
             start = Math.max(0, list.length - maxVisible);
@@ -52,7 +53,9 @@ Item {
 
     Component.onCompleted: {
         _lastActiveIndex = activeIndex;
-        Qt.callLater(() => { root._ready = true; });
+        Qt.callLater(() => {
+            root._ready = true;
+        });
     }
 
     onActiveIndexChanged: {
@@ -136,13 +139,21 @@ Item {
                     }
 
                     Behavior on opacity {
-                        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                        NumberAnimation {
+                            duration: 120
+                            easing.type: Easing.OutCubic
+                        }
                     }
                     Behavior on scale {
-                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        NumberAnimation {
+                            duration: 150
+                            easing.type: Easing.OutCubic
+                        }
                     }
                     Behavior on color {
-                        ColorAnimation { duration: 150 }
+                        ColorAnimation {
+                            duration: 150
+                        }
                     }
                 }
             }
@@ -179,7 +190,9 @@ Item {
         }
 
         Behavior on color {
-            ColorAnimation { duration: 150 }
+            ColorAnimation {
+                duration: 150
+            }
         }
 
         SequentialAnimation {

@@ -13,11 +13,9 @@ Rectangle {
     property bool compact: false
     property bool interactive: true
 
-    signal clicked()
+    signal clicked
 
-    readonly property string ramPairText: SystemMetrics.ramReady
-        ? (SystemMetrics.ramUsedGb.toFixed(1) + " / " + Math.round(SystemMetrics.ramTotalGb) + " GB")
-        : "…"
+    readonly property string ramPairText: SystemMetrics.ramReady ? (SystemMetrics.ramUsedGb.toFixed(1) + " / " + Math.round(SystemMetrics.ramTotalGb) + " GB") : "…"
 
     height: compact ? 48 : 152
     radius: 14
@@ -159,13 +157,9 @@ Rectangle {
                 if (frac > 0.005) {
                     const fill = _hex(fillCol);
                     const dash = (circ * frac).toFixed(2);
-                    arc = '<circle cx="56" cy="56" r="' + r + '" fill="none" stroke="' + fill
-                        + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + dash + ' '
-                        + circ.toFixed(2) + '" transform="rotate(-90 56 56)"/>';
+                    arc = '<circle cx="56" cy="56" r="' + r + '" fill="none" stroke="' + fill + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circ.toFixed(2) + '" transform="rotate(-90 56 56)"/>';
                 }
-                const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112">'
-                    + '<circle cx="56" cy="56" r="' + r + '" fill="none" stroke="' + track + '" stroke-width="6"/>'
-                    + arc + '</svg>';
+                const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112">' + '<circle cx="56" cy="56" r="' + r + '" fill="none" stroke="' + track + '" stroke-width="6"/>' + arc + '</svg>';
                 return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
             }
         }

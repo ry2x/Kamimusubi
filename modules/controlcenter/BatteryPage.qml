@@ -7,7 +7,7 @@ import "../common"
 Column {
     id: root
 
-    signal back()
+    signal back
 
     spacing: 10
 

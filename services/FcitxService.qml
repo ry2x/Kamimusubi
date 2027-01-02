@@ -27,13 +27,7 @@ Singleton {
 
     Process {
         id: pollProc
-        command: ["bash", "-c",
-            "st=$(fcitx5-remote 2>/dev/null || echo 0); " +
-            "if [ \"$st\" = \"1\" ] || [ \"$st\" = \"2\" ]; then " +
-            "  im=$(fcitx5-remote -n 2>/dev/null || true); " +
-            "  printf '%s|%s\\n' \"$st\" \"$im\"; " +
-            "else printf '0|\\n'; fi"
-        ]
+        command: ["bash", "-c", "st=$(fcitx5-remote 2>/dev/null || echo 0); " + "if [ \"$st\" = \"1\" ] || [ \"$st\" = \"2\" ]; then " + "  im=$(fcitx5-remote -n 2>/dev/null || true); " + "  printf '%s|%s\\n' \"$st\" \"$im\"; " + "else printf '0|\\n'; fi"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {

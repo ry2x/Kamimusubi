@@ -67,12 +67,18 @@ PanelWindow {
                     continue;
 
                 let score = 0;
-                if (name.startsWith(q)) score = 100 - name.length * 0.01;
-                else if (name.indexOf(q) >= 0) score = 50;
-                else if (id.indexOf(q) >= 0 || execStr.indexOf(q) >= 0) score = 30;
-                else if (generic.indexOf(q) >= 0 || kw.indexOf(q) >= 0) score = 20;
-                else if (comment.indexOf(q) >= 0) score = 10;
-                else score = 15; // multi-keyword match across fields
+                if (name.startsWith(q))
+                    score = 100 - name.length * 0.01;
+                else if (name.indexOf(q) >= 0)
+                    score = 50;
+                else if (id.indexOf(q) >= 0 || execStr.indexOf(q) >= 0)
+                    score = 30;
+                else if (generic.indexOf(q) >= 0 || kw.indexOf(q) >= 0)
+                    score = 20;
+                else if (comment.indexOf(q) >= 0)
+                    score = 10;
+                else
+                    score = 15; // multi-keyword match across fields
 
                 score += histScore * 10;
                 matched.push({
@@ -222,9 +228,7 @@ PanelWindow {
                 Image {
                     id: artImage
                     anchors.fill: parent
-                    source: win.artworkFallback
-                        ? win.fallbackArtworkSource
-                        : ("file://" + Config.launcherBgPath)
+                    source: win.artworkFallback ? win.fallbackArtworkSource : ("file://" + Config.launcherBgPath)
                     fillMode: Image.PreserveAspectCrop
                     cache: false
                     asynchronous: true
@@ -286,8 +290,16 @@ PanelWindow {
                             id: caretBlink
                             running: customCaret.visible
                             loops: Animation.Infinite
-                            NumberAnimation { from: 1.0; to: 1.0; duration: 530 }
-                            NumberAnimation { from: 0.0; to: 0.0; duration: 530 }
+                            NumberAnimation {
+                                from: 1.0
+                                to: 1.0
+                                duration: 530
+                            }
+                            NumberAnimation {
+                                from: 0.0
+                                to: 0.0
+                                duration: 530
+                            }
                         }
 
                         Connections {
@@ -386,9 +398,7 @@ PanelWindow {
                     required property int index
 
                     readonly property bool selected: index === win.selectedIndex
-                    readonly property string iconUrl: (!modelData.isGoogle && modelData.entry && modelData.entry.icon)
-                        ? Quickshell.iconPath(modelData.entry.icon, true)
-                        : ""
+                    readonly property string iconUrl: (!modelData.isGoogle && modelData.entry && modelData.entry.icon) ? Quickshell.iconPath(modelData.entry.icon, true) : ""
                     readonly property bool hasAppIcon: iconUrl.length > 0 && appIcon.status !== Image.Error
 
                     width: resultsList.width
@@ -397,7 +407,9 @@ PanelWindow {
                     color: (!selected && rowMa.containsMouse) ? Theme.hoverSurface : "transparent"
 
                     Behavior on color {
-                        ColorAnimation { duration: 90 }
+                        ColorAnimation {
+                            duration: 90
+                        }
                     }
 
                     // Selected row horizontal glass gradient highlight
@@ -424,7 +436,10 @@ PanelWindow {
                         }
 
                         Behavior on opacity {
-                            NumberAnimation { duration: 110; easing.type: Easing.OutCubic }
+                            NumberAnimation {
+                                duration: 110
+                                easing.type: Easing.OutCubic
+                            }
                         }
                     }
 

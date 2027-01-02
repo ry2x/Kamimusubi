@@ -155,15 +155,15 @@ Item {
 
     // Notifications (privacy: count only via resident shell tmpfs state; never instantiates NotificationServer here)
     property int notificationCount: 0
-    readonly property string notificationCountText: notificationCount === 1
-        ? "1 notification"
-        : (notificationCount + " notifications")
+    readonly property string notificationCountText: notificationCount === 1 ? "1 notification" : (notificationCount + " notifications")
 
     readonly property alias weatherAvailable: weather.available
     readonly property alias weatherTempText: weather.tempText
     readonly property alias weatherIconName: weather.iconName
 
-    LockWeather { id: weather }
+    LockWeather {
+        id: weather
+    }
 
     function _parseNotifCount(raw) {
         const v = parseInt((raw || "").trim(), 10);
@@ -194,9 +194,7 @@ Item {
     readonly property string batteryRemainingDetail: {
         if (!BatteryService.ready || !BatteryService.dev)
             return "";
-        const secs = BatteryService.isCharging
-            ? (BatteryService.dev.timeToFull || 0)
-            : (BatteryService.dev.timeToEmpty || 0);
+        const secs = BatteryService.isCharging ? (BatteryService.dev.timeToFull || 0) : (BatteryService.dev.timeToEmpty || 0);
         if (!secs || secs <= 0)
             return "";
         const hrs = Math.floor(secs / 3600);
@@ -264,9 +262,7 @@ Item {
     function openPasswordMode(initialChar, screenName) {
         if (authenticating || unlocking)
             return;
-        const target = (screenName && _hasScreen(screenName))
-            ? screenName
-            : resolveTargetScreen(screenName);
+        const target = (screenName && _hasScreen(screenName)) ? screenName : resolveTargetScreen(screenName);
         if (target.length > 0)
             activePasswordScreen = target;
         if (mode !== "password") {
@@ -434,9 +430,7 @@ Item {
                 unlockFinishTimer.restart();
             } else {
                 root.failedAttempts += 1;
-                root.errorMessage = (result === PamResult.MaxTries)
-                    ? "Too many attempts. Try again."
-                    : "Incorrect password. Try again.";
+                root.errorMessage = (result === PamResult.MaxTries) ? "Too many attempts. Try again." : "Incorrect password. Try again.";
                 root.shakeNonce += 1;
                 idleReturnTimer.restart();
             }
@@ -500,12 +494,7 @@ Item {
 
     Process {
         id: wpResolveProc
-        command: ["bash", "-c",
-            "for f in \"${XDG_STATE_HOME:-$HOME/.local/state}/mikahayahi/theme/current-wallpaper\" \"$HOME/.local/state/rystal-shell/theme/current-wallpaper\"; do " +
-            "  if [ -s \"$f\" ]; then head -n 1 \"$f\"; exit 0; fi; " +
-            "done; " +
-            "[ -L \"$HOME/.local/share/bg\" ] && readlink -f -- \"$HOME/.local/share/bg\" || true"
-        ]
+        command: ["bash", "-c", "for f in \"${XDG_STATE_HOME:-$HOME/.local/state}/mikahayahi/theme/current-wallpaper\" \"$HOME/.local/state/rystal-shell/theme/current-wallpaper\"; do " + "  if [ -s \"$f\" ]; then head -n 1 \"$f\"; exit 0; fi; " + "done; " + "[ -L \"$HOME/.local/share/bg\" ] && readlink -f -- \"$HOME/.local/share/bg\" || true"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {

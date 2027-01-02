@@ -17,9 +17,9 @@ Rectangle {
     property bool clickable: false
     property int stackExtraCount: 0
 
-    signal dismissed()
+    signal dismissed
     signal actionTriggered(string actionId)
-    signal openDetails()
+    signal openDetails
     signal hoverChanged(bool hovered)
 
     readonly property bool isCritical: root.entry.urgency === NotificationUrgency.Critical
@@ -42,9 +42,7 @@ Rectangle {
     radius: 14
     color: standalone ? Theme.standaloneSurface : Theme.cardSurface
     border.width: 1
-    border.color: isCritical
-        ? Theme.withAlpha(Theme.criticalFg, 0.65)
-        : (standalone ? Theme.windowBorder : Theme.cardBorder)
+    border.color: isCritical ? Theme.withAlpha(Theme.criticalFg, 0.65) : (standalone ? Theme.windowBorder : Theme.cardBorder)
     implicitHeight: cardCol.implicitHeight + 28
 
     // Hover tracker (pauses banner timeout on hover; click opens detail view in NC)
@@ -337,9 +335,7 @@ Rectangle {
                     height: 34
                     width: Math.max(76, actLabel.implicitWidth + 20)
                     radius: 10
-                    color: index === 0
-                        ? (actMa.containsMouse ? Theme.accent : Theme.activeSurface)
-                        : (actMa.containsMouse ? Theme.hoverSurface : Theme.bgElevated)
+                    color: index === 0 ? (actMa.containsMouse ? Theme.accent : Theme.activeSurface) : (actMa.containsMouse ? Theme.hoverSurface : Theme.bgElevated)
 
                     Text {
                         id: actLabel

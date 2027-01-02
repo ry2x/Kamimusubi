@@ -44,15 +44,52 @@ Item {
         id: muteAnim
 
         SequentialAnimation {
-            NumberAnimation { target: bellIcon; property: "scale"; from: 0.72; to: 1.15; duration: 130; easing.type: Easing.OutBack }
-            NumberAnimation { target: bellIcon; property: "scale"; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                target: bellIcon
+                property: "scale"
+                from: 0.72
+                to: 1.15
+                duration: 130
+                easing.type: Easing.OutBack
+            }
+            NumberAnimation {
+                target: bellIcon
+                property: "scale"
+                to: 1.0
+                duration: 110
+                easing.type: Easing.OutCubic
+            }
         }
 
         SequentialAnimation {
-            NumberAnimation { target: bellIcon; property: "rotation"; to: -16; duration: 65; easing.type: Easing.OutQuad }
-            NumberAnimation { target: bellIcon; property: "rotation"; to: 12; duration: 75; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: bellIcon; property: "rotation"; to: -6; duration: 65; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: bellIcon; property: "rotation"; to: 0; duration: 75; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                target: bellIcon
+                property: "rotation"
+                to: -16
+                duration: 65
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: bellIcon
+                property: "rotation"
+                to: 12
+                duration: 75
+                easing.type: Easing.InOutQuad
+            }
+            NumberAnimation {
+                target: bellIcon
+                property: "rotation"
+                to: -6
+                duration: 65
+                easing.type: Easing.InOutQuad
+            }
+            NumberAnimation {
+                target: bellIcon
+                property: "rotation"
+                to: 0
+                duration: 75
+                easing.type: Easing.OutCubic
+            }
         }
     }
 
@@ -61,17 +98,66 @@ Item {
         id: ringAnim
 
         SequentialAnimation {
-            NumberAnimation { target: bellIcon; property: "scale"; from: 0.84; to: 1.12; duration: 120; easing.type: Easing.OutBack }
-            NumberAnimation { target: bellIcon; property: "scale"; to: 1.0; duration: 130; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                target: bellIcon
+                property: "scale"
+                from: 0.84
+                to: 1.12
+                duration: 120
+                easing.type: Easing.OutBack
+            }
+            NumberAnimation {
+                target: bellIcon
+                property: "scale"
+                to: 1.0
+                duration: 130
+                easing.type: Easing.OutCubic
+            }
         }
 
         SequentialAnimation {
-            NumberAnimation { target: bellIcon; property: "rotation"; to: -24; duration: 70; easing.type: Easing.OutQuad }
-            NumberAnimation { target: bellIcon; property: "rotation"; to: 20; duration: 90; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: bellIcon; property: "rotation"; to: -14; duration: 85; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: bellIcon; property: "rotation"; to: 8; duration: 75; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: bellIcon; property: "rotation"; to: -4; duration: 65; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: bellIcon; property: "rotation"; to: 0; duration: 65; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                target: bellIcon
+                property: "rotation"
+                to: -24
+                duration: 70
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: bellIcon
+                property: "rotation"
+                to: 20
+                duration: 90
+                easing.type: Easing.InOutQuad
+            }
+            NumberAnimation {
+                target: bellIcon
+                property: "rotation"
+                to: -14
+                duration: 85
+                easing.type: Easing.InOutQuad
+            }
+            NumberAnimation {
+                target: bellIcon
+                property: "rotation"
+                to: 8
+                duration: 75
+                easing.type: Easing.InOutQuad
+            }
+            NumberAnimation {
+                target: bellIcon
+                property: "rotation"
+                to: -4
+                duration: 65
+                easing.type: Easing.InOutQuad
+            }
+            NumberAnimation {
+                target: bellIcon
+                property: "rotation"
+                to: 0
+                duration: 65
+                easing.type: Easing.OutCubic
+            }
         }
     }
 }

@@ -38,10 +38,7 @@ Singleton {
     }
 
     function _trimScores(map) {
-        const entries = Object.entries(map)
-            .filter(pair => pair[0] && typeof pair[1] === "number" && isFinite(pair[1]) && pair[1] > 0.0001)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, maxEntries);
+        const entries = Object.entries(map).filter(pair => pair[0] && typeof pair[1] === "number" && isFinite(pair[1]) && pair[1] > 0.0001).sort((a, b) => b[1] - a[1]).slice(0, maxEntries);
         const out = {};
         for (let i = 0; i < entries.length; i++) {
             out[entries[i][0]] = entries[i][1];
@@ -62,8 +59,7 @@ Singleton {
     function _flush() {
         if (saveProc.running || !_pending.length)
             return;
-        saveProc.exec([Config.cli, "__app-history", "--",
-                       Config.appHistoryPath].concat(_pending));
+        saveProc.exec([Config.cli, "__app-history", "--", Config.appHistoryPath].concat(_pending));
         _pending = [];
     }
 
@@ -74,9 +70,7 @@ Singleton {
             const parsed = JSON.parse(raw);
             if (!parsed || typeof parsed !== "object")
                 return;
-            const rawScores = (parsed.version === 2 && parsed.scores && typeof parsed.scores === "object")
-                ? parsed.scores
-                : parsed;
+            const rawScores = (parsed.version === 2 && parsed.scores && typeof parsed.scores === "object") ? parsed.scores : parsed;
             const normalized = {};
             const keys = Object.keys(rawScores);
             for (let i = 0; i < keys.length; i++) {

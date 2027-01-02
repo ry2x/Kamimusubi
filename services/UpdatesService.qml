@@ -52,19 +52,7 @@ Singleton {
 
     Process {
         id: checkProc
-        command: ["bash", "-c",
-            "ok=0; out=''; " +
-            "if command -v checkupdates >/dev/null 2>&1; then " +
-            "  r=$(timeout 15 checkupdates 2>/dev/null); rc=$?; " +
-            "  if [ $rc -eq 0 ] || [ $rc -eq 2 ]; then ok=1; [ -n \"$r\" ] && out+=\"$r\"$'\\n'; fi; " +
-            "fi; " +
-            "if command -v paru >/dev/null 2>&1; then " +
-            "  r=$(timeout 15 paru -Qua 2>/dev/null); rc=$?; " +
-            "  if [ $rc -eq 0 ] || [ $rc -eq 1 ]; then ok=1; [ -n \"$r\" ] && out+=\"$r\"$'\\n'; fi; " +
-            "fi; " +
-            "if [ $ok -eq 0 ]; then exit 1; fi; " +
-            "printf '%s' \"$out\" | awk 'NF' | sort -u"
-        ]
+        command: ["bash", "-c", "ok=0; out=''; " + "if command -v checkupdates >/dev/null 2>&1; then " + "  r=$(timeout 15 checkupdates 2>/dev/null); rc=$?; " + "  if [ $rc -eq 0 ] || [ $rc -eq 2 ]; then ok=1; [ -n \"$r\" ] && out+=\"$r\"$'\\n'; fi; " + "fi; " + "if command -v paru >/dev/null 2>&1; then " + "  r=$(timeout 15 paru -Qua 2>/dev/null); rc=$?; " + "  if [ $rc -eq 0 ] || [ $rc -eq 1 ]; then ok=1; [ -n \"$r\" ] && out+=\"$r\"$'\\n'; fi; " + "fi; " + "if [ $ok -eq 0 ]; then exit 1; fi; " + "printf '%s' \"$out\" | awk 'NF' | sort -u"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {

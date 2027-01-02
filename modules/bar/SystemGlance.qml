@@ -24,9 +24,7 @@ Column {
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property bool hasSink: !!(sink && sink.audio)
     readonly property bool isMuted: hasSink && sink.audio.muted
-    readonly property int volumePercent: (hasSink && !isNaN(sink.audio.volume))
-        ? Math.round(sink.audio.volume * 100)
-        : 0
+    readonly property int volumePercent: (hasSink && !isNaN(sink.audio.volume)) ? Math.round(sink.audio.volume * 100) : 0
     readonly property string sinkLabel: hasSink ? (sink.nickname || sink.description || sink.name || "Output device") : "No output device"
 
     readonly property var battery: UPower.displayDevice
@@ -167,9 +165,7 @@ Column {
         tooltipScreen: root.monitorName
         tooltipIcon: "activity"
         tooltipTitle: "Resources"
-        tooltipBody: "CPU " + (SystemMetrics.cpuReady ? (SystemMetrics.cpuPercent + "%") : "…")
-            + " · RAM " + (SystemMetrics.ramReady ? (SystemMetrics.ramValueText + SystemMetrics.ramUnitText) : "…")
-            + (SystemMetrics.hasGpu ? (" · GPU " + SystemMetrics.gpuPercent + "%") : "")
+        tooltipBody: "CPU " + (SystemMetrics.cpuReady ? (SystemMetrics.cpuPercent + "%") : "…") + " · RAM " + (SystemMetrics.ramReady ? (SystemMetrics.ramValueText + SystemMetrics.ramUnitText) : "…") + (SystemMetrics.hasGpu ? (" · GPU " + SystemMetrics.gpuPercent + "%") : "")
         tooltipFooter: "Click for details"
         onClicked: ShellState.openControlCenterSubpage("resources", root.monitorName)
 
@@ -189,9 +185,7 @@ Column {
         tooltipScreen: root.monitorName
         tooltipIcon: "cpu"
         tooltipTitle: "CPU"
-        tooltipBody: SystemMetrics.cpuReady
-            ? ("Usage " + SystemMetrics.cpuPercent + "%" + (SystemMetrics.cpuTempC >= 0 ? (" · " + SystemMetrics.cpuTempC + "°C") : "") + "\nUpdated " + SystemMetrics.lastUpdatedText)
-            : "Loading metrics…"
+        tooltipBody: SystemMetrics.cpuReady ? ("Usage " + SystemMetrics.cpuPercent + "%" + (SystemMetrics.cpuTempC >= 0 ? (" · " + SystemMetrics.cpuTempC + "°C") : "") + "\nUpdated " + SystemMetrics.lastUpdatedText) : "Loading metrics…"
         tooltipFooter: "Click for details"
         onClicked: ShellState.openControlCenterSubpage("resources", root.monitorName)
 
@@ -225,9 +219,7 @@ Column {
         tooltipScreen: root.monitorName
         tooltipIcon: "memory-stick"
         tooltipTitle: "RAM"
-        tooltipBody: SystemMetrics.ramReady
-            ? (SystemMetrics.ramUsedGb.toFixed(2) + " / " + SystemMetrics.ramTotalGb.toFixed(1) + " GB (" + SystemMetrics.ramPercent + "%)")
-            : "Loading metrics…"
+        tooltipBody: SystemMetrics.ramReady ? (SystemMetrics.ramUsedGb.toFixed(2) + " / " + SystemMetrics.ramTotalGb.toFixed(1) + " GB (" + SystemMetrics.ramPercent + "%)") : "Loading metrics…"
         tooltipFooter: "Click for details"
         onClicked: ShellState.openControlCenterSubpage("resources", root.monitorName)
 
@@ -313,13 +305,9 @@ Column {
         radius: 8
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         tooltipScreen: root.monitorName
-        tooltipIcon: (!root.hasSink || root.isMuted || root.volumePercent === 0)
-            ? "volume-x"
-            : (root.volumePercent < 40 ? "volume-1" : "volume-2")
+        tooltipIcon: (!root.hasSink || root.isMuted || root.volumePercent === 0) ? "volume-x" : (root.volumePercent < 40 ? "volume-1" : "volume-2")
         tooltipTitle: "Volume"
-        tooltipBody: root.hasSink
-            ? (root.volumePercent + "% · " + (root.isMuted ? "Muted" : "Active") + "\n" + root.sinkLabel)
-            : "No output device"
+        tooltipBody: root.hasSink ? (root.volumePercent + "% · " + (root.isMuted ? "Muted" : "Active") + "\n" + root.sinkLabel) : "No output device"
         tooltipFooter: root.hasSink ? "Click to mute · Scroll to adjust" : "Click for sound settings"
 
         onClicked: mouse => {
@@ -348,9 +336,7 @@ Column {
 
             LucideIcon {
                 anchors.horizontalCenter: parent.horizontalCenter
-                name: !root.hasSink || root.isMuted || root.volumePercent === 0
-                    ? "volume-x"
-                    : (root.volumePercent < 40 ? "volume-1" : "volume-2")
+                name: !root.hasSink || root.isMuted || root.volumePercent === 0 ? "volume-x" : (root.volumePercent < 40 ? "volume-1" : "volume-2")
                 size: 16
                 color: (!root.hasSink || root.isMuted) ? Theme.fgMuted : Theme.fg
             }
@@ -374,8 +360,7 @@ Column {
         tooltipScreen: root.monitorName
         tooltipIcon: BatteryService.iconName
         tooltipTitle: "Battery"
-        tooltipBody: BatteryService.percentText + " · " + BatteryService.stateLabel
-            + (BatteryService.remainingTimeText ? ("\n" + BatteryService.remainingTimeText + " remaining") : "")
+        tooltipBody: BatteryService.percentText + " · " + BatteryService.stateLabel + (BatteryService.remainingTimeText ? ("\n" + BatteryService.remainingTimeText + " remaining") : "")
         tooltipFooter: "Click for details"
         onClicked: ShellState.openControlCenterSubpage("battery", root.monitorName)
 

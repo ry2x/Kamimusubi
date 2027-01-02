@@ -11,8 +11,7 @@ ShellRoot {
     id: root
 
     function resolveScreen() {
-        const wanted = Quickshell.env("KAMIMUSUBI_MONITOR")
-            || (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "");
+        const wanted = Quickshell.env("KAMIMUSUBI_MONITOR") || (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "");
         const screens = Quickshell.screens;
         if (wanted && screens) {
             for (let i = 0; i < screens.length; i++) {

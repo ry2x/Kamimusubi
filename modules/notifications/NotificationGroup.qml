@@ -10,8 +10,8 @@ Item {
     required property var group
     property bool expanded: false
 
-    signal toggleExpand()
-    signal clearGroup()
+    signal toggleExpand
+    signal clearGroup
     signal openEntry(int id)
     signal dismissEntry(int id)
     signal invokeEntryAction(int id, string actId)
@@ -23,17 +23,17 @@ Item {
     readonly property var topEntry: count > 0 ? entries[0] : null
     readonly property real lipHeight: isStacked ? (count >= 3 ? 13 : 7) : 0
     readonly property var fallbackEntry: ({
-        id: -1,
-        appName: "",
-        appIcon: "",
-        summary: "",
-        body: "",
-        image: "",
-        urgency: 0,
-        actions: [],
-        timestamp: 0,
-        unread: false
-    })
+            id: -1,
+            appName: "",
+            appIcon: "",
+            summary: "",
+            body: "",
+            image: "",
+            urgency: 0,
+            actions: [],
+            timestamp: 0,
+            unread: false
+        })
 
     readonly property real targetHeight: {
         if (!topEntry)
@@ -50,7 +50,10 @@ Item {
     clip: true
 
     Behavior on height {
-        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+        NumberAnimation {
+            duration: 220
+            easing.type: Easing.OutCubic
+        }
     }
 
     // Case 1: Single notification
@@ -61,9 +64,14 @@ Item {
         entry: grp.topEntry || grp.fallbackEntry
         standalone: false
         clickable: true
-        onOpenDetails: if (grp.topEntry) grp.openEntry(grp.topEntry.id)
-        onDismissed: if (grp.topEntry) grp.dismissEntry(grp.topEntry.id)
-        onActionTriggered: actId => { if (grp.topEntry) grp.invokeEntryAction(grp.topEntry.id, actId); }
+        onOpenDetails: if (grp.topEntry)
+            grp.openEntry(grp.topEntry.id)
+        onDismissed: if (grp.topEntry)
+            grp.dismissEntry(grp.topEntry.id)
+        onActionTriggered: actId => {
+            if (grp.topEntry)
+                grp.invokeEntryAction(grp.topEntry.id, actId);
+        }
     }
 
     // Case 2: Multi notification collapsed stack (front card + clean bottom depth lips)
@@ -81,7 +89,10 @@ Item {
             stackExtraCount: Math.max(0, grp.count - 1)
             onOpenDetails: grp.toggleExpand()
             onDismissed: grp.clearGroup()
-            onActionTriggered: actId => { if (grp.topEntry) grp.invokeEntryAction(grp.topEntry.id, actId); }
+            onActionTriggered: actId => {
+                if (grp.topEntry)
+                    grp.invokeEntryAction(grp.topEntry.id, actId);
+            }
         }
 
         // 2nd-layer lip strictly clipped below front card

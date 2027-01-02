@@ -18,9 +18,15 @@ Item {
     // A paused player can still seek or change tracks via another client.
     Connections {
         target: root.player
-        function onPositionChanged() { root.sync(); }
-        function onPostTrackChanged() { root.sync(); }
-        function onIsPlayingChanged() { root.sync(); }
+        function onPositionChanged() {
+            root.sync();
+        }
+        function onPostTrackChanged() {
+            root.sync();
+        }
+        function onIsPlayingChanged() {
+            root.sync();
+        }
     }
 
     // MPRIS does not send periodic updates during uninterrupted playback.

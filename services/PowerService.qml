@@ -29,17 +29,26 @@ Singleton {
         if (checking)
             return "Checking availability…";
         switch (_capabilities[action]) {
-        case "yes": return normal;
-        case "challenge": return "Authentication required";
-        case "na": return "Unsupported on this system";
-        case "no": return "Permission denied";
+        case "yes":
+            return normal;
+        case "challenge":
+            return "Authentication required";
+        case "na":
+            return "Unsupported on this system";
+        case "no":
+            return "Permission denied";
         case "inhibited":
         case "inhibitor-blocked":
-        case "challenge-inhibitor-blocked": return "Blocked by another app";
-        case "missing": return "systemctl unavailable";
-        case "no-locker": return "Session lock unavailable";
-        case "no-session": return "Hyprland unavailable";
-        default: return "Could not check availability";
+        case "challenge-inhibitor-blocked":
+            return "Blocked by another app";
+        case "missing":
+            return "systemctl unavailable";
+        case "no-locker":
+            return "Session lock unavailable";
+        case "no-session":
+            return "Hyprland unavailable";
+        default:
+            return "Could not check availability";
         }
     }
 

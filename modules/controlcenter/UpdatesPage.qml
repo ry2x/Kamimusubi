@@ -8,7 +8,7 @@ import "../common"
 Column {
     id: root
 
-    signal back()
+    signal back
 
     spacing: 10
 
@@ -157,14 +157,13 @@ Column {
                         duration: 900
                         loops: Animation.Infinite
                         running: UpdatesService.checking
-                        onRunningChanged: if (!running) recheckIcon.rotation = 0
+                        onRunningChanged: if (!running)
+                            recheckIcon.rotation = 0
                     }
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: UpdatesService.checking
-                        ? "Checking…"
-                        : (UpdatesService.checkFailed ? "Retry check" : "Check again")
+                    text: UpdatesService.checking ? "Checking…" : (UpdatesService.checkFailed ? "Retry check" : "Check again")
                     font.family: Theme.fontJp
                     font.pixelSize: 12
                     color: Theme.fg
@@ -222,8 +221,7 @@ Column {
     Text {
         width: parent.width
         wrapMode: Text.WordWrap
-        text: "Download, installation, and reboot are reviewed and run in the updater."
-            + (UpdatesService.lastCheckedText ? ("\nLast checked " + UpdatesService.lastCheckedText) : "")
+        text: "Download, installation, and reboot are reviewed and run in the updater." + (UpdatesService.lastCheckedText ? ("\nLast checked " + UpdatesService.lastCheckedText) : "")
         font.family: Theme.fontJp
         font.pixelSize: 12
         color: Theme.fgMuted

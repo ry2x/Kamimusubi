@@ -25,8 +25,11 @@ QtObject {
             previous[scanProperty] = false;
         }
     }
-    onDeviceChanged: if (device !== owner) stop()
-    onAvailableChanged: if (!available) stop()
-    onScanningChanged: if (!scanning && device === owner) owner = null
+    onDeviceChanged: if (device !== owner)
+        stop()
+    onAvailableChanged: if (!available)
+        stop()
+    onScanningChanged: if (!scanning && device === owner)
+        owner = null
     Component.onDestruction: stop()
 }

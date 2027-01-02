@@ -13,9 +13,15 @@ ListView {
     spacing: 10
     boundsBehavior: Flickable.StopAtBounds
     currentIndex: -1
-    model: ListModel { id: rows }
+    model: ListModel {
+        id: rows
+    }
     removeDisplaced: Transition {
-        NumberAnimation { property: "y"; duration: 220; easing.type: Easing.OutCubic }
+        NumberAnimation {
+            property: "y"
+            duration: 220
+            easing.type: Easing.OutCubic
+        }
     }
 
     // Keep notification objects and expansion state outside disposable delegates.
@@ -63,7 +69,9 @@ ListView {
             while (j < rows.count && rows.get(j).groupKey !== key)
                 ++j;
             if (j === rows.count)
-                rows.insert(i, { groupKey: key });
+                rows.insert(i, {
+                    groupKey: key
+                });
             else if (j !== i)
                 rows.move(j, i, 1);
         }

@@ -9,7 +9,7 @@ import "../common"
 Column {
     id: root
 
-    signal back()
+    signal back
 
     property var targetNetwork: null
     property bool passwordPrompt: false
@@ -22,8 +22,10 @@ Column {
     readonly property var wifiDevice: ConnectivityService.wifiDevice
     readonly property bool wifiEnabled: ConnectivityService.wifiEnabled
     onWifiDeviceChanged: resetConnection()
-    onWifiEnabledChanged: if (!wifiEnabled) resetConnection()
-    onVisibleChanged: if (!visible) resetConnection()
+    onWifiEnabledChanged: if (!wifiEnabled)
+        resetConnection()
+    onVisibleChanged: if (!visible)
+        resetConnection()
 
     DeviceScan {
         id: scan
@@ -56,9 +58,7 @@ Column {
     readonly property var availableNets: networkList.filter(n => !n.connected)
 
     function supportsPsk(network) {
-        return network.security === WifiSecurityType.WpaPsk
-            || network.security === WifiSecurityType.Wpa2Psk
-            || network.security === WifiSecurityType.Sae;
+        return network.security === WifiSecurityType.WpaPsk || network.security === WifiSecurityType.Wpa2Psk || network.security === WifiSecurityType.Sae;
     }
 
     function resetConnection() {
@@ -78,8 +78,7 @@ Column {
 
     function connectNetwork(network) {
         resetConnection();
-        if (!network.known && !supportsPsk(network) && network.security !== WifiSecurityType.Open
-                && network.security !== WifiSecurityType.Owe) {
+        if (!network.known && !supportsPsk(network) && network.security !== WifiSecurityType.Open && network.security !== WifiSecurityType.Owe) {
             openSettings();
             return;
         }
@@ -109,16 +108,15 @@ Column {
             return;
         }
         resetConnection();
-        connectError = reason === ConnectionFailReason.WifiNetworkLost ? "Network no longer available."
-            : reason === ConnectionFailReason.WifiAuthTimeout ? "Authentication timed out."
-            : reason === ConnectionFailReason.NoSecrets ? "Credentials required. Open advanced Wi-Fi settings."
-            : "Connection failed. Check advanced Wi-Fi settings.";
+        connectError = reason === ConnectionFailReason.WifiNetworkLost ? "Network no longer available." : reason === ConnectionFailReason.WifiAuthTimeout ? "Authentication timed out." : reason === ConnectionFailReason.NoSecrets ? "Credentials required. Open advanced Wi-Fi settings." : "Connection failed. Check advanced Wi-Fi settings.";
     }
 
     // The backend owns the request. Stop observing it when the page closes.
     Connections {
         target: root.targetNetwork
-        function onConnectionFailed(reason) { root.connectionFailed(reason); }
+        function onConnectionFailed(reason) {
+            root.connectionFailed(reason);
+        }
         function onConnectedChanged() {
             if (root.targetNetwork && root.targetNetwork.connected)
                 root.resetConnection();
@@ -132,7 +130,8 @@ Column {
             root.connectError = "Connection timed out.";
         }
     }
-    onTargetNetworkChanged: if (!targetNetwork && (passwordPrompt || timeout.running)) resetConnection()
+    onTargetNetworkChanged: if (!targetNetwork && (passwordPrompt || timeout.running))
+        resetConnection()
 
     spacing: 10
 
@@ -165,11 +164,7 @@ Column {
             Text {
                 width: parent.width
                 elide: Text.ElideRight
-                text: root.passwordTargetSsid.length > 0
-                    ? root.passwordTargetSsid
-                    : (!root.wifiEnabled
-                        ? (ConnectivityService.wifiUnavailable || "Off")
-                        : (root.connectedNet ? ("Connected to " + root.connectedNet.name) : "Not connected"))
+                text: root.passwordTargetSsid.length > 0 ? root.passwordTargetSsid : (!root.wifiEnabled ? (ConnectivityService.wifiUnavailable || "Off") : (root.connectedNet ? ("Connected to " + root.connectedNet.name) : "Not connected"))
                 font.family: Theme.fontJp
                 font.pixelSize: 12
                 color: Theme.fgMuted
@@ -238,9 +233,7 @@ Column {
             radius: 10
             color: Theme.cardSurface
             border.width: pwField.activeFocus ? 1.5 : 1
-            border.color: root.connectError.length > 0
-                ? Theme.criticalFg
-                : (pwField.activeFocus ? Theme.focusRing : Theme.cardBorder)
+            border.color: root.connectError.length > 0 ? Theme.criticalFg : (pwField.activeFocus ? Theme.focusRing : Theme.cardBorder)
 
             Row {
                 anchors.fill: parent
@@ -282,9 +275,7 @@ Column {
         Text {
             width: parent.width
             wrapMode: Text.WordWrap
-            text: root.connectError.length > 0
-                ? root.connectError
-                : "Enter the password to connect to this network."
+            text: root.connectError.length > 0 ? root.connectError : "Enter the password to connect to this network."
             font.family: Theme.fontJp
             font.pixelSize: 12
             color: root.connectError.length > 0 ? Theme.criticalFg : Theme.fgMuted
@@ -325,9 +316,7 @@ Column {
                 width: (parent.width - 8) / 2
                 height: 38
                 radius: 10
-                color: (root.passwordInput.length > 0 && !root.connectingPassword)
-                    ? (pwSubMa.containsMouse ? Theme.withAlpha(Theme.accent, 0.88) : Theme.accent)
-                    : Theme.bgHover
+                color: (root.passwordInput.length > 0 && !root.connectingPassword) ? (pwSubMa.containsMouse ? Theme.withAlpha(Theme.accent, 0.88) : Theme.accent) : Theme.bgHover
 
                 Text {
                     anchors.centerIn: parent
@@ -411,7 +400,11 @@ Column {
                         height: 20
                         radius: 10
                         color: "#ffffff"
-                        Behavior on x { NumberAnimation { duration: 120 } }
+                        Behavior on x {
+                            NumberAnimation {
+                                duration: 120
+                            }
+                        }
                     }
                 }
             }
@@ -546,7 +539,8 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: if (root.wifiDevice) root.wifiDevice.disconnect()
+                        onClicked: if (root.wifiDevice)
+                            root.wifiDevice.disconnect()
                     }
                 }
             }
@@ -597,7 +591,8 @@ Column {
                         duration: 900
                         loops: Animation.Infinite
                         running: wifiScanLoader.visible
-                        onRunningChanged: if (!running) wifiScanLoader.rotation = 0
+                        onRunningChanged: if (!running)
+                            wifiScanLoader.rotation = 0
                     }
                 }
 

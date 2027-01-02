@@ -97,16 +97,20 @@ Singleton {
         const hrs = Math.floor((secs % 86400) / 3600);
         const mins = Math.floor((secs % 3600) / 60);
         const parts = [];
-        if (days > 0) parts.push(days + (days === 1 ? " day" : " days"));
-        if (hrs > 0) parts.push(hrs + (hrs === 1 ? " hour" : " hours"));
+        if (days > 0)
+            parts.push(days + (days === 1 ? " day" : " days"));
+        if (hrs > 0)
+            parts.push(hrs + (hrs === 1 ? " hour" : " hours"));
         parts.push(mins + (mins === 1 ? " minute" : " minutes"));
         uptimeText = "Uptime: " + parts.join(", ");
     }
 
     function _updateGpu() {
         const vals = [];
-        if (_gpu0 >= 0) vals.push(_gpu0);
-        if (_gpu1 >= 0) vals.push(_gpu1);
+        if (_gpu0 >= 0)
+            vals.push(_gpu0);
+        if (_gpu1 >= 0)
+            vals.push(_gpu1);
         hasGpu = vals.length > 0;
         if (hasGpu)
             gpuPercent = Math.max.apply(null, vals);
@@ -186,27 +190,7 @@ Singleton {
     Process {
         id: sensorPathProc
         running: true
-        command: ["bash", "-c",
-            "cpu_p=''; " +
-            "for d in /sys/class/hwmon/hwmon*; do " +
-            "  n=$(cat \"$d/name\" 2>/dev/null); " +
-            "  case \"$n\" in k10temp|coretemp|zenpower|cpu_thermal) " +
-            "    [ -r \"$d/temp1_input\" ] && { cpu_p=\"$d/temp1_input\"; break; };; " +
-            "  esac; " +
-            "done; " +
-            "gpu_p=''; best_tot=0; best_c=''; " +
-            "for c in /sys/class/drm/card[0-9]; do " +
-            "  [ -r \"$c/device/mem_info_vram_total\" ] || continue; " +
-            "  vt=$(cat \"$c/device/mem_info_vram_total\" 2>/dev/null || echo 0); " +
-            "  if [ \"${vt:-0}\" -gt \"$best_tot\" ]; then best_tot=\"$vt\"; best_c=\"$c\"; fi; " +
-            "done; " +
-            "if [ -n \"$best_c\" ]; then " +
-            "  for h in \"$best_c\"/device/hwmon/hwmon*/temp1_input; do " +
-            "    [ -r \"$h\" ] && { gpu_p=\"$h\"; break; }; " +
-            "  done; " +
-            "fi; " +
-            "printf 'CPU\\t%s\\nGPU\\t%s\\n' \"$cpu_p\" \"$gpu_p\""
-        ]
+        command: ["bash", "-c", "cpu_p=''; " + "for d in /sys/class/hwmon/hwmon*; do " + "  n=$(cat \"$d/name\" 2>/dev/null); " + "  case \"$n\" in k10temp|coretemp|zenpower|cpu_thermal) " + "    [ -r \"$d/temp1_input\" ] && { cpu_p=\"$d/temp1_input\"; break; };; " + "  esac; " + "done; " + "gpu_p=''; best_tot=0; best_c=''; " + "for c in /sys/class/drm/card[0-9]; do " + "  [ -r \"$c/device/mem_info_vram_total\" ] || continue; " + "  vt=$(cat \"$c/device/mem_info_vram_total\" 2>/dev/null || echo 0); " + "  if [ \"${vt:-0}\" -gt \"$best_tot\" ]; then best_tot=\"$vt\"; best_c=\"$c\"; fi; " + "done; " + "if [ -n \"$best_c\" ]; then " + "  for h in \"$best_c\"/device/hwmon/hwmon*/temp1_input; do " + "    [ -r \"$h\" ] && { gpu_p=\"$h\"; break; }; " + "  done; " + "fi; " + "printf 'CPU\\t%s\\nGPU\\t%s\\n' \"$cpu_p\" \"$gpu_p\""]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = this.text.trim().split("\n");
@@ -217,8 +201,10 @@ Singleton {
                     else if (p[0] === "GPU" && p[1])
                         root._gpuTempPath = p[1];
                 }
-                if (root._cpuTempPath) cpuTempFile.reload();
-                if (root._gpuTempPath) gpuTempFile.reload();
+                if (root._cpuTempPath)
+                    cpuTempFile.reload();
+                if (root._gpuTempPath)
+                    gpuTempFile.reload();
             }
         }
     }

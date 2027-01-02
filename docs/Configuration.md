@@ -29,21 +29,21 @@ Kamimusubi watches the file and applies valid edits as you save. Removing a key 
 
 ## Settings reference
 
-| Key | Values and behavior |
-| --- | --- |
-| `brightness.backend` | `"auto"`, `"ddcutil"` for external displays or `"brightnessctl"` for backlights |
-| `battery.show` | `"auto"`, `true` or `false` |
-| `weather.location` | Location for wttr.in. The template uses Tokyo. An empty string allows IP-based detection. `KAMIMUSUBI_WEATHER_LOCATION` takes precedence when set to a nonempty value. |
-| `worldClocks` | Up to eight entries with a `label` and an IANA `tz`, such as `{"label":"London","tz":"Europe/London"}` |
-| `notifications` | `maxCount` (1–200), `showBanners`, `playSounds`, `allowCriticalInDnd` and `mutedApps`. Notification Settings also writes these values. |
-| `externalApps` | Commands for `audioControl`, `bluetoothSettings`, `wifiSettings`, `updateManager`, `systemMonitor`, `configEditor`, `gtkSettings` and `qtSettings` |
-| `recorder` | `savePath`, `filenameFormat`, `recordAudio` and `audioSource` (`"system"` or `"mic"`) |
-| `profile` | `avatarPath` (default `~/.face`), `handle` and `os` |
-| `wallpaper` | `directory`, `autoRandom`, `intervalMinutes`, `transition` and `transitionDurationMs` |
-| `lock` | `quoteIcon` (Nerd Font glyph), `quoteTitle` and `quoteSubtitle` appear when media is idle |
-| `lock.liveWallpaper` | Defaults to `true`. Set to `false` to use the still wallpaper on the lock screen and stop its extra renderer. |
-| `lock.liveWallpaperIdleSeconds` | Seconds without input before pausing motion on all lock screens. Defaults to `30`. Use `0` for continuous playback. |
-| `remote.outputName` | Virtual monitor name. Keep it aligned with Mikahayahi's remote display, normally `RMT-1`. |
+| Key                             | Values and behavior                                                                                                                                                    |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `brightness.backend`            | `"auto"`, `"ddcutil"` for external displays or `"brightnessctl"` for backlights                                                                                        |
+| `battery.show`                  | `"auto"`, `true` or `false`                                                                                                                                            |
+| `weather.location`              | Location for wttr.in. The template uses Tokyo. An empty string allows IP-based detection. `KAMIMUSUBI_WEATHER_LOCATION` takes precedence when set to a nonempty value. |
+| `worldClocks`                   | Up to eight entries with a `label` and an IANA `tz`, such as `{"label":"London","tz":"Europe/London"}`                                                                 |
+| `notifications`                 | `maxCount` (1–200), `showBanners`, `playSounds`, `allowCriticalInDnd` and `mutedApps`. Notification Settings also writes these values.                                 |
+| `externalApps`                  | Commands for `audioControl`, `bluetoothSettings`, `wifiSettings`, `updateManager`, `systemMonitor`, `configEditor`, `gtkSettings` and `qtSettings`                     |
+| `recorder`                      | `savePath`, `filenameFormat`, `recordAudio` and `audioSource` (`"system"` or `"mic"`)                                                                                  |
+| `profile`                       | `avatarPath` (default `~/.face`), `handle` and `os`                                                                                                                    |
+| `wallpaper`                     | `directory`, `autoRandom`, `intervalMinutes`, `transition` and `transitionDurationMs`                                                                                  |
+| `lock`                          | `quoteIcon` (Nerd Font glyph), `quoteTitle` and `quoteSubtitle` appear when media is idle                                                                              |
+| `lock.liveWallpaper`            | Defaults to `true`. Set to `false` to use the still wallpaper on the lock screen and stop its extra renderer.                                                          |
+| `lock.liveWallpaperIdleSeconds` | Seconds without input before pausing motion on all lock screens. Defaults to `30`. Use `0` for continuous playback.                                                    |
+| `remote.outputName`             | Virtual monitor name. Keep it aligned with Mikahayahi's remote display, normally `RMT-1`.                                                                              |
 
 ## Wallpapers and themes
 
