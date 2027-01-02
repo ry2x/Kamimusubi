@@ -134,10 +134,31 @@ Singleton {
         return s;
     }
 
+    function appCommand(argv) {
+        return [cli, "__launch", "--", ...argv];
+    }
+
+    function launchApp(argv, workingDirectory = "") {
+        Quickshell.execDetached({
+            command: appCommand(argv),
+            workingDirectory: workingDirectory
+        });
+    }
+
+    function launchDesktopEntry(entry) {
+        // GTK handles desktop file field codes, Path and D-Bus activation.
+        // Its terminal lookup can miss Kitty on a Mikahayahi installation.
+        if (entry.runInTerminal && entry.command.length > 0) {
+            launchApp([Quickshell.env("TERMINAL") || "kitty", "-e", ...entry.command], entry.workingDirectory);
+        } else {
+            launchApp(["gtk-launch", "--", entry.id]);
+        }
+    }
+
     function launchCommand(cmdStr) {
         if (!cmdStr || typeof cmdStr !== "string" || cmdStr.trim().length === 0)
             return;
-        Quickshell.execDetached(["bash", "-c", "exec " + cmdStr.trim()]);
+        launchApp(["bash", "-c", "exec " + cmdStr.trim()]);
     }
 
     readonly property var _defaults: ({

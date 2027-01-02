@@ -709,7 +709,44 @@ exit 22
 """)
         self.assertNotRegex(log, "Binding loop|TypeError|ReferenceError")
 
+    def test_desktop_launch_uses_isolated_argv_and_terminal_directory(self):
+        self.stub("systemctl", "exit 0")
+        self.stub("systemd-run", """
+[[ " $* " == *" --scope "* ]] || exit 2
+while [[ $1 != -- ]]; do shift || exit 2; done
+shift
+printf '%s\\n' "$PWD" "$@" > "$HOME/$1.args"
+""")
+        self.run_qml("""
+    Component.onCompleted: {
+        Config.launchDesktopEntry({id: "--app with spaces", runInTerminal: false});
+        Config.launchDesktopEntry({runInTerminal: true, workingDirectory: Config.homeDir + "/kamimusubi",
+                                   command: ["tool", "$HOME", "--arg", "two words"]});
+    }
+    FileView { id: gui; path: Config.homeDir + "/gtk-launch.args"; printErrors: false }
+    FileView { id: term; path: Config.homeDir + "/mock-terminal.args"; printErrors: false }
+    Timer {
+        interval: 30; repeat: true; running: true
+        onTriggered: {
+            gui.reload();
+            term.reload();
+            if (gui.text() && term.text()) finish(true);
+        }
+    }
+""", TERMINAL="mock-terminal")
+        self.assertEqual((self.base / "gtk-launch.args").read_text().splitlines()[1:],
+                         ["gtk-launch", "--", "--app with spaces"])
+        self.assertEqual((self.base / "mock-terminal.args").read_text().splitlines(),
+                         [str(self.runtime), "mock-terminal", "-e", "tool", "$HOME", "--arg", "two words"])
+
     def test_updates_ipc_launches_guards_and_refreshes_on_exit(self):
+        self.stub("systemctl", "exit 0")
+        self.stub("systemd-run", """
+while [[ $1 != -- ]]; do shift || exit 2; done
+shift
+export MOCK_SCOPE=yes
+exec "$@"
+""")
         self.stub("checkupdates", """
 if [ -f "$HOME/updated" ]; then
     exit 2
@@ -718,6 +755,7 @@ echo "pkg-a 1.0 -> 2.0"
 """)
         self.stub("paru", "exit 1")
         self.stub("mock-updater", """
+[[ $MOCK_SCOPE == yes ]] || exit 2
 echo started >> "$HOME/updater-runs"
 while [ ! -f "$HOME/finish-updater" ]; do
     sleep 0.02

@@ -197,7 +197,7 @@ Column {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         ShellState.closePanels();
-                        Quickshell.execDetached(["bash", "-c", "exec " + Config.appConfigEditor + ' "$1"', "--", Config.configPath]);
+                        Config.launchApp(["bash", "-c", "exec " + Config.appConfigEditor + ' "$1"', "--", Config.configPath]);
                     }
                 }
             }

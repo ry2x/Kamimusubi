@@ -10,6 +10,7 @@ import (
 	"github.com/ry2x/Kamimusubi/lib/kamimusubi-cli/internal/audio"
 	"github.com/ry2x/Kamimusubi/lib/kamimusubi-cli/internal/config"
 	"github.com/ry2x/Kamimusubi/lib/kamimusubi-cli/internal/history"
+	"github.com/ry2x/Kamimusubi/lib/kamimusubi-cli/internal/shell"
 	"github.com/ry2x/Kamimusubi/lib/kamimusubi-cli/internal/wallpaper"
 	"github.com/spf13/cobra"
 )
@@ -26,6 +27,7 @@ func helperCommands() []*cobra.Command {
 		})
 	}
 	helpers := []*cobra.Command{
+		command("__launch COMMAND [ARG...]", "", cobra.MinimumNArgs(1), shell.Launch),
 		command("__config-patch PATH JSON", "", cobra.ExactArgs(2), func(args []string) error { return config.Patch(args[0], args[1]) }),
 		record("__app-history PATH ID...", history.RecordApps),
 		record("__emoji-recent PATH EMOJI...", history.RecordEmoji),

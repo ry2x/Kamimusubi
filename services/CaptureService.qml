@@ -39,7 +39,7 @@ Singleton {
     }
 
     function openOutputFolder() {
-        Quickshell.execDetached(["xdg-open", lastOutputDir]);
+        Config.launchApp(["xdg-open", lastOutputDir]);
     }
 
     function _runHyprcrop(mode) {

@@ -30,7 +30,7 @@ Singleton {
             return;
         if (updaterProc.running)
             return;
-        updaterProc.command = ["bash", "-c", "exec " + cmd];
+        updaterProc.command = Config.appCommand(["bash", "-c", "exec " + cmd]);
         updaterProc.running = true;
     }
 

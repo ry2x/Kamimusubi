@@ -34,6 +34,32 @@ class CliTest(unittest.TestCase):
         self.assertEqual(result.returncode, code, (args, result.stdout, result.stderr))
         return result.stdout
 
+    def test_launch_scopes_literal_argv_and_never_retries_on_exit(self):
+        self.stub("systemctl", '[[ $1 == --user && $2 == show ]]')
+        self.stub("systemd-run", """
+printf '%s\\n' "$@"
+while [[ $1 != -- ]]; do shift || exit 2; done
+shift
+exec "$@"
+""")
+        self.stub("app", "echo started >> calls; exit 1")
+        argv = ["app", "--help", "two words", "$HOME", "$1", ";", "", "--"]
+        result = self.invoke("__launch", "--", *argv, code=1)
+        self.assertEqual(result.splitlines(), [
+            "--user", "--scope", "--quiet", "--collect", "--expand-environment=no", "--", *argv,
+        ])
+        self.assertEqual(self.log.read_text().splitlines(), ["started"])
+
+    def test_launch_without_runner_or_user_manager(self):
+        self.stub("app", """printf '%s\\n' "$@"; exit 7""")
+        self.stub("systemctl", "exit 0")
+        args = ["__launch", "--", "app", "--literal", "a b"]
+        self.assertEqual(self.invoke(*args, code=7), "--literal\na b\n")
+        self.stub("systemd-run", "exit 2")
+        self.stub("systemctl", "exit 1")
+        self.assertEqual(self.invoke(*args, code=7), "--literal\na b\n")
+        self.invoke("__launch", "--", code=1)
+
     def test_run_records_path_and_executes_qs(self):
         self.stub("mock-qs", """printf '%s\\n' "$@" "$KAMIMUSUBI_DIR" "$KAMIMUSUBI_CLI" "$QSG_RHI_BACKEND" "$QSG_RENDER_LOOP" "$MALLOC_CONF"
 exit 7""")

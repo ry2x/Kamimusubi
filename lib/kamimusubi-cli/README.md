@@ -30,6 +30,7 @@ QML uses `Config.cli` to run these hidden commands. Pass `--` before positional 
 
 | Command | Behavior |
 | --- | --- |
+| `__launch -- COMMAND [ARG...]` | Run an external application in a new user scope, preserving arguments and exit status |
 | `__config-patch -- PATH JSON` | Merge a batch of section updates into the latest configuration |
 | `__app-history -- PATH ID...` | Record normalized app IDs in launch order |
 | `__emoji-recent -- PATH EMOJI...` | Record copied emojis in copy order |

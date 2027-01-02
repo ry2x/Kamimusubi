@@ -140,10 +140,10 @@ PanelWindow {
         ShellState.closePanels();
         if (item.isGoogle) {
             const url = "https://www.google.com/search?q=" + encodeURIComponent(trimmed);
-            Quickshell.execDetached(["xdg-open", url]);
+            Config.launchApp(["xdg-open", url]);
         } else if (item.entry) {
             AppHistoryService.recordLaunch(item.entry);
-            item.entry.execute();
+            Config.launchDesktopEntry(item.entry);
         }
     }
 
